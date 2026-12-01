@@ -288,6 +288,7 @@ async loadRemotes() {
       try {
         const res = await this.api.getRemotes();
         this.remotes = res.remotes || [];
+        this.canEditRemotes = res.canEdit === true;
       } catch (err) {
         this.showToast(`Failed to load remotes: ${err.message}`, 'error');
       }
@@ -395,6 +396,44 @@ async addRemote() {
         this.remoteAddError = err.message;
       } finally {
         this.remoteAddLoading = false;
+      }
+    },
+
+openRemoteEdit(remote) {
+      this.remoteEdit = {
+        id: remote.id, name: remote.name, originalURL: remote.url, url: remote.url,
+        token: '', confirmTokenReuse: false, saving: false, error: '',
+      };
+    },
+
+closeRemoteEdit() {
+      if (!this.remoteEdit?.saving) this.remoteEdit = null;
+    },
+
+remoteEditNeedsConfirmation(edit) {
+      if (edit.token.trim()) return false;
+      try {
+        return new URL(edit.url).origin !== new URL(edit.originalURL).origin;
+      } catch {
+        return edit.url !== edit.originalURL;
+      }
+    },
+
+async saveRemoteEdit() {
+      const edit = this.remoteEdit;
+      if (!edit || edit.saving || (this.remoteEditNeedsConfirmation(edit) && !edit.confirmTokenReuse)) return;
+      edit.error = '';
+      edit.saving = true;
+      try {
+        const { remote } = await this.api.updateRemote(edit);
+        this.remotes = this.remotes.map(row => row.id === remote.id ? remote : row);
+        this.$set(this.remoteTestResult, remote.id, null);
+        this.remoteEdit = null;
+        this.showToast('Remote server updated', 'success');
+      } catch (err) {
+        edit.error = err.message;
+      } finally {
+        edit.saving = false;
       }
     },
 

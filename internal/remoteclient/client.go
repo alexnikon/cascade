@@ -193,3 +193,27 @@ func Ping(baseURL, token string, skipTLS bool) error {
 	}
 	return nil
 }
+
+// VerifyToken checks a protected endpoint using the candidate connection settings.
+func VerifyToken(baseURL, token string, skipTLS bool) error {
+	req, err := http.NewRequest(http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/users/me", nil)
+	if err != nil {
+		return errors.New("invalid remote API URL")
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := clientFor(skipTLS).Do(req)
+	if err != nil {
+		return errors.New("could not connect to the remote API")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("remote API returned HTTP %d", resp.StatusCode)
+	}
+	var user struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&user); err != nil || user.ID == "" {
+		return errors.New("unexpected response from the remote API")
+	}
+	return nil
+}

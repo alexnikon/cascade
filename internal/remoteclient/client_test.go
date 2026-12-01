@@ -310,3 +310,24 @@ func TestObtainTokenRotatesChallengeAndSupportsHTTPSCookie(t *testing.T) {
 		})
 	}
 }
+
+func TestVerifyTokenUsesProtectedEndpoint(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/admin/api/users/me" {
+			t.Errorf("unexpected verification request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("Authorization") != "Bearer ws_valid" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":"owner"}`))
+	}))
+	defer srv.Close()
+
+	if err := VerifyToken(srv.URL+"/admin", "ws_valid", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyToken(srv.URL+"/admin", "ws_invalid", false); err == nil {
+		t.Fatal("expected invalid token to be rejected")
+	}
+}

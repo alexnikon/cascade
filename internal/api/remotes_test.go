@@ -15,13 +15,16 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
 	"github.com/alexnikon/cascade/internal/db"
+	"github.com/alexnikon/cascade/internal/remotes"
 	"github.com/alexnikon/cascade/internal/tokens"
 	"github.com/alexnikon/cascade/internal/users"
 )
@@ -37,6 +40,10 @@ type remotesTestApp struct {
 }
 
 func newRemotesTestApp(t *testing.T) *remotesTestApp {
+	return newRemotesTestAppWithVerifier(t, nil)
+}
+
+func newRemotesTestAppWithVerifier(t *testing.T, verify func(string, string, bool) error) *remotesTestApp {
 	t.Helper()
 
 	dir, err := os.MkdirTemp("", "cascade-remotes-api-test-*")
@@ -76,6 +83,9 @@ func newRemotesTestApp(t *testing.T) *remotesTestApp {
 	})
 
 	api := app.Group("/api", AuthMiddleware)
+	if verify != nil {
+		api.Patch("/remotes/:id", updateRemote(verify))
+	}
 	RegisterRemotes(api)
 
 	return &remotesTestApp{app: app, token: rawToken}
@@ -201,5 +211,94 @@ func TestAddRemote_NoAuth_Returns401(t *testing.T) {
 	resp := ta.do("POST", "/api/remotes/", "", map[string]any{"name": "x", "url": "https://r.example.com", "token": "ws_abc"})
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("no auth: expected 401, got %d", resp.StatusCode)
+	}
+}
+
+func TestUpdateRemoteConnection(t *testing.T) {
+	const originalURL = "https://192.0.2.10"
+	const newURL = "https://192.0.2.20"
+	const oldToken = "ws_original"
+	const newToken = "ws_replacement"
+
+	for _, tc := range []struct {
+		name      string
+		url       string
+		token     string
+		confirm   bool
+		status    int
+		wantURL   string
+		wantToken string
+	}{
+		{"URL only", newURL, "", true, 200, newURL, oldToken},
+		{"token only", originalURL, newToken, false, 200, originalURL, newToken},
+		{"URL and token", newURL, newToken, false, 200, newURL, newToken},
+		{"same origin", originalURL + "/admin/", "", false, 200, originalURL + "/admin", oldToken},
+		{"missing confirmation", newURL, "", false, 400, originalURL, oldToken},
+		{"blocked URL", "http://127.0.0.1", newToken, false, 400, originalURL, oldToken},
+		{"invalid token", originalURL, "ws_invalid", false, 502, originalURL, oldToken},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			rta := newRemotesTestAppWithVerifier(t, func(url, token string, skipTLS bool) error {
+				calls++
+				if !skipTLS {
+					t.Error("expected the stored TLS setting")
+				}
+				if token == "ws_invalid" {
+					return errors.New("token rejected")
+				}
+				if url != tc.wantURL || token != tc.wantToken {
+					t.Error("unexpected connection settings passed to verifier")
+				}
+				return nil
+			})
+			r, err := remotes.Add("Remote", originalURL, oldToken, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ta := &testApp{app: rta.app, adminToken: rta.token}
+			resp := ta.do("PATCH", "/api/remotes/"+r.ID, rta.token, map[string]any{
+				"url": tc.url, "token": tc.token, "confirmTokenReuse": tc.confirm,
+			})
+			body := decodeBody(resp)
+			if resp.StatusCode != tc.status {
+				t.Fatalf("status = %d, want %d", resp.StatusCode, tc.status)
+			}
+			if tc.status == 200 {
+				result := body["remote"].(map[string]any)
+				if _, exists := result["token"]; exists || result["id"] != r.ID || result["url"] != tc.wantURL {
+					t.Fatal("unexpected public remote response")
+				}
+			}
+			if (tc.status == 400 && calls != 0) || (tc.status != 400 && calls != 1) {
+				t.Fatalf("unexpected verifier calls: %d", calls)
+			}
+			saved, err := remotes.Get(r.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if saved.URL != tc.wantURL || saved.Token != tc.wantToken || saved.Name != r.Name || !saved.SkipTLSVerify ||
+				!saved.CreatedAt.Equal(r.CreatedAt.Truncate(time.Second)) {
+				t.Fatal("unexpected saved remote")
+			}
+		})
+	}
+}
+
+func TestUpdateRemoteRequiresAdmin(t *testing.T) {
+	rta := newRemotesTestApp(t)
+	user, err := users.Create("member", "memberpass1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, token, err := tokens.Create(user.ID, "member-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ta := &testApp{app: rta.app, adminToken: rta.token}
+	resp := ta.do("PATCH", "/api/remotes/remote-id", token, map[string]any{"url": "https://192.0.2.20"})
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", resp.StatusCode)
 	}
 }

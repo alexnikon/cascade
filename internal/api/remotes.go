@@ -4,6 +4,7 @@
 //
 //	GET    /api/remotes              — list registered remote servers
 //	POST   /api/remotes              — add remote (login→token→logout)
+//	PATCH  /api/remotes/:id          — update connection settings
 //	DELETE /api/remotes/:id          — remove remote
 //	POST   /api/remotes/:id/test     — test connectivity (ping)
 //	ALL    /api/remotes/:id/proxy/*  — proxy request to remote server
@@ -11,11 +12,13 @@ package api
 
 import (
 	"crypto/tls"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -79,6 +82,7 @@ func RegisterRemotes(api fiber.Router) {
 	g := api.Group("/remotes")
 	g.Get("/", listRemotes)
 	g.Post("/", addRemote)
+	g.Patch("/:id", updateRemote(remoteclient.VerifyToken))
 	g.Delete("/:id", deleteRemote)
 	g.Post("/:id/test", testRemote)
 	g.All("/:id/proxy/*", proxyRemote)
@@ -90,7 +94,7 @@ func listRemotes(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
-	return c.JSON(fiber.Map{"remotes": list})
+	return c.JSON(fiber.Map{"remotes": list, "canEdit": callerIsAdmin(c)})
 }
 
 // POST /api/remotes
@@ -159,6 +163,76 @@ func addRemote(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"remote": remote})
+}
+
+// updateRemote validates the candidate connection before committing it.
+func updateRemote(verifyToken func(string, string, bool) error) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		if !callerIsAdmin(c) {
+			return fiber.NewError(fiber.StatusForbidden, "admin only")
+		}
+		var body struct {
+			URL               string `json:"url"`
+			Token             string `json:"token"`
+			ConfirmTokenReuse bool   `json:"confirmTokenReuse"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
+		}
+		r, err := remotes.Get(c.Params("id"))
+		if errors.Is(err, sql.ErrNoRows) {
+			return fiber.NewError(fiber.StatusNotFound, "remote not found")
+		}
+		if err != nil {
+			return fiber.NewError(fiber.StatusInternalServerError, "could not load remote")
+		}
+
+		baseURL := strings.TrimRight(strings.TrimSpace(body.URL), "/")
+		target, err := url.Parse(baseURL)
+		if err != nil || target.User != nil || target.ForceQuery || target.RawQuery != "" || strings.Contains(baseURL, "#") {
+			return fiber.NewError(fiber.StatusBadRequest, "enter a base URL without credentials, query, or fragment")
+		}
+		if err := remoteclient.ValidateRemoteURL(baseURL); err != nil {
+			return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		}
+
+		token := strings.TrimSpace(body.Token)
+		if token == "" {
+			old, err := url.Parse(r.URL)
+			if !body.ConfirmTokenReuse && (err != nil || !sameRemoteOrigin(old, target)) {
+				return fiber.NewError(fiber.StatusBadRequest, "confirm sending the saved token to the new address")
+			}
+			token = r.Token
+		}
+		if token != r.Token || baseURL != r.URL {
+			if err := verifyToken(baseURL, token, r.SkipTLSVerify); err != nil {
+				return fiber.NewError(fiber.StatusBadGateway, "remote API verification failed: "+err.Error())
+			}
+			updated, err := remotes.Update(r, baseURL, token)
+			if err != nil {
+				return fiber.NewError(fiber.StatusInternalServerError, "could not update remote")
+			}
+			if !updated {
+				return fiber.NewError(fiber.StatusConflict, "remote changed while saving; reopen Edit and try again")
+			}
+		}
+		r.URL = baseURL
+		r.Token = ""
+		return c.JSON(fiber.Map{"remote": r})
+	}
+}
+
+func sameRemoteOrigin(a, b *url.URL) bool {
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		if u.Scheme == "https" {
+			return "443"
+		}
+		return "80"
+	}
+	return a.Scheme == b.Scheme && strings.EqualFold(a.Hostname(), b.Hostname()) && port(a) == port(b)
 }
 
 // DELETE /api/remotes/:id

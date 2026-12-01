@@ -1162,6 +1162,14 @@ export class API {
     return this.call({ method: 'post', path: '/remotes/', body, allowStatus: [422] });
   }
 
+  async updateRemote({ id, url, token, confirmTokenReuse }) {
+    return this.call({
+      method: 'patch',
+      path: `/remotes/${encodeURIComponent(id)}`,
+      body: { url, token: token || undefined, confirmTokenReuse },
+    });
+  }
+
   async deleteRemote({ id }) {
     return this.call({ method: 'delete', path: `/remotes/${id}` });
   }

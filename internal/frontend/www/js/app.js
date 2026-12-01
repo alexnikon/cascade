@@ -403,6 +403,8 @@ new Vue({
     settingsServerKey: null,
     localServerName: '',    // name of the local server, set once on login and never overwritten by remote settings
     showRemoteAdd: false,
+    canEditRemotes: false,
+    remoteEdit: null,
     remoteAddForm: { name: '', url: '', mode: 'login', username: '', password: '', totpCode: '', token: '', skipTlsVerify: false },
     remoteAddError: '',
     remoteAddLoading: false,

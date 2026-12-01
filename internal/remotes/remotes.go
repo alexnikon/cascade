@@ -105,6 +105,19 @@ func Add(name, url, token string, skipTLSVerify bool) (*Remote, error) {
 	return r, nil
 }
 
+// Update replaces the connection settings if they still match the validated snapshot.
+func Update(previous *Remote, url, token string) (bool, error) {
+	res, err := db.DB().Exec(`
+		UPDATE remotes SET url = ?, token = ?
+		WHERE id = ? AND url = ? AND token = ? AND skip_tls_verify = ?
+	`, url, token, previous.ID, previous.URL, previous.Token, previous.SkipTLSVerify)
+	if err != nil {
+		return false, fmt.Errorf("remotes update: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
 // Delete removes a remote by ID.
 func Delete(id string) error {
 	res, err := db.DB().Exec(`DELETE FROM remotes WHERE id = ?`, id)
