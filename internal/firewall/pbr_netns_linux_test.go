@@ -329,6 +329,31 @@ func TestNetnsDualStackDomainAliasPBR(t *testing.T) {
 		t.Error("IPv6 control traffic was diverted; only alias destinations should be")
 	}
 
+	// The same ICMP identifier is one conntrack flow even across separate ping
+	// invocations. A new identifier must be classified against the current set.
+	for _, c := range []struct {
+		v6   bool
+		ping string
+		set  string
+		dst  string
+	}{
+		{false, "ping", v4Set, targetV4},
+		{true, "ping -6", v6Set, targetV6},
+	} {
+		inNS(t, nsClient, "%s -e 42001 -c 1 -W 2 %s", c.ping, c.dst)
+		sh(t, "ipset del %s %s", c.set, c.dst)
+		before := gatewayCounter(t, c.v6, c.dst)
+		inNS(t, nsClient, "%s -e 42001 -c 1 -W 2 %s", c.ping, c.dst)
+		after := gatewayCounter(t, c.v6, c.dst)
+		if after != before+1 {
+			t.Errorf("%s: existing connection changed gateways after alias expiry", c.dst)
+		}
+		inNS(t, nsClient, "%s -e 42002 -c 1 -W 2 %s", c.ping, c.dst)
+		if got := gatewayCounter(t, c.v6, c.dst); got != after {
+			t.Errorf("%s: new connection still matched an expired address", c.dst)
+		}
+	}
+
 	// ── Delete releases both families ────────────────────────────────────────
 	if err := m.DeleteRule(rule.ID); err != nil {
 		t.Fatalf("DeleteRule: %v", err)

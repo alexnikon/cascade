@@ -1366,10 +1366,15 @@ func (m *Manager) applyRuleKernelFamily(rule *Rule, f fam, combos []portCombo) e
 		return nil
 	}
 
+	connectionMark := m.domainConnectionMark(rule, f, srcParts, combos)
+	if err := restoreDomainConnectionMark(rule, f, srcParts, connectionMark); err != nil {
+		return fmt.Errorf("restore domain connection mark: %w", err)
+	}
+
 	// Use subchain approach when mixing port matches (native nft) with ipset matches
 	// (xt_compat) to avoid silent ipset-match loss.
 	if anyComboHasPort(combos) && (anyPartIsIpset(srcParts) || anyPartIsIpset(dstParts)) {
-		return m.applyRuleKernelSubchain(rule, f, combos, srcParts, dstParts)
+		return m.applyRuleKernelSubchain(rule, f, combos, srcParts, dstParts, connectionMark)
 	}
 
 	isPBR := isPBRRule(rule)
@@ -1412,6 +1417,9 @@ func (m *Manager) applyRuleKernelFamily(rule *Rule, f fam, combos []portCombo) e
 	// PBR first-match semantics: once a mark is set, stop processing so that
 	// subsequent (more general) PBR rules cannot override it.
 	if isPBR {
+		if err := saveDomainConnectionMark(rule, f, connectionMark); err != nil {
+			return fmt.Errorf("save domain connection mark: %w", err)
+		}
 		fwExec(f.ipt+" -t mangle -A FIREWALL_MANGLE -m mark ! --mark 0 -j RETURN", 10*time.Second, true) //nolint
 		if rule.ApplyToLocal {
 			m.endLocalRule(f)
@@ -1443,7 +1451,7 @@ func combosFor(combos []portCombo, f fam) []portCombo {
 //	FIREWALL_FORWARD: -m set --match-set <ipset> src  →  JUMP FW<id8>   (xt_compat only)
 //	FW<id8>:          -p udp --dport 53               →  ACCEPT          (native nft only)
 //	FW<id8>:          (no match)                      →  RETURN
-func (m *Manager) applyRuleKernelSubchain(rule *Rule, f fam, combos []portCombo, srcParts, dstParts []string) error {
+func (m *Manager) applyRuleKernelSubchain(rule *Rule, f fam, combos []portCombo, srcParts, dstParts []string, connectionMark uint32) error {
 	// Subchain name: "FW"/"FM" + first 8 hex chars of rule UUID (length = 10).
 	// The same names are reused in the v6 tables — a different binary means a
 	// different namespace, so there is nothing to disambiguate.
@@ -1517,6 +1525,9 @@ func (m *Manager) applyRuleKernelSubchain(rule *Rule, f fam, combos []portCombo,
 	// PBR first-match semantics: once a mark is set, stop processing so that
 	// subsequent (more general) PBR rules cannot override it.
 	if isPBR {
+		if err := saveDomainConnectionMark(rule, f, connectionMark); err != nil {
+			return fmt.Errorf("save domain connection mark: %w", err)
+		}
 		fwExec(f.ipt+" -t mangle -A FIREWALL_MANGLE -m mark ! --mark 0 -j RETURN", 10*time.Second, true) //nolint
 		if rule.ApplyToLocal {
 			m.endLocalRule(f)

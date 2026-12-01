@@ -165,16 +165,17 @@ func addRemote(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"remote": remote})
 }
 
-// updateRemote validates the candidate connection before committing it.
+// updateRemote verifies connection changes before saving the remote.
 func updateRemote(verifyToken func(string, string, bool) error) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		if !callerIsAdmin(c) {
 			return fiber.NewError(fiber.StatusForbidden, "admin only")
 		}
 		var body struct {
-			URL               string `json:"url"`
-			Token             string `json:"token"`
-			ConfirmTokenReuse bool   `json:"confirmTokenReuse"`
+			Name              *string `json:"name"`
+			URL               string  `json:"url"`
+			Token             string  `json:"token"`
+			ConfirmTokenReuse bool    `json:"confirmTokenReuse"`
 		}
 		if err := c.BodyParser(&body); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
@@ -187,28 +188,44 @@ func updateRemote(verifyToken func(string, string, bool) error) fiber.Handler {
 			return fiber.NewError(fiber.StatusInternalServerError, "could not load remote")
 		}
 
-		baseURL := strings.TrimRight(strings.TrimSpace(body.URL), "/")
-		target, err := url.Parse(baseURL)
-		if err != nil || target.User != nil || target.ForceQuery || target.RawQuery != "" || strings.Contains(baseURL, "#") {
-			return fiber.NewError(fiber.StatusBadRequest, "enter a base URL without credentials, query, or fragment")
-		}
-		if err := remoteclient.ValidateRemoteURL(baseURL); err != nil {
-			return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		name := r.Name
+		if body.Name != nil {
+			name = strings.TrimSpace(*body.Name)
+			if name == "" {
+				return fiber.NewError(fiber.StatusBadRequest, "name is required")
+			}
 		}
 
-		token := strings.TrimSpace(body.Token)
+		baseURL := strings.TrimSpace(body.URL)
+		if baseURL != r.URL {
+			baseURL = strings.TrimRight(baseURL, "/")
+		}
+		replacementToken := strings.TrimSpace(body.Token)
+		token := replacementToken
 		if token == "" {
-			old, err := url.Parse(r.URL)
-			if !body.ConfirmTokenReuse && (err != nil || !sameRemoteOrigin(old, target)) {
-				return fiber.NewError(fiber.StatusBadRequest, "confirm sending the saved token to the new address")
-			}
 			token = r.Token
 		}
-		if token != r.Token || baseURL != r.URL {
+		connectionChanged := token != r.Token || baseURL != r.URL
+		if connectionChanged {
+			target, err := url.Parse(baseURL)
+			if err != nil || target.User != nil || target.ForceQuery || target.RawQuery != "" || strings.Contains(baseURL, "#") {
+				return fiber.NewError(fiber.StatusBadRequest, "enter a base URL without credentials, query, or fragment")
+			}
+			if err := remoteclient.ValidateRemoteURL(baseURL); err != nil {
+				return fiber.NewError(fiber.StatusBadRequest, err.Error())
+			}
+			if baseURL != r.URL && replacementToken == "" && !body.ConfirmTokenReuse {
+				old, err := url.Parse(r.URL)
+				if err != nil || !sameRemoteOrigin(old, target) {
+					return fiber.NewError(fiber.StatusBadRequest, "confirm sending the saved token to the new address")
+				}
+			}
 			if err := verifyToken(baseURL, token, r.SkipTLSVerify); err != nil {
 				return fiber.NewError(fiber.StatusBadGateway, "remote API verification failed: "+err.Error())
 			}
-			updated, err := remotes.Update(r, baseURL, token)
+		}
+		if name != r.Name || connectionChanged {
+			updated, err := remotes.Update(r, name, baseURL, token)
 			if err != nil {
 				return fiber.NewError(fiber.StatusInternalServerError, "could not update remote")
 			}
@@ -216,6 +233,7 @@ func updateRemote(verifyToken func(string, string, bool) error) fiber.Handler {
 				return fiber.NewError(fiber.StatusConflict, "remote changed while saving; reopen Edit and try again")
 			}
 		}
+		r.Name = name
 		r.URL = baseURL
 		r.Token = ""
 		return c.JSON(fiber.Map{"remote": r})

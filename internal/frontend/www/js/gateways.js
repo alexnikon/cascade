@@ -427,7 +427,9 @@ async saveRemoteEdit() {
       try {
         const { remote } = await this.api.updateRemote(edit);
         this.remotes = this.remotes.map(row => row.id === remote.id ? remote : row);
-        this.$set(this.remoteTestResult, remote.id, null);
+        if (remote.url !== edit.originalURL || edit.token.trim()) {
+          this.$set(this.remoteTestResult, remote.id, null);
+        }
         this.remoteEdit = null;
         this.showToast('Remote server updated', 'success');
       } catch (err) {

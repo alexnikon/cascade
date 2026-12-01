@@ -1162,11 +1162,11 @@ export class API {
     return this.call({ method: 'post', path: '/remotes/', body, allowStatus: [422] });
   }
 
-  async updateRemote({ id, url, token, confirmTokenReuse }) {
+  async updateRemote({ id, name, url, token, confirmTokenReuse }) {
     return this.call({
       method: 'patch',
       path: `/remotes/${encodeURIComponent(id)}`,
-      body: { url, token: token || undefined, confirmTokenReuse },
+      body: { name, url, token: token || undefined, confirmTokenReuse },
     });
   }
 

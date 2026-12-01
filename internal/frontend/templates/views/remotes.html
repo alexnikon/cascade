@@ -413,8 +413,14 @@
                 class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200" style="font-size:1.25rem; line-height:1;">✕</button>
             </div>
             <div class="modal-body">
-              <p class="text-sm font-medium dark:text-neutral-300">{{ remoteEdit.name }}</p>
               <div v-if="remoteEdit.error" class="alert-error" role="alert">{{ remoteEdit.error }}</div>
+              <div>
+                <label for="remote-edit-name" class="block text-sm font-medium dark:text-neutral-300" style="margin-bottom:4px;">Name</label>
+                <input id="remote-edit-name" v-model.trim="remoteEdit.name" :disabled="remoteEdit.saving"
+                  type="text" required placeholder="e.g. Server Berlin"
+                  class="w-full border rounded text-sm dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200"
+                  style="padding:8px 10px;" />
+              </div>
               <div>
                 <label for="remote-edit-url" class="block text-sm font-medium dark:text-neutral-300" style="margin-bottom:4px;">URL</label>
                 <input id="remote-edit-url" v-model.trim="remoteEdit.url" @input="remoteEdit.confirmTokenReuse = false"

@@ -285,6 +285,65 @@ func TestUpdateRemoteConnection(t *testing.T) {
 	}
 }
 
+func TestUpdateRemoteName(t *testing.T) {
+	const offlineURL = "https://127.0.0.1/admin/"
+	const publicURL = "https://192.0.2.20/admin"
+	const oldToken = "ws_original"
+	const newToken = "ws_replacement"
+	for _, tc := range []struct {
+		label, name, url, token, wantName string
+		status, wantChecks                int
+	}{
+		{"offline rename", "  Renamed  ", offlineURL, "", "Renamed", 200, 0},
+		{"blank name", "  ", offlineURL, "", "Remote", 400, 0},
+		{"rename with connection update", "Renamed", publicURL, newToken, "Renamed", 200, 1},
+		{"verification failure", "Renamed", publicURL, "ws_invalid", "Remote", 502, 1},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			checks := 0
+			rta := newRemotesTestAppWithVerifier(t, func(url, token string, _ bool) error {
+				checks++
+				if url != tc.url || token != tc.token {
+					t.Error("verification used the wrong connection settings")
+				}
+				if token == "ws_invalid" {
+					return errors.New("token rejected")
+				}
+				return nil
+			})
+			r, err := remotes.Add("Remote", offlineURL, oldToken, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ta := &testApp{app: rta.app}
+			resp := ta.do("PATCH", "/api/remotes/"+r.ID, rta.token, map[string]any{
+				"name": tc.name, "url": tc.url, "token": tc.token,
+			})
+			body := decodeBody(resp)
+			if resp.StatusCode != tc.status || checks != tc.wantChecks {
+				t.Fatalf("got status %d and %d verification calls, want %d and %d", resp.StatusCode, checks, tc.status, tc.wantChecks)
+			}
+			wantURL, wantToken := r.URL, oldToken
+			if tc.status == 200 {
+				result := body["remote"].(map[string]any)
+				if result["id"] != r.ID || result["name"] != tc.wantName {
+					t.Fatal("response did not include the updated name for the same server")
+				}
+				if tc.token != "" {
+					wantURL, wantToken = tc.url, tc.token
+				}
+			}
+			saved, err := remotes.Get(r.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if saved.Name != tc.wantName || saved.URL != wantURL || saved.Token != wantToken {
+				t.Fatal("unexpected stored remote after update")
+			}
+		})
+	}
+}
+
 func TestUpdateRemoteRequiresAdmin(t *testing.T) {
 	rta := newRemotesTestApp(t)
 	user, err := users.Create("member", "memberpass1")
