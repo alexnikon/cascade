@@ -87,9 +87,9 @@
               <p v-if="webAccess.state.error" role="alert" class="text-sm text-red-600">{{ webAccess.state.error }}</p>
               <fieldset :disabled="!webAccess.supported || !webAccess.canManage || webAccess.state.pending || webAccessBusy" style="min-width:0; display:flex; flex-direction:column; gap:16px;">
                 <label class="flex items-center gap-2 text-sm dark:text-neutral-200">
-                  <input type="checkbox" v-model="webAccessDraft.enabled"> {{ $t('webAccess.enabled') }}
+                  <input type="checkbox" v-model="webAccessDraft.vpnEnabled"> {{ $t('webAccess.enabled') }}
                 </label>
-                <label v-if="webAccessDraft.enabled" class="block text-sm dark:text-neutral-200">
+                <label v-if="webAccessDraft.vpnEnabled" class="block text-sm dark:text-neutral-200">
                   {{ $t('webAccess.interface') }}
                   <select v-content-select v-model="webAccessDraft.interfaceId" class="settings-content-select mt-1 px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500">
                     <option value="" disabled>{{ $t('webAccess.selectInterface') }}</option>
@@ -98,7 +98,24 @@
                     </option>
                   </select>
                 </label>
-                <div v-if="webAccessDraft.enabled">
+                <label class="flex items-center gap-2 text-sm dark:text-neutral-200">
+                  <input type="checkbox" v-model="webAccessDraft.panelIPsEnabled"> {{ $t('webAccess.trustedPanelIPs') }}
+                </label>
+                <div v-if="webAccessDraft.panelIPsEnabled">
+                  <p class="text-xs text-gray-500 dark:text-neutral-400 mb-3">{{ $t('webAccess.panelIPsHelp') }}</p>
+                  <div v-for="(entry, index) in webAccessDraft.trustedPanelIPs" :key="index" class="web-access-client">
+                    <label>{{ $t('webAccess.clientIP') }}<input v-model="entry.ip" placeholder="203.0.113.2" spellcheck="false"></label>
+                    <label>{{ $t('webAccess.ingress') }}
+                      <select v-content-select v-model="entry.interface" class="settings-content-select mt-1 px-3 py-2 border rounded">
+                        <option value="" disabled>{{ $t('webAccess.selectInterface') }}</option>
+                        <option v-for="name in webAccess.ingressInterfaces || []" :key="name" :value="name">{{ name }}</option>
+                      </select>
+                    </label>
+                    <button @click="webAccessDraft.trustedPanelIPs.splice(index, 1)" type="button" class="button-danger web-access-remove">{{ $t('webAccess.remove') }}</button>
+                  </div>
+                  <button @click="webAccessDraft.trustedPanelIPs.push({ip: '', interface: ''})" type="button" class="text-sm text-purple-600 dark:text-purple-400">{{ $t('webAccess.addPanelIP') }}</button>
+                </div>
+                <div v-if="webAccessDraft.vpnEnabled || webAccessDraft.panelIPsEnabled">
                   <h3 class="text-sm font-medium dark:text-neutral-200">{{ $t('webAccess.clients') }}</h3>
                   <p class="text-xs text-gray-500 dark:text-neutral-400 mt-1 mb-3">{{ $t('webAccess.clientsHelp') }}</p>
                   <div v-for="(client, index) in webAccessDraft.clients" :key="index" class="web-access-client">
@@ -109,8 +126,8 @@
                   </div>
                   <button @click="webAccessDraft.clients.push({ name: '', ip: '', interface: '' })" type="button" class="text-sm text-purple-600 dark:text-purple-400">{{ $t('webAccess.addClient') }}</button>
                 </div>
-                <p v-if="webAccessDraft.enabled" class="text-sm text-gray-500 dark:text-neutral-400">{{ $t('webAccess.certificateHelp') }}</p>
-                <button @click="changeWebAccess('trial')" type="button" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm self-start disabled:opacity-50">{{ $t('webAccess.apply') }}</button>
+                <p v-if="webAccessDraft.vpnEnabled" class="text-sm text-gray-500 dark:text-neutral-400">{{ $t('webAccess.certificateHelp') }}</p>
+                <button @click="changeWebAccess('trial')" :disabled="webAccessDraft.panelIPsEnabled && !webAccessDraft.trustedPanelIPs.length" type="button" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm self-start disabled:opacity-50">{{ $t('webAccess.apply') }}</button>
               </fieldset>
               <div v-if="webAccess.state.pending" class="p-3 border rounded dark:border-neutral-500" role="status">
                 <p class="text-sm dark:text-neutral-200">{{ $t('webAccess.pending') }}</p>

@@ -45,10 +45,19 @@ async revokeActiveSession(session) {
       }
     },
 
+webAccessForm(policy) {
+      return {
+        ...JSON.parse(JSON.stringify(policy)),
+        vpnEnabled: policy.vpnEnabled ?? policy.enabled,
+        panelIPsEnabled: Boolean(policy.trustedPanelIPs?.length),
+        trustedPanelIPs: JSON.parse(JSON.stringify(policy.trustedPanelIPs || [])),
+      };
+    },
+
 async loadWebAccess() {
       try {
         this.webAccess = await this.api.getWebAccess();
-        this.webAccessDraft = JSON.parse(JSON.stringify(this.webAccess.state.policy));
+        this.webAccessDraft = this.webAccessForm(this.webAccess.state.policy);
         if (this._webAccessRefresh) clearTimeout(this._webAccessRefresh);
         if (this.webAccess.state.pending) {
           this._webAccessRefresh = setTimeout(() => this.loadWebAccess(),
@@ -64,8 +73,14 @@ async changeWebAccess(action) {
       this.webAccessBusy = true;
       try {
         this.webAccess = await this.api.changeWebAccess(action,
-          action === 'trial' ? this.webAccessDraft : undefined);
-        this.webAccessDraft = JSON.parse(JSON.stringify(this.webAccess.state.policy));
+          action === 'trial' ? {
+            enabled: this.webAccessDraft.vpnEnabled || this.webAccessDraft.panelIPsEnabled,
+            vpnEnabled: this.webAccessDraft.vpnEnabled,
+            interfaceId: this.webAccessDraft.interfaceId,
+            clients: this.webAccessDraft.clients,
+            trustedPanelIPs: this.webAccessDraft.panelIPsEnabled ? this.webAccessDraft.trustedPanelIPs : [],
+          } : undefined);
+        this.webAccessDraft = this.webAccessForm(this.webAccess.state.policy);
         if (this._webAccessRefresh) clearTimeout(this._webAccessRefresh);
         if (this.webAccess.state.pending) {
           this._webAccessRefresh = setTimeout(() => this.loadWebAccess(),

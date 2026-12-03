@@ -1,9 +1,9 @@
 # Administrative VPN access
 
-Settings → Web access can restrict the Cascade panel to one managed WireGuard or
-AmneziaWG interface. Other VPN interfaces, including S2S links, cannot open the
-panel. The restriction covers login, static assets, API requests, and existing
-HTTP connections on subsequent requests.
+Settings → Web access can restrict the Cascade panel to an administrative
+WireGuard or AmneziaWG interface, trusted source IPs, or either of those
+two methods. The restriction covers login, static assets, API requests,
+and existing HTTP connections on subsequent requests.
 
 This feature requires Linux host networking, a loopback backend bind, and the
 updated standard Caddy configuration on TCP/UDP 443. It is disabled by default.
@@ -39,13 +39,15 @@ port or place another unconfigured proxy between clients and this Caddy instance
 
 1. Connect through the administrative VPN. Open the existing HTTPS address and
    sign in as an administrator.
-2. Select exactly one active VPN interface. Its configured IPv4/IPv6 subnets must
-   match the addresses installed on the running interface.
+2. Enable VPN access, trusted panel IPs, or both. For VPN access, choose one
+   active VPN interface with its configured subnets installed. For trusted panel
+   IPs, enter each client's exact public IPv4 or IPv6 address and its incoming
+   server interface.
 3. Add each required API client using its exact source IP and incoming interface.
    Every exception also requires a valid Bearer API token. It does not permit
    panel access, browser login, or password-based remote onboarding.
-4. Apply the 120-second trial. Confirm through the selected VPN before its
-   deadline. Otherwise the previous confirmed policy is restored automatically.
+4. Apply the 120-second trial. Confirm from a connection allowed by the
+   candidate policy before its deadline. Otherwise the previous confirmed policy is restored automatically.
    A process restart during the trial also restores the previous policy.
 
 For a bare-IP certificate, keep the same HTTPS URL and route that public IP
@@ -86,6 +88,9 @@ Docker changes either identity, update the exception explicitly.
 
 ## SSH recovery
 
+An older Cascade version keeps an IP-only policy closed. Use SSH recovery
+if you need to regain access after a downgrade.
+
 Reset the confirmed policy through the local CLI, then restart Cascade:
 
 ```sh
@@ -104,8 +109,8 @@ All paths below are under the existing administrative `/api` base URL:
 | Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/settings/web-access` | Policy, pending deadline/error, managed VPN interfaces, proxy support, and management permission |
-| POST | `/settings/web-access/trial` | Trial `{enabled, interfaceId, clients: [{name, ip, interface}]}` for 120 seconds |
-| POST | `/settings/web-access/confirm` | Persist the trial; requires administrator access through the candidate VPN, or the previous VPN when disabling |
+| POST | `/settings/web-access/trial` | Trial `{enabled, vpnEnabled, interfaceId, trustedPanelIPs: [{ip, interface}], clients: [{name, ip, interface}]}` for 120 seconds |
+| POST | `/settings/web-access/confirm` | Persist the trial; requires administrator access from an origin allowed by the candidate policy, or the previous policy when disabling |
 | POST | `/settings/web-access/cancel` | Restore the previous confirmed policy |
 
 Machine API exceptions cannot change the web policy. Policy writes require an

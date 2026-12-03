@@ -211,3 +211,41 @@ func TestInvalidPoliciesAndDualStackGuards(t *testing.T) {
 		t.Fatal("web guards affect unrelated firewall behavior")
 	}
 }
+
+func TestTrustedPanelIPTrialRestoresConfirmedPolicyOnRestart(t *testing.T) {
+	d := fixture(t)
+	allow := func([]Rule) error { return nil }
+	m := manager(t, d, time.Minute, allow)
+	vpn := false
+	candidate := Policy{Enabled: true, VPNEnabled: &vpn, InterfaceID: "wg12", TrustedPanelIPs: []Client{
+		{IP: "203.0.113.2", Interface: "wan-test"},
+		{IP: "2001:db8::2", Interface: "wan-test"},
+	}}
+	state, err := m.Trial(candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Policy.InterfaceID != "" || !state.Policy.Enabled {
+		t.Fatalf("unsafe persisted shape for IP-only policy: %+v", state.Policy)
+	}
+	external := netip.MustParseAddr("203.0.113.2")
+	vpnClient := netip.MustParseAddr("10.8.2.2")
+	if m.Classify(external) != "admin" || m.Classify(vpnClient) != "denied" {
+		t.Fatal("IP-only trial did not restrict access to the configured addresses")
+	}
+	if _, err := m.Confirm(vpnClient); err == nil {
+		t.Fatal("previous VPN confirmed an IP-only trial")
+	}
+	beforeConfirmation := manager(t, d, time.Minute, allow)
+	if beforeConfirmation.Classify(vpnClient) != "public" {
+		t.Fatal("unconfirmed trial survived startup")
+	}
+	if _, err := m.Confirm(external); err != nil {
+		t.Fatal(err)
+	}
+	restarted := manager(t, d, time.Minute, allow)
+	if restarted.Classify(netip.MustParseAddr("2001:db8::2")) != "admin" ||
+		restarted.Classify(vpnClient) != "denied" {
+		t.Fatal("confirmed IP-only policy was not restored")
+	}
+}

@@ -1,6 +1,7 @@
 """Test-only HTTP loopback entry; upstream Caddy TLS is still verified."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ssl
+import sys
 import urllib.error
 import urllib.request
 
@@ -30,4 +31,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    ThreadingHTTPServer(('10.8.2.2', 9444), Handler).serve_forever()
+    ThreadingHTTPServer((sys.argv[1] if len(sys.argv) > 1 else '10.8.2.2', 9444), Handler).serve_forever()

@@ -24,9 +24,22 @@ type Client struct {
 }
 
 type Policy struct {
-	Enabled     bool     `json:"enabled"`
-	InterfaceID string   `json:"interfaceId"`
-	Clients     []Client `json:"clients"`
+	Enabled         bool     `json:"enabled"`
+	VPNEnabled      *bool    `json:"vpnEnabled,omitempty"`
+	TrustedPanelIPs []Client `json:"trustedPanelIPs,omitempty"`
+	InterfaceID     string   `json:"interfaceId"`
+	Clients         []Client `json:"clients"`
+}
+
+func (p Policy) vpnEnabled() bool {
+	if p.VPNEnabled != nil {
+		return *p.VPNEnabled
+	}
+	return p.Enabled
+}
+
+func (p Policy) restricted() bool {
+	return p.vpnEnabled() || len(p.TrustedPanelIPs) != 0
 }
 
 type Rule struct {
@@ -34,9 +47,10 @@ type Rule struct {
 	Interface string
 }
 type Prepared struct {
-	Policy Policy
-	Rules  []Rule
-	Admin  []netip.Prefix
+	Policy     Policy
+	Rules      []Rule
+	Admin      []netip.Prefix
+	VPNSubnets []netip.Prefix
 }
 type Interface struct {
 	ID      string `json:"id"`
@@ -85,7 +99,7 @@ func LockInterfaceChange(id string) (func(), error) {
 	}
 	m.lifecycle.Lock()
 	m.mu.Lock()
-	if (m.active.Policy.Enabled && m.active.Policy.InterfaceID == id) || (m.confirmed.Policy.Enabled && m.confirmed.Policy.InterfaceID == id) {
+	if (m.active.Policy.vpnEnabled() && m.active.Policy.InterfaceID == id) || (m.confirmed.Policy.vpnEnabled() && m.confirmed.Policy.InterfaceID == id) {
 		m.mu.Unlock()
 		m.lifecycle.Unlock()
 		return nil, fmt.Errorf("interface %s protects web access; change or disable the web access policy first", id)
@@ -124,8 +138,16 @@ func New(d *sql.DB, deps Dependencies) (*Manager, error) {
 	return m, nil
 }
 
-func clonePolicy(p Policy) Policy { p.Clients = append([]Client{}, p.Clients...); return p }
-func (m *Manager) State() State   { m.mu.Lock(); defer m.mu.Unlock(); return m.state() }
+func clonePolicy(p Policy) Policy {
+	p.Clients = append([]Client{}, p.Clients...)
+	p.TrustedPanelIPs = append([]Client{}, p.TrustedPanelIPs...)
+	if p.VPNEnabled != nil {
+		enabled := *p.VPNEnabled
+		p.VPNEnabled = &enabled
+	}
+	return p
+}
+func (m *Manager) State() State { m.mu.Lock(); defer m.mu.Unlock(); return m.state() }
 func (m *Manager) state() State {
 	s := State{Policy: clonePolicy(m.active.Policy), Pending: m.pending, Error: m.err}
 	if m.pending {
@@ -231,7 +253,7 @@ func (m *Manager) Confirm(ip netip.Addr) (State, error) {
 		check = m.confirmed
 	}
 	if check.Policy.Enabled && !isAdmin(check, ip) {
-		return State{}, errors.New("confirm through the selected administrative VPN")
+		return State{}, errors.New("confirm through an allowed panel connection")
 	}
 	if !m.active.Policy.Enabled {
 		if err := m.deps.Apply(nil); err != nil {
@@ -354,73 +376,93 @@ func validInterface(s string) bool {
 // separately when a new trial is requested, not during cold-start recovery.
 func Prepare(d *sql.DB, p Policy) (Prepared, error) {
 	p = clonePolicy(p)
+	if len(p.TrustedPanelIPs) > 0 && p.VPNEnabled == nil {
+		return Prepared{}, errors.New("trusted panel IPs require an explicit VPN setting")
+	}
+	if p.VPNEnabled != nil && p.Enabled != p.restricted() {
+		return Prepared{}, errors.New("select an access method and configure at least one trusted IP when using IP access")
+	}
+	if !p.vpnEnabled() {
+		p.InterfaceID = ""
+	}
 	result := Prepared{Policy: p}
 	if !p.Enabled {
 		return result, nil
 	}
-	if !validInterface(p.InterfaceID) {
-		return result, errors.New("select an administrative VPN interface")
-	}
-	var address string
-	var enabled bool
-	if err := d.QueryRow("SELECT address,enabled FROM interfaces WHERE id=?", p.InterfaceID).Scan(&address, &enabled); err != nil {
-		return result, errors.New("administrative interface does not exist")
-	}
-	if !enabled {
-		return result, errors.New("administrative interface is disabled")
-	}
-	for _, raw := range strings.Split(address, ",") {
-		prefix, err := netip.ParsePrefix(strings.TrimSpace(raw))
-		if err != nil {
-			return result, fmt.Errorf("invalid administrative interface address: %w", err)
+	if p.vpnEnabled() {
+		if !validInterface(p.InterfaceID) {
+			return result, errors.New("select an administrative VPN interface")
 		}
-		if !prefix.Addr().IsGlobalUnicast() || prefix.Addr().Is4In6() || prefix.Addr().IsLoopback() || prefix.Addr().IsLinkLocalUnicast() || prefix.Bits() == 0 {
-			return result, errors.New("administrative VPN requires a unicast subnet")
+		var address string
+		var enabled bool
+		if err := d.QueryRow("SELECT address,enabled FROM interfaces WHERE id=?", p.InterfaceID).Scan(&address, &enabled); err != nil {
+			return result, errors.New("administrative interface does not exist")
 		}
-		result.Admin = append(result.Admin, prefix.Masked())
-		result.Rules = append(result.Rules, Rule{prefix.Masked(), p.InterfaceID})
-	}
-	if len(p.Clients) > 64 {
-		return result, errors.New("at most 64 API clients are allowed")
+		if !enabled {
+			return result, errors.New("administrative interface is disabled")
+		}
+		for _, raw := range strings.Split(address, ",") {
+			prefix, err := netip.ParsePrefix(strings.TrimSpace(raw))
+			if err != nil {
+				return result, fmt.Errorf("invalid administrative interface address: %w", err)
+			}
+			if !prefix.Addr().IsGlobalUnicast() || prefix.Addr().Is4In6() || prefix.Addr().IsLoopback() || prefix.Addr().IsLinkLocalUnicast() || prefix.Bits() == 0 {
+				return result, errors.New("administrative VPN requires a unicast subnet")
+			}
+			result.Admin = append(result.Admin, prefix.Masked())
+			result.VPNSubnets = append(result.VPNSubnets, prefix.Masked())
+			result.Rules = append(result.Rules, Rule{prefix.Masked(), p.InterfaceID})
+		}
 	}
 	seen := map[netip.Addr]bool{}
-	for n, c := range p.Clients {
-		a, err := netip.ParseAddr(strings.TrimSpace(c.IP))
-		a = a.Unmap()
-		if err != nil || !a.IsGlobalUnicast() || a.Zone() != "" || a.IsLoopback() || a.IsLinkLocalUnicast() {
-			return result, fmt.Errorf("API client %d requires an exact unicast IP", n+1)
+	for _, list := range []struct {
+		kind    string
+		entries []Client
+		panel   bool
+	}{
+		{"trusted panel IP", p.TrustedPanelIPs, true},
+		{"API client", p.Clients, false},
+	} {
+		if len(list.entries) > 64 {
+			return result, fmt.Errorf("at most 64 %s entries are allowed", list.kind)
 		}
-		if seen[a] {
-			return result, errors.New("duplicate API client IP")
+		for n, c := range list.entries {
+			a, err := netip.ParseAddr(strings.TrimSpace(c.IP))
+			a = a.Unmap()
+			if err != nil || !a.IsGlobalUnicast() || a.Zone() != "" || a.IsLoopback() || a.IsLinkLocalUnicast() {
+				return result, fmt.Errorf("%s %d requires an exact unicast IP", list.kind, n+1)
+			}
+			if seen[a] || isAdmin(result, a) {
+				return result, fmt.Errorf("%s IP duplicates an entry or overlaps an allowed panel source", list.kind)
+			}
+			seen[a] = true
+			if !validInterface(c.Interface) || c.Interface == p.InterfaceID {
+				return result, fmt.Errorf("%s requires a valid ingress interface outside the administrative VPN", list.kind)
+			}
+			c.IP = a.String()
+			c.Name = strings.TrimSpace(c.Name)
+			if len(c.Name) > 100 {
+				return result, fmt.Errorf("%s name is too long", list.kind)
+			}
+			list.entries[n] = c
+			prefix := netip.PrefixFrom(a, a.BitLen())
+			result.Rules = append(result.Rules, Rule{prefix, c.Interface})
+			if list.panel {
+				result.Admin = append(result.Admin, prefix)
+			}
 		}
-		seen[a] = true
-		if !validInterface(c.Interface) {
-			return result, errors.New("API client requires a valid ingress interface")
-		}
-		if c.Interface == p.InterfaceID {
-			return result, errors.New("API clients on the administrative VPN do not need an exception")
-		}
-		if isAdmin(result, a) {
-			return result, errors.New("API client IP overlaps the administrative subnet")
-		}
-		p.Clients[n].IP = a.String()
-		p.Clients[n].Name = strings.TrimSpace(c.Name)
-		if len(p.Clients[n].Name) > 100 {
-			return result, errors.New("API client name is too long")
-		}
-		result.Rules = append(result.Rules, Rule{netip.PrefixFrom(a, a.BitLen()), c.Interface})
 	}
 	result.Policy = p
 	return result, nil
 }
 
 func CheckRuntime(p Policy, bind, network string) error {
-	if !p.Enabled {
+	if !p.restricted() {
 		return nil
 	}
 	ip, err := netip.ParseAddr(bind)
 	if runtime.GOOS != "linux" || network != "host" || err != nil || !ip.IsLoopback() {
-		return errors.New("VPN-only web access requires Linux host networking and a loopback backend bind")
+		return errors.New("restricted web access requires Linux host networking and a loopback backend bind")
 	}
 	return nil
 }
@@ -438,12 +480,18 @@ func CheckLive(prepared Prepared) error {
 			return fmt.Errorf("interface %s is down", r.Interface)
 		}
 	}
-	i, _ := net.InterfaceByName(prepared.Policy.InterfaceID)
+	if !prepared.Policy.vpnEnabled() {
+		return nil
+	}
+	i, err := net.InterfaceByName(prepared.Policy.InterfaceID)
+	if err != nil {
+		return err
+	}
 	addresses, err := i.Addrs()
 	if err != nil {
 		return err
 	}
-	for _, prefix := range prepared.Admin {
+	for _, prefix := range prepared.VPNSubnets {
 		found := false
 		for _, raw := range addresses {
 			a, e := netip.ParsePrefix(raw.String())

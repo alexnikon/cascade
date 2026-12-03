@@ -192,6 +192,37 @@ def main():
     acme = run('ip', 'netns', 'exec', 'client', 'curl', '-fsS', 'http://198.51.100.10/.well-known/acme-challenge/probe').stdout
     assert acme == 'acme proof'
     print('PASS: ingress spoofing dropped for IPv4/IPv6 TCP and UDP; routes, FORWARD and ACME preserved')
+    panel_ips = [
+        {'ip': '203.0.113.2', 'interface': 'wan-test'},
+        {'ip': 'fd00:14::2', 'interface': 'wan-test'},
+    ]
+    mixed = {**policy, 'vpnEnabled': True, 'trustedPanelIPs': panel_ips,
+             'clients': [c for c in policy['clients'] if c['interface'] != 'wan-test']}
+    request('admin', base + '/api/settings/web-access/trial', token=token, body=mixed)
+    request('remote', base + '/api/settings/web-access/confirm', token=token, body={})
+    request('admin', base + '/')
+    request('remote', base + '/')
+    request('remote', base + '/', host='fd00:beef::10')
+    request('client', base + '/', 404)
+    request('bot', base + '/', 404)
+    request('bot', base + '/api/health', token=token)
+    request('remote', base + '/api/tunnel-interfaces', 401)
+    for source, host, prefix in [('203.0.113.99', '198.51.100.10', '32'), ('fd00:14::99', 'fd00:beef::10', '128')]:
+        run('ip', '-n', 'client', 'addr', 'add', source + '/' + prefix, 'dev', 'peer-client')
+        # A separate trial adds the exact source to wan-test while packets enter via wg13.
+        candidate = {**mixed, 'trustedPanelIPs': panel_ips + [{'ip': source, 'interface': 'wan-test'}]}
+        request('admin', base + '/api/settings/web-access/trial', token=token, body=candidate)
+        request('client', base + '/', 0, host=host, source=source)
+        request('admin', base + '/api/settings/web-access/cancel', token=token, body={})
+    ip_only = {**mixed, 'vpnEnabled': False, 'interfaceId': ''}
+    request('remote', base + '/api/settings/web-access/trial', token=token, body=ip_only)
+    request('admin', base + '/', 404)
+    request('remote', base + '/api/settings/web-access/confirm', token=token, body={})
+    request('remote', base + '/')
+    request('remote', base + '/api/settings/web-access/trial', token=token, body={'enabled': False})
+    request('remote', base + '/api/settings/web-access/confirm', token=token, body={})
+    request('admin', base + '/')
+    request('remote', base + '/')
     print('ALL NETWORK CHECKS PASSED')
     if os.environ.get('KEEP_TEST_CONTAINER') == '1':
         for i in range(1, 4):
@@ -206,6 +237,9 @@ def main():
         con.commit()
         processes.append(subprocess.Popen(['ip', 'netns', 'exec', 'admin', 'python3', '/fixture/web_access_browser_proxy.py'], stdout=subprocess.DEVNULL, stderr=open('/tmp/browser-proxy.log','w')))
         processes.append(subprocess.Popen(['socat','TCP-LISTEN:9443,reuseaddr,fork','TCP:10.8.2.2:9444'], stdout=subprocess.DEVNULL, stderr=open('/tmp/socat.log','w')))
+        processes.append(subprocess.Popen(['ip', 'netns', 'exec', 'remote', 'python3', '/fixture/web_access_browser_proxy.py', '203.0.113.2'], stdout=subprocess.DEVNULL, stderr=open('/tmp/browser-wan-proxy.log','w')))
+        processes.append(subprocess.Popen(['socat','TCP-LISTEN:9445,reuseaddr,fork','TCP:203.0.113.2:9444'], stdout=subprocess.DEVNULL, stderr=open('/tmp/socat-wan.log','w')))
+        print('External browser entry: http://localhost:18446/test-admin/')
         print('Browser ready: http://localhost:18444/test-admin/ (owner / local-test-password); upstream TLS is verified')
         signal.pause()
     for process in reversed(processes):

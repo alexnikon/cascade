@@ -291,7 +291,7 @@ new Vue({
       state: { policy: { enabled: false, interfaceId: '', clients: [] }, pending: false, expiresAt: null, error: '' },
       interfaces: [], supported: false, canManage: false,
     },
-    webAccessDraft: { enabled: false, interfaceId: '', clients: [] },
+    webAccessDraft: { vpnEnabled: false, panelIPsEnabled: false, interfaceId: '', clients: [], trustedPanelIPs: [] },
     webAccessBusy: false,
     // Settings
     globalSettings: {

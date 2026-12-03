@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net"
 	"net/netip"
 	"os"
 	"path"
@@ -86,12 +87,20 @@ func RegisterWebAccess(r fiber.Router, manager *webaccess.Manager, bind string) 
 		if err != nil {
 			return fiber.NewError(500, err.Error())
 		}
-		return c.JSON(fiber.Map{"state": manager.State(), "interfaces": interfaces, "supported": supported(c), "canManage": canManage(c)})
+		ingress := []string{}
+		if links, err := net.Interfaces(); err == nil {
+			for _, link := range links {
+				if link.Flags&net.FlagUp != 0 && link.Flags&net.FlagLoopback == 0 {
+					ingress = append(ingress, link.Name)
+				}
+			}
+		}
+		return c.JSON(fiber.Map{"ingressInterfaces": ingress, "state": manager.State(), "interfaces": interfaces, "supported": supported(c), "canManage": canManage(c)})
 	}
 	r.Get("/settings/web-access", respond)
 	r.Post("/settings/web-access/trial", func(c *fiber.Ctx) error {
 		if !canManage(c) {
-			return fiber.NewError(403, "administrative VPN access required")
+			return fiber.NewError(403, "administrator access from an allowed connection required")
 		}
 		if !supported(c) {
 			return fiber.NewError(400, "requires updated Caddy, Linux host networking, and a loopback backend bind")
