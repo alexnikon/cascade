@@ -75,7 +75,7 @@ RUN apk add --no-cache \
     iperf3 \
     iputils-ping \
     traceroute \
-    mtr-tiny \
+    mtr \
     coreutils
 
 # Use iptables-legacy as default iptables.
