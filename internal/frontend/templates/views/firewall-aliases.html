@@ -137,7 +137,7 @@
         <div v-if="showAliasCreate && activePage === 'firewall-aliases'"
           class="modal-overlay"
          >
-          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-540">
+          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-540 form-settings-modal">
             <div class="modal-header dark:border-neutral-600">
               <h2 class="text-xl font-medium dark:text-neutral-200">Create Alias</h2>
             </div>
@@ -170,8 +170,8 @@
                 </select>
               </div>
               <!-- Rate limits (client-group) -->
-              <div v-if="aliasCreate.type === 'client-group'" style="display:flex; gap:12px;">
-                <div style="flex:1;">
+              <div v-if="aliasCreate.type === 'client-group'" class="form-pair">
+                <div>
                   <label class="text-sm font-medium dark:text-neutral-300">Download limit <span class="text-gray-400 font-normal">(Kb/s, 0=unlimited)</span></label>
                   <input v-model.number="aliasCreate.rateDown" type="number" min="0" placeholder="0"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm mt-1">
@@ -275,10 +275,10 @@
               </div>
 
               <!-- ipset: generate from internet -->
-              <div v-if="aliasCreate.type === 'ipset'" class="bg-gray-50 dark:bg-neutral-600 rounded-lg" style="padding:12px;">
-                <p class="text-sm font-medium dark:text-neutral-300 mb-2">Generate after creation (optional)</p>
+              <div v-if="aliasCreate.type === 'ipset'" class="ipset-create-generator bg-gray-50 dark:bg-neutral-600 rounded-lg">
+                <p class="text-sm font-medium dark:text-neutral-300">Generate after creation (optional)</p>
                 <select v-content-select v-model="aliasCreate.genSource"
-                  class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm mb-2">
+                  class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm">
                   <option value="country">By Country</option>
                   <option value="asn">By ASN</option>
                   <option value="asn-list">By ASN List</option>
@@ -311,7 +311,7 @@
                 <input v-if="aliasCreate.genSource === 'asn-list'" v-model="aliasCreate.genAsnList"
                   type="text" placeholder="12345,20485,3216"
                   class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm font-mono" />
-                <div v-if="_hasAliasGenerationSource(aliasCreate) && !aliasCreate.file && !aliasCreate.ipsetEntries.trim()" class="flex flex-wrap items-center gap-2 my-2">
+                <div v-if="_hasAliasGenerationSource(aliasCreate) && !aliasCreate.file && !aliasCreate.ipsetEntries.trim()" class="ipset-refresh-options">
                   <label class="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" v-model="aliasCreate.autoRefreshEnabled">
                     Auto-refresh
@@ -324,7 +324,7 @@
                     <option :value="30">1 month</option>
                   </select>
                 </div>
-                <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">Generation runs in background (~30-60s via RIPEstat API)</p>
+                <p class="text-xs text-gray-400 dark:text-neutral-500">Generation runs in background (~30-60s via RIPEstat API)</p>
               </div>
             </div>
             <div class="modal-footer dark:border-neutral-600">
@@ -344,7 +344,7 @@
         <div v-if="showAliasEdit && activePage === 'firewall-aliases'"
           class="modal-overlay"
          >
-          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-540">
+          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-540 form-settings-modal">
             <div class="modal-header dark:border-neutral-600">
               <h2 class="text-xl font-medium dark:text-neutral-200">Edit Alias</h2>
             </div>
@@ -373,8 +373,8 @@
                 </div>
               </div>
               <!-- Rate limits (client-group) -->
-              <div v-if="aliasEdit.type === 'client-group'" style="display:flex; gap:12px;">
-                <div style="flex:1;">
+              <div v-if="aliasEdit.type === 'client-group'" class="form-pair">
+                <div>
                   <label class="text-sm font-medium dark:text-neutral-300">Download limit <span class="text-gray-400 font-normal">(Kb/s, 0=unlimited)</span></label>
                   <input v-model.number="aliasEdit.rateDown" type="number" min="0" placeholder="0"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm mt-1">

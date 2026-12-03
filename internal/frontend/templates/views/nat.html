@@ -257,12 +257,11 @@
 
           <!-- ── Add/Edit DNAT Rule Modal ────────────────────────────────── -->
           <div v-if="showDnatModal"
-            class="fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto"
-            style="padding:40px 24px;"
+            class="modal-overlay"
            >
-            <div class="bg-white dark:bg-neutral-700 rounded-lg" style="max-width:480px; margin:0 auto;">
+            <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-480 form-settings-modal">
 
-              <div class="modal-header">
+              <div class="modal-header flex items-center justify-between gap-3">
                 <h3 class="text-lg font-semibold dark:text-neutral-100">
                   {{ dnatEditMode ? 'Edit Rule' : 'Add Port Forwarding Rule' }}
                 </h3>
@@ -342,8 +341,7 @@
                 </div>
 
                 <!-- Source NAT -->
-                <div style="padding:12px; background:var(--light-inset, #f9fafb); border-radius:8px; border:1px solid var(--light-divider, #e5e7eb);"
-                  class="dark:bg-neutral-600 dark:border-neutral-500">
+                <div class="dnat-source-nat">
                   <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer;">
                     <input type="checkbox" v-model="dnatForm.masquerade" style="margin-top:2px; flex-shrink:0;">
                     <span>

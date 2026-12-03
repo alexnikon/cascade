@@ -103,7 +103,7 @@
                 </label>
                 <div v-if="webAccessDraft.panelIPsEnabled">
                   <p class="text-xs text-gray-500 dark:text-neutral-400 mb-3">{{ $t('webAccess.panelIPsHelp') }}</p>
-                  <div v-for="(entry, index) in webAccessDraft.trustedPanelIPs" :key="index" class="web-access-client">
+                  <div v-for="(entry, index) in webAccessDraft.trustedPanelIPs" :key="index" class="web-access-client web-access-panel-ip">
                     <label>{{ $t('webAccess.clientIP') }}<input v-model="entry.ip" placeholder="203.0.113.2" spellcheck="false"></label>
                     <label>{{ $t('webAccess.ingress') }}
                       <select v-content-select v-model="entry.interface" class="settings-content-select mt-1 px-3 py-2 border rounded">

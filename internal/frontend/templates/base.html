@@ -1355,7 +1355,7 @@
     <div class="splash-spinner"></div>
   </div>
   <div id="app">
-    <div v-cloak class="app-root">
+    <div v-cloak class="app-root" :class="{ 'dashboard-control-sizes': authenticated === true && activePage === 'dashboard' }">
 [[ template "first-run" . ]]
 
       <!-- ==================== Main App ==================== -->

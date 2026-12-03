@@ -4,7 +4,7 @@
 //
 //	POST /api/diagnostics/ping               ← ping a host, return reachable/latency/loss
 //	GET  /api/diagnostics/ping/stream        ← SSE streaming ping with terminal-style output
-//	GET  /api/diagnostics/traceroute/stream  ← SSE streaming traceroute
+//	GET  /api/diagnostics/traceroute/stream  ← SSE streaming traceroute or a bounded MTR report
 package api
 
 import (
@@ -280,6 +280,7 @@ func diagnosticsTracerouteStream(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	binary := "traceroute"
 	args := []string{"-n", "-w", "1", "-q", "1", "-m", "30"}
 	switch c.Query("type", "udp") {
 	case "udp":
@@ -287,10 +288,19 @@ func diagnosticsTracerouteStream(c *fiber.Ctx) error {
 		args = append(args, "-I")
 	case "tcp":
 		args = append(args, "-T")
+	case "mtr":
+		binary = "mtr"
+		args = []string{"--report", "--report-wide", "--no-dns", "--report-cycles", "5", "--max-ttl", "30"}
 	default:
 		return fiber.NewError(400, "invalid traceroute type")
 	}
-	if source != "" {
+	if source != "" && binary == "mtr" {
+		if net.ParseIP(source) != nil {
+			args = append(args, "--address", source)
+		} else {
+			args = append(args, "--interface", source)
+		}
+	} else if source != "" {
 		if net.ParseIP(source) != nil {
 			args = append(args, "-s", source)
 		} else {
@@ -301,7 +311,7 @@ func diagnosticsTracerouteStream(c *fiber.Ctx) error {
 	diagnosticStreamHeaders(c)
 	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
 		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
-		err := streamDiagnosticCommand(ctx, cancel, w, "traceroute", args)
+		err := streamDiagnosticCommand(ctx, cancel, w, binary, args)
 		if err != nil {
 			diagnosticMessage(w, "error: "+err.Error())
 		}

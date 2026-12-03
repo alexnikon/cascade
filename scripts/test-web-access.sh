@@ -18,8 +18,8 @@ cp deploy/tests/web_access_http3_migration.py "$TEST_BUILD_DIR/web_access_http3_
 cp deploy/tests/web_access_browser_proxy.py "$TEST_BUILD_DIR/web_access_browser_proxy.py"
 docker build -f deploy/tests/web-access.Dockerfile -t cascade-web-access-test:local "$TEST_BUILD_DIR"
 if [[ "${1:-}" == "--preview" ]]; then
-  docker run -d --name cascade-web-access-preview --privileged -e KEEP_TEST_CONTAINER=1 \
-    -p 127.0.0.1:18444:9443 -p 127.0.0.1:18446:9445 cascade-web-access-test:local
+  docker run -d --name "${CASCADE_PREVIEW_NAME:-cascade-web-access-preview}" --privileged -e KEEP_TEST_CONTAINER=1 \
+    -p "127.0.0.1:${CASCADE_PREVIEW_VPN_PORT:-18444}:9443" -p "127.0.0.1:${CASCADE_PREVIEW_WAN_PORT:-18446}:9445" cascade-web-access-test:local
 else
   docker run --rm --privileged cascade-web-access-test:local
 fi

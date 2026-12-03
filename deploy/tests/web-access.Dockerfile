@@ -1,6 +1,6 @@
 # Build context is assembled by scripts/test-web-access.sh in a temporary directory.
 FROM caddy:alpine
-RUN apk add --no-cache iproute2 iptables ipset curl openssl python3 py3-pip socat wireguard-tools bash && \
+RUN apk add --no-cache iproute2 iptables ipset curl openssl python3 py3-pip socat wireguard-tools bash iputils traceroute mtr && \
     python3 -m venv /opt/http3 && /opt/http3/bin/pip install --no-cache-dir aioquic==1.3.0
 COPY cascade /usr/local/bin/cascade
 COPY Caddyfile /fixture/Caddyfile

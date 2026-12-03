@@ -123,9 +123,9 @@
               <!-- Type -->
               <div style="margin-bottom:16px;">
                 <label style="display:block; font-size:0.75rem; font-weight:500; margin-bottom:8px;"
-                  :style="{ color: theme==='dark'?'#a3a3a3':'#6b7280' }">Protocol</label>
-                <div style="display:flex; gap:16px;">
-                  <label v-for="t in [{v:'udp',l:'UDP'},{v:'icmp',l:'ICMP'},{v:'tcp',l:'TCP'}]" :key="t.v"
+                  :style="{ color: theme==='dark'?'#a3a3a3':'#6b7280' }">Mode</label>
+                <div style="display:flex; flex-wrap:wrap; gap:16px;">
+                  <label v-for="t in [{v:'udp',l:'UDP'},{v:'icmp',l:'ICMP'},{v:'tcp',l:'TCP'},{v:'mtr',l:'MTR'}]" :key="t.v"
                     style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.875rem;"
                     :style="{ color: theme==='dark'?'#d4d4d4':'#374151' }">
                     <input type="radio" v-model="traceType" :value="t.v" style="cursor:pointer;" />
@@ -140,7 +140,7 @@
                   class="text-sm text-white rounded"
                   style="padding:7px 20px; border:none; cursor:pointer; font-weight:500;"
                   :style="{ background: traceRunning || !traceHost.trim() ? '#6b7280' : '#2563eb', cursor: traceRunning || !traceHost.trim() ? 'not-allowed' : 'pointer' }">
-                  {{ traceRunning ? 'Tracing…' : 'Traceroute' }}
+                  {{ traceRunning ? 'Tracing…' : traceType === 'mtr' ? 'Run MTR' : 'Traceroute' }}
                 </button>
                 <button v-if="traceRunning" @click="traceStop"
                   class="text-sm rounded"

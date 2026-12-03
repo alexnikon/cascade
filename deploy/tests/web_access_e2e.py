@@ -225,6 +225,8 @@ def main():
     request('remote', base + '/')
     print('ALL NETWORK CHECKS PASSED')
     if os.environ.get('KEEP_TEST_CONTAINER') == '1':
+        request('admin', base + '/api/settings/web-access/trial', token=token, body=mixed)
+        request('admin', base + '/api/settings/web-access/confirm', token=token, body={})
         for i in range(1, 4):
             con.execute("INSERT INTO routes(id,description,destination,dev,enabled) VALUES(?,?,?,?,0)",
                         (f'review-route-{i}', f'Review route {i}', f'192.0.{i}.0/24', 'wg12'))

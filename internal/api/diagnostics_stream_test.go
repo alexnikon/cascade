@@ -49,7 +49,7 @@ func diagnosticTools(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("CASCADE_DIAGNOSTICS_HELPER", "1")
 	t.Setenv("CASCADE_DIAGNOSTICS_BINARY", os.Args[0])
-	for _, name := range []string{"ping", "traceroute"} {
+	for _, name := range []string{"ping", "traceroute", "mtr"} {
 		script := "#!/bin/sh\nexec \"$CASCADE_DIAGNOSTICS_BINARY\" -test.run=TestDiagnosticsHelperProcess -- " + name + " \"$@\"\n"
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0700); err != nil {
 			t.Fatal(err)
@@ -71,6 +71,8 @@ func TestDiagnosticsStreamArgumentsAndValidation(t *testing.T) {
 		{"/trace?host=127.0.0.1&source=lo&type=tcp", []string{"-i", "lo", "-T"}},
 		{"/trace?host=127.0.0.1&source=127.0.0.1&type=icmp", []string{"-s", "127.0.0.1", "-I"}},
 		{"/trace?host=%5B%3A%3A1%5D&type=udp", []string{"::1"}},
+		{"/trace?host=127.0.0.1&source=lo&type=mtr", []string{"--interface", "lo", "--report-cycles", "5"}},
+		{"/trace?host=::1&source=::1&type=mtr", []string{"--address", "::1", "--report"}},
 	} {
 		resp, err := app.Test(httptest.NewRequest("GET", tc.path, nil), 5000)
 		if err != nil {

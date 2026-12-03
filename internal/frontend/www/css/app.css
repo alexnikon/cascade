@@ -2838,8 +2838,6 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 /* Settings fields use stable widths for their expected value type. */
 .settings-page .settings-input { box-sizing:border-box; min-width:0; max-width:100%; }
 .settings-page .settings-input-number { width:8rem; }
-.settings-page .settings-input-medium { width:24rem; }
-.settings-page .settings-input-wide { width:40rem; }
 .settings-page .web-access-client label { max-width:24rem; }
 
 /* Keep both system backup actions stable across loading states. */
@@ -2949,6 +2947,76 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   }
   #app :is(input, select, textarea) { max-inline-size: 100%; }
 }
+
+/* Keep form columns stable while values are edited. */
+#app .app-root:not(.dashboard-control-sizes) {
+  --form-control-height: 25px;
+}
+#app .app-root:not(.dashboard-control-sizes) .auth-screen {
+  --form-control-height: 35px;
+}
+#app .app-root:not(.dashboard-control-sizes) :is(input:not([type]), input:is([type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="password"], [type="number"], [type="date"], [type="datetime-local"], [type="time"]), select:not([multiple]):not([size])) {
+  block-size: var(--form-control-height);
+  min-block-size: var(--form-control-height);
+  padding-block: 0 !important;
+}
+.settings-page .settings-input-medium { width: 16rem; }
+.settings-page .settings-input-wide { width: 26rem; }
+
+.settings-page .web-access-client {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 17rem) minmax(0, 10rem) max-content;
+}
+.settings-page .web-access-panel-ip {
+  grid-template-columns: minmax(0, 17rem) minmax(0, 10rem) max-content;
+}
+.settings-page .web-access-client label { display: block; min-width: 0; max-width: none; }
+#app .settings-page .web-access-client :is(input, select) {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+}
+.settings-page .web-access-client .web-access-remove { height: 25px; padding-block: 0; }
+@media (max-width: 767px) {
+  .settings-page .web-access-client { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .settings-page .web-access-client .web-access-remove { justify-self: start; }
+}
+.form-settings-modal label:not(:has(input[type="checkbox"])) { display: block; }
+.form-settings-modal .form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#app .form-settings-modal .form-pair select { width: 100%; }
+@media (max-width: 480px) {
+  .form-settings-modal .form-pair { grid-template-columns: minmax(0, 1fr); }
+}
+.ipset-create-generator {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+}
+.ipset-create-generator > div:not(.ipset-refresh-options),
+.ipset-create-generator > input { width: 100%; }
+.ipset-create-generator .ipset-refresh-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ipset-create-generator .ipset-refresh-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dnat-source-nat {
+  padding: 12px;
+  background: var(--light-inset, #f3f4f6);
+  border: 1px solid var(--light-divider, #d1d5db);
+  border-radius: 8px;
+}
+.dark .dnat-source-nat { background: #454545; border-color: #606060; }
 
 /* Notifications use the same opaque surfaces and semantic accents as the UI. */
 .toast-container {

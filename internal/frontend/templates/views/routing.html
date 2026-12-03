@@ -249,7 +249,7 @@
           class="modal-overlay"
          >
 
-          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-480">
+          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-480 form-settings-modal">
             <!-- Header -->
             <div class="modal-header dark:border-neutral-600">
               <h2 class="text-xl font-medium dark:text-neutral-200">Add Static Route</h2>
@@ -341,8 +341,8 @@
               </div>
 
               <!-- Metric + Table -->
-              <div class="flex gap-3">
-                <div style="flex:1;">
+              <div class="form-pair">
+                <div>
                   <label class="text-sm font-medium dark:text-neutral-300">Metric</label>
                   <input v-model="routeCreate.metric" type="number" placeholder="optional"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm mt-1" />
@@ -384,7 +384,7 @@
 
         <!-- Edit Static Route modal -->
         <div v-if="showRouteEdit && activePage === 'routing'" class="modal-overlay" @click.self="showRouteEdit = false">
-          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-480">
+          <div class="bg-white dark:bg-neutral-700 modal-panel modal-panel-480 form-settings-modal">
             <div class="modal-header dark:border-neutral-600">
               <h2 class="text-xl font-medium dark:text-neutral-200">Edit Static Route</h2>
             </div>
@@ -465,8 +465,8 @@
               </div>
 
               <!-- Metric + Table -->
-              <div class="flex gap-3">
-                <div style="flex:1;">
+              <div class="form-pair">
+                <div>
                   <label class="text-sm font-medium dark:text-neutral-300">Metric</label>
                   <input v-model="routeEdit.metric" type="number" placeholder="optional"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm mt-1" />
