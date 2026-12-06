@@ -186,6 +186,11 @@ fi
 # L-5: ICMP redirects and source_route
 assert_sysctl_file "L-5: accept_redirects=0"    "net.ipv4.conf.all.accept_redirects"   "0"
 assert_sysctl_file "L-5: send_redirects=0"      "net.ipv4.conf.all.send_redirects"     "0"
+assert_sysctl_apply "Disable outgoing redirects for new interfaces at runtime" 'net\.ipv4\.conf\.default\.send_redirects' 0
+assert_contains "Visit existing interface redirect flags" "$SCRIPT" 'for redirects_path in /proc/sys/net/ipv4/conf/*/send_redirects; do'
+assert_contains "Disable outgoing redirects for existing interfaces at runtime" "$SCRIPT" 'apply "${redirects_path#/proc/sys/}" 0'
+assert_sysctl_file "Persist default outgoing redirects policy" 'net\.ipv4\.conf\.default\.send_redirects' 0
+assert_sysctl_file "Persist outgoing redirects policy for each interface" 'net\.ipv4\.conf\.\*\.send_redirects' 0
 assert_sysctl_file "L-5: accept_source_route=0" "net.ipv4.conf.all.accept_source_route" "0"
 
 # L-5: UDP buffers

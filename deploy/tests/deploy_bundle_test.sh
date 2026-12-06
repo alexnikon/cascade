@@ -45,6 +45,12 @@ grep -q '^cascade/deploy/update-web-access-proxy.py$' <<< "$CONTENTS"
 grep -q '^cascade/deploy/lib/install-dependencies.sh$' <<< "$CONTENTS"
 grep -q '^cascade/deploy/lib/kernel-module.sh$' <<< "$CONTENTS"
 grep -q '^cascade/deploy/caddy/Caddyfile$' <<< "$CONTENTS"
+EXPECTED_ASSETS=$(printf 'cascade/deploy/caddy/www/%s\n' 404.html favicon.ico forgedesk.css index.html)
+ACTUAL_ASSETS=$(awk '/^cascade\/deploy\/caddy\/www\/.+/ && !/\/$/' <<< "$CONTENTS" | LC_ALL=C sort)
+if ! diff -u <(printf '%s\n' "$EXPECTED_ASSETS") <(printf '%s\n' "$ACTUAL_ASSETS"); then
+  echo "Deployment bundle contains an unexpected set of ForgeDesk assets." >&2
+  exit 1
+fi
 tar -xOf "$ARCHIVE" cascade/docker-compose.yml | grep -q 'image: ghcr.io/alexnikon/cascade:1.2.3'
 tar -xOf "$ARCHIVE" cascade/deploy/docker-compose.bridge.yml.example | grep -q 'image: ghcr.io/alexnikon/cascade:1.2.3'
 if tar -xOf "$ARCHIVE" cascade/docker-compose.yml | grep -q 'CASCADE_IMAGE'; then

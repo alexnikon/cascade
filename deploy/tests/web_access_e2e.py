@@ -71,6 +71,12 @@ def main():
     for path in ('/state', '/certs', '/srv/www', '/logs', '/srv/acme/.well-known/acme-challenge'):
         Path(path).mkdir(parents=True, exist_ok=True)
     Path('/srv/www/index.html').write_text('public decoy')
+    Path('/srv/www/404.html').write_text('ForgeDesk not found')
+    Path('/srv/www/forgedesk.css').write_text('body { margin: 0; }')
+    Path('/srv/www/favicon.ico').write_text('favicon fixture')
+    Path('/srv/www/extra.txt').write_text('extra file')
+    Path('/srv/www/video').mkdir(exist_ok=True)
+    Path('/srv/www/video/decoy.mp4').write_text('old static file')
     Path('/srv/acme/.well-known/acme-challenge/probe').write_text('acme proof')
     run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', '/certs/server.key',
         '-out', '/certs/server.crt', '-days', '2', '-subj', '/CN=localhost',
@@ -124,6 +130,13 @@ def main():
     processes.append(subprocess.Popen(['caddy', 'run', '--config', '/tmp/Caddyfile', '--adapter', 'caddyfile'], env=env, stdout=caddy_log, stderr=caddy_log))
     time.sleep(1)
     assert 'public decoy' in request('client', '/')
+    assert 'public decoy' in request('client', '/index.html')
+    assert 'ForgeDesk not found' in request('client', '/404.html')
+    assert 'margin: 0' in request('client', '/forgedesk.css')
+    assert 'favicon fixture' in request('client', '/favicon.ico')
+    for path in ('/missing', '/extra.txt', '/video/decoy.mp4'):
+        assert 'ForgeDesk not found' in request('client', path, 404)
+    print('PASS: public handler serves only the ForgeDesk assets')
     policy = {'enabled': True, 'interfaceId': 'wg12', 'clients': [
         {'name': 'remote', 'ip': '203.0.113.2', 'interface': 'wan-test'},
         {'name': 'local bot', 'ip': '172.18.0.2', 'interface': 'br-bot'},

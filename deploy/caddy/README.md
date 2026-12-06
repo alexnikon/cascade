@@ -2,7 +2,7 @@
 
 Caddy sits in front of Cascade and provides:
 - HTTPS + HTTP/3 (QUIC) on port 443
-- Decoy streaming site on `/`
+- Static ForgeDesk sign-in page on `/`
 - Hidden admin path (configured via `ADMIN_PATH` env var)
 - Rate limiting on login endpoint (5 attempts / IP / minute)
 - Security headers (HSTS, no-referrer, X-Frame-Options, …)
@@ -26,23 +26,7 @@ sudo ./scripts/acme-install.sh <YOUR_PUBLIC_IP> <YOUR_EMAIL>
 # Generate one: openssl rand -hex 12
 ```
 
-### 3. Generate decoy video
-
-`setup.sh` generates a 60-second noise video automatically via ffmpeg during step 5a.
-If running Caddy manually without `setup.sh`, create the file yourself:
-
-```bash
-# Option A — ffmpeg (generates a noise clip; no copyrighted content)
-ffmpeg -f lavfi -i color=c=black:s=1280x720:r=25 \
-       -f lavfi -i anoisesrc=r=44100 \
-       -t 60 -c:v libx264 -c:a aac \
-       www/video/decoy.mp4
-
-# Option B — download a royalty-free sample
-# curl -L "https://..." -o www/video/decoy.mp4
-```
-
-### 4. Ensure Cascade binds to 127.0.0.1 only
+### 3. Ensure Cascade binds to 127.0.0.1 only
 
 Set `BIND_ADDR=127.0.0.1` in `docker-compose.yml` (already the default).
 This prevents Cascade from being reachable directly from the internet — all traffic
@@ -53,24 +37,46 @@ As a second layer, block the port via iptables:
 iptables-nft -A INPUT ! -i lo -p tcp --dport 8888 -j DROP
 ```
 
-### 5. Start Caddy
+### 4. Start Caddy
 
 ```bash
 docker compose up -d
 ```
 
-### 6. Access admin interface
+### 5. Access admin interface
 
 ```
 https://<IP>/<ADMIN_PATH>/
 ```
+
+## Update ForgeDesk on an existing installation
+
+Back up the active Caddyfile and `www` directory. From the new deployment bundle,
+copy `index.html`, `404.html`, `forgedesk.css`, and `favicon.ico` into the active
+`www` directory. In your active Caddyfile, replace the contents of the default
+`handle` under the HTTPS site's “Decoy site” section with the corresponding
+contents from the bundle. Keep the existing TLS, administrator, metrics, and
+custom service routes. Remove obsolete files from `www` after backing them up.
+The default public handler serves only the ForgeDesk files listed above. For
+additional public content, configure a dedicated Caddy route before updating.
+
+Validate and restart Caddy from the active deployment:
+
+```bash
+docker exec cascade-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker restart cascade-caddy
+```
+
+Check that `/` serves ForgeDesk, an unknown URL returns 404, and the admin
+page and any custom routes still work. To roll back, restore the backed-up
+Caddyfile and static files, then restart Caddy.
 
 ## Security notes
 
 - `ADMIN_PATH` is security through obscurity — enable TOTP 2FA in Settings → Users for a real second factor
 - `Referrer-Policy: no-referrer` prevents the hidden path from leaking via Referer headers
 - Rate limiting blocks brute force on the login endpoint (5 POST /api/session per IP per minute)
-- Cascade port (default 8888) MUST NOT be reachable from the internet (see step 4)
+- Cascade port (default 8888) MUST NOT be reachable from the internet (see step 3)
 - TLS cert renews automatically every 3 days via acme.sh cron (webroot via Caddy after first issue)
 - Caddy container runs read-only with minimal capabilities (NET_BIND_SERVICE only)
 

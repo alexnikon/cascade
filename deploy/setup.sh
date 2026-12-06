@@ -564,55 +564,6 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# STEP 5a — Generate decoy video (QUIC streaming bait)
-# ═══════════════════════════════════════════════════════════════════════════════
-echo ""
-echo -e "${B}── Step 5a: Decoy video${N}"
-
-VIDEO_DIR="$CADDY_DIR/www/video"
-VIDEO_FILE="$VIDEO_DIR/decoy.mp4"
-mkdir -p "$VIDEO_DIR"
-
-if [[ -f "$VIDEO_FILE" ]]; then
-  ok "decoy.mp4 already exists ($(du -sh "$VIDEO_FILE" | cut -f1))"
-else
-  if ! command -v ffmpeg &>/dev/null; then
-    info "Installing ffmpeg..."
-    apt-get install -y ffmpeg -qq
-    ok "ffmpeg installed"
-  fi
-
-  # 480p noise video: easier to encode than 720p, still convincing as streaming.
-  # noise=c0s=18 = TV-static intensity. ultrafast preset = CPU-friendly.
-  # b:v 2000k → ~15 MB for 60s → browser re-fetches every loop = ~2 Mbps QUIC stream.
-  # faststart = moov atom at front → playback starts before full download.
-  info "Generating decoy.mp4 (480p noise, 60s — may take 1-2 min on slow CPUs)..."
-  ffmpeg -y \
-    -f lavfi -i "color=c=0x0f0f13:s=854x480:r=24" \
-    -vf "noise=c0s=18:c0f=t,hue=s=0.1" \
-    -t 60 \
-    -c:v libx264 -b:v 2000k -preset ultrafast \
-    -an \
-    -movflags +faststart \
-    "$VIDEO_FILE" > /tmp/cascade-ffmpeg.log 2>&1 &
-  FFMPEG_PID=$!
-  # Spinner so terminal doesn't look frozen
-  SPIN='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'; si=0
-  while kill -0 "$FFMPEG_PID" 2>/dev/null; do
-    si=$(( (si+1) % 10 ))
-    printf '\r    %s encoding...' "${SPIN:$si:1}"
-    sleep 0.3
-  done
-  printf "\r"
-  if wait "$FFMPEG_PID"; then
-    ok "decoy.mp4 generated ($(du -sh "$VIDEO_FILE" | cut -f1), 60s, ~2 Mbps)"
-  else
-    warn "ffmpeg failed — decoy video skipped (log: /tmp/cascade-ffmpeg.log)"
-    warn "Canvas noise fallback will be used instead"
-  fi
-fi
-
-# ═══════════════════════════════════════════════════════════════════════════════
 # STEP 5 — Pull Cascade image
 # ═══════════════════════════════════════════════════════════════════════════════
 echo ""
@@ -828,9 +779,17 @@ if [[ ! -f "$CERT_DIR/server.crt" || "${ATTEMPT_LE:-0}" == "1" ]]; then
       -d "$WG_HOST" --webroot /srv/acme \
       "${SHORTLIVED_ARGS[@]}" && LE_SUCCESS=1 || true
   else
-    "$ACME" --issue --server "$ACME_SERVER" \
-      -d "$WG_HOST" --standalone \
-      "${SHORTLIVED_ARGS[@]}" && LE_SUCCESS=1 || true
+    if ! command -v socat &>/dev/null; then
+      info "Installing socat for standalone ACME validation..."
+      if ! (apt-get update -qq && apt-get install -y -qq socat); then
+        warn "Could not install socat for standalone ACME validation"
+      fi
+    fi
+    if command -v socat &>/dev/null; then
+      "$ACME" --issue --server "$ACME_SERVER" \
+        -d "$WG_HOST" --standalone \
+        "${SHORTLIVED_ARGS[@]}" && LE_SUCCESS=1 || true
+    fi
   fi
 
   if [[ $LE_SUCCESS -eq 1 ]]; then
@@ -934,9 +893,9 @@ echo -e "${B}── Step 10: Verification${N}"
 
 cd "$RUNTIME_DIR"
 
-DECOY=$(curl -sk --max-time 5 "https://${WG_HOST}/" 2>/dev/null | grep -o 'StreamVault' || true)
-if [[ "$DECOY" == "StreamVault" ]]; then
-  ok "Decoy site reachable (StreamVault)"
+if DECOY=$(curl -sk --max-time 5 -w '\n%{http_code}' "https://${WG_HOST}/" 2>/dev/null) &&
+    [[ "${DECOY##*$'\n'}" == 200 && "$DECOY" == *'<title>Sign in · ForgeDesk</title>'* ]]; then
+  ok "Decoy site reachable (ForgeDesk)"
 else
   warn "Decoy site check failed — may need a few seconds"
 fi

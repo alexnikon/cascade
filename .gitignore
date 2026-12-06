@@ -34,7 +34,6 @@ src/www/i18n.js.bak
 # Generated at deploy time — do not commit
 .env
 !.env.example
-deploy/caddy/www/video/*.mp4
 docker-compose.bridge.yml
 docker-compose.override.yml
 !docker-compose.override.yml.example

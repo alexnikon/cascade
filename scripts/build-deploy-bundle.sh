@@ -19,7 +19,7 @@ IMAGE_TAG="${VERSION#v}"
 STAGE_DIR=$(mktemp -d)
 trap 'rm -rf "$STAGE_DIR"' EXIT
 BUNDLE_DIR="$STAGE_DIR/cascade"
-mkdir -p "$BUNDLE_DIR/deploy/caddy" "$BUNDLE_DIR/deploy/lib" "$OUTPUT_DIR"
+mkdir -p "$BUNDLE_DIR/deploy/caddy/www" "$BUNDLE_DIR/deploy/lib" "$OUTPUT_DIR"
 
 sed "s|ghcr.io/alexnikon/cascade:[0-9][0-9A-Za-z.-]*|ghcr.io/alexnikon/cascade:${IMAGE_TAG}|" \
   "$REPO_DIR/docker-compose.yml" > "$BUNDLE_DIR/docker-compose.yml"
@@ -36,7 +36,8 @@ install -m 0644 "$REPO_DIR/deploy/lib/install-dependencies.sh" "$BUNDLE_DIR/depl
 install -m 0644 "$REPO_DIR/deploy/lib/kernel-module.sh" "$BUNDLE_DIR/deploy/lib/kernel-module.sh"
 install -m 0644 "$REPO_DIR/deploy/caddy/docker-compose.yml" "$BUNDLE_DIR/deploy/caddy/docker-compose.yml"
 install -m 0644 "$REPO_DIR/deploy/caddy/Caddyfile" "$BUNDLE_DIR/deploy/caddy/Caddyfile"
-cp -R "$REPO_DIR/deploy/caddy/www" "$BUNDLE_DIR/deploy/caddy/www"
+install -m 0644 "$REPO_DIR/deploy/caddy/www/"{index.html,404.html,forgedesk.css,favicon.ico} \
+  "$BUNDLE_DIR/deploy/caddy/www/"
 
 ASSET="cascade-deploy-${VERSION}.tar.gz"
 tar -czf "$OUTPUT_DIR/$ASSET" -C "$STAGE_DIR" cascade

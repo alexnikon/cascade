@@ -191,7 +191,7 @@ Reusable named objects for use in firewall rules and NAT.
 - `BIND_ADDR=127.0.0.1` — Cascade binds to localhost only, not exposed directly
 - **Caddy reverse proxy** with hidden `ADMIN_PATH` prefix
   - Requests to `/<secret>/...` → Cascade
-  - Everything else → decoy site (StreamVault)
+  - Everything else → decoy site (ForgeDesk)
 - Rate limiting: 5 POST requests/minute per IP (caddy-ratelimit plugin)
 - TLS via **acme.sh** — Let's Encrypt certificates for bare IP addresses
   - `shortlived` profile: 6-day validity, auto-renewal every 3 days

@@ -236,7 +236,16 @@ apply net.ipv4.conf.default.rp_filter 2
 # L-5: disable ICMP redirects on the router to prevent route poisoning
 # through forged ICMP redirect messages.
 apply net.ipv4.conf.all.accept_redirects   0
+# Sending remains enabled when either the global or per-interface flag is set.
 apply net.ipv4.conf.all.send_redirects     0
+apply net.ipv4.conf.default.send_redirects 0
+for redirects_path in /proc/sys/net/ipv4/conf/*/send_redirects; do
+    [[ -f "$redirects_path" ]] || continue
+    case "$redirects_path" in
+        */all/send_redirects|*/default/send_redirects) continue ;;
+    esac
+    apply "${redirects_path#/proc/sys/}" 0
+done
 apply net.ipv4.conf.all.accept_source_route 0
 
 echo -e "\n${BOLD}── Virtual memory (less swapping) ──────────────────────${NC}"
@@ -324,6 +333,8 @@ net.ipv4.conf.all.rp_filter         = 2
 net.ipv4.conf.default.rp_filter     = 2
 net.ipv4.conf.all.accept_redirects  = 0
 net.ipv4.conf.all.send_redirects    = 0
+net.ipv4.conf.default.send_redirects = 0
+net.ipv4.conf.*.send_redirects       = 0
 net.ipv4.conf.all.accept_source_route = 0
 
 # ── VM ────────────────────────────────────────────────────────────────────

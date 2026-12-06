@@ -130,7 +130,6 @@ Use the userspace or kernel-module installation command from Quick Install above
 | 3 | Docker CE install |
 | 4 | sysctl: `ip_forward`, UDP buffers |
 | 4b | TCP tuning: BBR congestion control, FQ scheduler, `rp_filter` |
-| 5a | Generate decoy video via ffmpeg (60 s noise — looks like a real stream) |
 | 5 | Pull the release image pinned by its registry digest |
 | 6 | Collect config interactively (IP, secret path, email) |
 | 7 | Start Cascade (localhost only) |

@@ -270,7 +270,7 @@ Expected output — no errors, then:
 ```bash
 # Decoy site (no admin path)
 curl -k https://YOUR.SERVER.IP
-# → StreamVault HTML
+# → ForgeDesk HTML
 
 # Admin UI (with secret path — note the trailing slash)
 curl -k https://YOUR.SERVER.IP/YOUR_ADMIN_PATH/api/health
@@ -347,7 +347,8 @@ curl -fsS http://127.0.0.1:8888/api/health
 The image is pre-built by CI. Roll back by restoring the previous tag and applying
 the same commands.
 
-Caddy does not need to be restarted for Cascade updates.
+An image-only Cascade update does not require a Caddy restart. To update the
+public site separately, see [Update ForgeDesk on an existing installation](../deploy/caddy/README.md#update-forgedesk-on-an-existing-installation).
 
 > ⚠️ **Kernel module mode:** the Docker image tracks AmneziaWG's `:latest`
 > protocol line, but the host's kernel module does not update itself. This

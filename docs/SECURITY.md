@@ -11,7 +11,7 @@ Internet
    • Secret ADMIN_PATH prefix — unknown to attacker
    • Rate limit: 5 POST/min per IP
    • Referrer-Policy: no-referrer (admin URL doesn't leak via Referer header)
-   • Decoy site (StreamVault) served for all other paths
+   • Decoy site (ForgeDesk) served for all other paths
    │
    ▼ only /<ADMIN_PATH>/* reaches Cascade
 [Cascade on 127.0.0.1:8888]

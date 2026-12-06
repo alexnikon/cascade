@@ -105,18 +105,12 @@ https://:443 {
     handle {
         root * /srv/www
 
-        # Compress text responses (HTML, CSS, JS) — skip video (already compressed)
-        @compressible {
-            not path /video/*
+        @unlistedFiles {
+            not path / /index.html /404.html /forgedesk.css /favicon.ico
         }
-        encode @compressible gzip
+        error @unlistedFiles 404
 
-        # Video: no-store forces browser to re-fetch on every loop iteration,
-        # producing a continuous QUIC stream (~2 Mbps) that looks like real streaming.
-        @video path /video/*
-        header @video Cache-Control "no-store, no-cache, must-revalidate"
-
-        # Serve static files (index.html, video, etc.)
+        encode gzip
         file_server
     }
 
