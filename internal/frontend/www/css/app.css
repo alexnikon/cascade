@@ -2178,11 +2178,22 @@ button.interface-filter-button {
   width: 8px;
 }
 
+:root {
+  --row-action-size: 40px;
+  --row-action-icon-size: 20px;
+}
+@media (max-width: 1023px) {
+  :root { --row-action-size: 48px; }
+}
+
+.peer-card-layout > div:first-child { min-width: 0; }
+.peer-card-controls { flex-shrink: 0; }
+
 .peer-row-controls {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 16px;
   justify-content: flex-end;
 }
 
@@ -2190,7 +2201,7 @@ button.interface-filter-button {
   border-radius: 12px;
   display: grid;
   flex: 0 0 auto;
-  grid-auto-columns: 44px;
+  grid-auto-columns: var(--row-action-size);
   grid-auto-flow: column;
 }
 
@@ -2200,11 +2211,14 @@ button.interface-filter-button {
   box-sizing: border-box;
   color: #6b7280;
   display: flex;
-  height: 44px;
+  height: var(--row-action-size);
   justify-content: center;
   padding: 0;
-  width: 44px;
+  width: var(--row-action-size);
 }
+
+.peer-action-button svg { width: var(--row-action-icon-size); height: var(--row-action-icon-size); }
+.peer-enable-switch { flex-shrink: 0; }
 
 .dark .peer-action-button {
   color: #d4d4d4;
@@ -2563,12 +2577,6 @@ button.button-danger svg { color: inherit; }
 
 button.widget-remove-button { min-width: 20px; min-height: 20px; }
 
-/* Dashboard actions share one outer height, including the Reset border. */
-.dashboard-toolbar-button {
-  display:inline-flex; align-items:center; justify-content:center;
-  box-sizing:border-box; height:36px; padding:0 12px; line-height:20px;
-}
-
 /* Auto margins center the dialog and preserve its top edge on short screens. */
 .speedtest-overlay { display:flex; flex-direction:column; }
 .speedtest-overlay > .modal-panel { flex:0 0 auto; width:100%; margin:auto; }
@@ -2629,8 +2637,8 @@ button.icon-delete:hover:not(:disabled),
   border: 0 !important;
   color: #dc2626 !important;
 }
-.peer-action-button:not(:disabled):not(.is-disabled):hover,
-.dark .peer-action-button:not(:disabled):not(.is-disabled):hover,
+.peer-action-button:not(.icon-delete):not(:disabled):not(.is-disabled):hover,
+.dark .peer-action-button:not(.icon-delete):not(:disabled):not(.is-disabled):hover,
 .interface-peer-action:hover,
 .dark .interface-peer-action:hover {
   background: transparent !important;
@@ -2695,12 +2703,6 @@ button.modal-action-save:hover:not(:disabled) { background: #7e22ce !important; 
 button.modal-action:disabled { opacity: 0.5; cursor: not-allowed; }
 button.modal-action:focus-visible { outline: 2px solid var(--accent-blue, #2563eb); outline-offset: 2px; }
 @media (max-width: 1023px) { button.modal-action { min-height: 44px; } }
-
-/* Client removal is neutral at rest and red on hover, without a filled button. */
-button.peer-action-button.icon-delete { color: #6b7280 !important; }
-.dark button.peer-action-button.icon-delete { color: #d4d4d4 !important; }
-button.peer-action-button.icon-delete:hover:not(:disabled):not(.is-disabled),
-.dark button.peer-action-button.icon-delete:hover:not(:disabled):not(.is-disabled) { color: #dc2626 !important; }
 
 /* Kernel routes use one header band and aligned, evenly spaced columns. */
 .kernel-routes-table-scroll { overflow-x: auto; border-radius: 6px; }
@@ -2825,13 +2827,8 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   .peer-card-traffic > div { min-width: 0; }
   .peer-card-layout > div:last-child { align-self: stretch; }
   .peer-card-layout .peer-row-controls {
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: nowrap;
-  }
-  .peer-card-layout .peer-action-group {
-    grid-template-columns: repeat(4, 44px);
-    grid-auto-flow: column;
+    width: 100%;
+    justify-content: space-between;
   }
 }
 
@@ -2854,7 +2851,6 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 /* Keep compact client controls together below the client details. */
 @media (max-width: 767px) {
   .peer-card-layout > .flex.gap-3 { flex-direction: column; align-items: stretch; }
-  .peer-card-layout .peer-action-group { order: -1; }
   .system-backup-action { margin-left: auto; }
   .amnezia-templates .panel-header > .flex:last-child,
   .amnezia-templates .settings-template-row > .flex:last-child { width: 100%; justify-content: flex-end; flex-wrap: wrap; }

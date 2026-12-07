@@ -1,21 +1,12 @@
 [[ define "sidebar" ]]
         <!-- ==================== Sidebar ==================== -->
-        <nav id="app-navigation" ref="mobileNav" class="w-64 flex-shrink-0 flex flex-col app-nav"
-          :class="{ 'app-nav-open': mobileNavOpen }"
+        <nav id="app-navigation" ref="mobileNav" class="flex-shrink-0 flex flex-col app-nav"
           :aria-hidden="isCompactViewport ? String(!mobileNavOpen) : 'false'"
-          :inert="isCompactViewport && !mobileNavOpen"
-          @keydown="onMobileNavKeydown($event)">
+          :inert="isCompactViewport && !mobileNavOpen">
           <!-- Logo -->
-          <div style="padding: 20px 16px 14px; position:relative;">
+          <div style="padding: 20px 16px 14px;">
             <img v-if="theme === 'dark'" src="[[ sidebarLogo true ]]" style="width:216px; height:auto; display:block;" alt="Cascade" />
             <img v-else src="[[ sidebarLogo false ]]" style="width:216px; height:auto; display:block;" alt="Cascade" />
-            <button type="button" class="mobile-nav-close" aria-label="Close navigation"
-              @click="closeMobileNav()">
-              <svg class="mobile-nav-close-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                stroke-width="2" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
           </div>
           <div class="app-nav-divider nav-server">
             <div v-if="remotes.length" class="nav-server-picker">

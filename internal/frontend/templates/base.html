@@ -53,7 +53,6 @@
   <style>
   html:not(.dark) {
     --surface-base: #e9ecf1;
-    --mobile-nav-backdrop: rgba(0, 0, 0, 0.26);
     --light-panel: #fff;
     --panel-header-bg: #f3f4f6;
     --light-inset: #f3f4f6;
@@ -99,7 +98,6 @@
   .firewall-pending-banner { margin-bottom: 12px; cursor: pointer; }
   html.dark {
     --surface-base: #1c1c1e;
-    --mobile-nav-backdrop: rgba(0, 0, 0, 0.48);
     --surface-panel: #2c2c2e;
     --panel-header-bg: #343436;
     --surface-raised: #3a3a3c;
@@ -311,7 +309,6 @@
     position: relative;
     z-index: 29;
     flex: 0 0 auto;
-    padding: 24px 32px 16px;
     background: transparent;
   }
   .dashboard-scroll {
@@ -453,6 +450,7 @@
 
   /* ── Sidebar & main area — light mode ── */
   .app-nav {
+    width: var(--app-nav-width);
     background: transparent;
     backdrop-filter: blur(12px);
     border-right: none;
@@ -487,6 +485,7 @@
     background: var(--surface-panel);
   }
   .app-shell {
+    --app-nav-width: 16rem;
     height: 100vh;
     height: 100dvh;
     min-height: 0;
@@ -507,9 +506,9 @@
     flex-direction: column;
     overflow: hidden;
   }
+  .app-layout, .app-screen { display: contents; }
   .mobile-nav-backdrop,
-  .mobile-app-header,
-  .mobile-nav-close {
+  .mobile-app-header {
     display: none;
   }
   .app-main-content {
@@ -839,59 +838,54 @@
       background-attachment: scroll !important;
     }
     .app-shell {
+      --mobile-nav-inset: max(14px, env(safe-area-inset-left));
+      --mobile-nav-width: min(86vw, var(--app-nav-width), calc(100% - var(--mobile-nav-inset) - 52px - env(safe-area-inset-right)));
       position: relative;
       width: 100%;
+      overflow: clip;
+    }
+    .app-layout {
+      display: block;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 220ms ease-out;
+    }
+    .mobile-nav-open > .app-layout {
+      transform: translateX(var(--mobile-nav-width));
     }
     .app-nav {
-      position: fixed;
-      z-index: 42;
-      inset: 0 auto 0 0;
-      width: min(86vw, 288px) !important;
-      max-width: calc(100vw - 44px);
+      position: absolute;
+      inset: 0 100% 0 auto;
+      width: var(--mobile-nav-width);
       padding-top: env(safe-area-inset-top);
-      padding-bottom: 0;
-      transform: translateX(-105%);
-      transition: transform 180ms ease-out, box-shadow 180ms ease-out;
-      will-change: transform;
+      padding-left: env(safe-area-inset-left);
       scrollbar-gutter: auto;
     }
-    .app-nav.app-nav-open {
-      transform: translateX(0);
-      box-shadow: 18px 0 48px rgba(0,0,0,0.28);
+    .app-screen {
+      display: block;
+      position: relative;
+      height: 100%;
+      background: var(--surface-base);
     }
     .mobile-nav-backdrop {
       display: block;
-      position: fixed;
-      z-index: 41;
+      position: absolute;
+      z-index: 25;
       inset: 0;
-      border: 0;
-      padding: 0;
-      background: var(--mobile-nav-backdrop);
-      backdrop-filter: blur(2px);
-      -webkit-backdrop-filter: blur(2px);
       touch-action: none;
     }
-    .mobile-nav-close {
-      display: inline-flex;
-      position: absolute;
-      top: calc(4px + env(safe-area-inset-top));
-      right: 4px;
-      width: 44px;
-      height: 44px;
-      align-items: center;
-      justify-content: center;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
+    .mobile-nav-open :is(.mobile-app-header, .section-toolbar) {
+      pointer-events: none;
     }
-    .mobile-nav-close-icon {
-      width: 30px;
-      height: 30px;
-      padding: 7px;
-      border-radius: 8px;
-      background: rgba(107,114,128,0.12);
+    .mobile-nav-open .mobile-menu-button {
+      pointer-events: auto;
+    }
+    .mobile-nav-open .app-main-content {
+      isolation: isolate;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app-layout { transition: none; }
     }
     .mobile-app-header {
       display: flex;
@@ -899,7 +893,7 @@
       z-index: 30;
       top: 0;
       min-height: calc(64px + env(safe-area-inset-top));
-      padding: calc(16px + env(safe-area-inset-top)) 12px 8px;
+      padding: calc(16px + env(safe-area-inset-top)) 12px 8px var(--mobile-nav-inset);
       align-items: center;
       gap: 10px;
       background: #ffffff;
@@ -933,7 +927,7 @@
       padding: 0 !important;
       overflow-x: hidden;
     }
-    .app-main.mobile-nav-open {
+    .mobile-nav-open .app-main {
       overflow: hidden;
     }
     .app-main-content {
@@ -941,13 +935,6 @@
     }
     .dashboard-main-content {
       padding: 0;
-    }
-    .dashboard-active .mobile-app-header {
-      position: relative;
-      flex: 0 0 auto;
-    }
-    .dashboard-toolbar {
-      padding: 16px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
     }
     .dashboard-scroll {
       padding: 0 max(14px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
@@ -1199,13 +1186,9 @@
   .grid-stack-item-content.content-panel { border: none !important; }
   .grid-stack-item-content.content-panel > .dash-card { box-shadow: none !important; }
   .interface-import-button {
-    background: #2563eb;
     color: #fff;
     border: 1px solid transparent;
   }
-  .interface-import-button:hover { background: #1d4ed8; }
-  .dark .interface-import-button { background: var(--accent-blue); }
-  .dark .interface-import-button:hover { background: #0071e3; }
   .interface-import-button:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 3px;
@@ -1214,39 +1197,75 @@
   /* Aligned gateway columns stay independent of each row's content. */
   .gateway-row {
     display: grid;
-    grid-template-columns: 14px minmax(0,1.3fr) minmax(0,.5fr) minmax(0,1.2fr) minmax(0,.55fr) minmax(0,.4fr) minmax(0,.7fr) minmax(0,.7fr) 68px;
+    grid-template-columns: 14px minmax(0,1.3fr) minmax(0,.5fr) minmax(0,1.2fr) minmax(0,.55fr) minmax(0,.4fr) minmax(0,.7fr) minmax(0,.7fr) max-content;
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
   }
+  .gateway-row-header { display: contents; }
   .gateway-row + .gateway-row { border-top: 1px solid var(--light-divider, #e5e7eb); }
   .dark .gateway-row + .gateway-row { border-top-color: rgba(255,255,255,0.07); }
-  .gateway-row > * { min-width: 0; overflow-wrap: anywhere; }
+  .gateway-row > *, .gateway-name, .gateway-group-details { min-width: 0; overflow-wrap: anywhere; }
   .gateway-name, .gateway-interface, .gateway-addresses { display: flex; flex-direction: column; gap: 2px; }
-  .gateway-actions { justify-self: end; }
+  .gateway-row-header .gateway-actions { grid-area: 1 / 9; }
+  .gateway-actions {
+    --gateway-action-size: 36px;
+    --gateway-action-icon-size: 18px;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+  .gateway-row .gateway-actions {
+    --gateway-action-size: var(--row-action-size);
+    --gateway-action-icon-size: var(--row-action-icon-size);
+  }
+  .gateway-actions > button {
+    display: inline-flex;
+    width: var(--gateway-action-size);
+    height: var(--gateway-action-size);
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  .gateway-actions svg { width: var(--gateway-action-icon-size); height: var(--gateway-action-icon-size); }
   .gateway-http-result { display: flex; align-items: center; gap: 5px; }
   .gateway-field-label, .gateway-http-empty { display: none; }
   @media (max-width: 1023px) {
     .gateway-row {
-      position: relative;
-      grid-template-columns: repeat(4,minmax(0,1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       align-items: start;
-      gap: 12px 8px;
-      padding: 16px;
+      gap: 10px 8px;
+      padding: 14px 16px;
     }
-    .gateway-toggle { position: absolute; left: 16px; top: 25px; }
-    .gateway-name { grid-column: 1 / 4; grid-row: 1; padding-left: 26px; align-self: center; }
-    .gateway-actions { grid-column: 4; grid-row: 1; }
-    .gateway-actions button { min-width: 32px; min-height: 40px; }
-    .gateway-interface { grid-column: 1 / 3; grid-row: 2; }
-    .gateway-addresses { grid-column: 3 / 5; grid-row: 2; }
-    .gateway-latency { grid-column: 1; grid-row: 3; }
-    .gateway-loss { grid-column: 2; grid-row: 3; }
-    .gateway-http { grid-column: 3; grid-row: 3; }
-    .gateway-status { grid-column: 4; grid-row: 3; }
-    .gateway-field-label { display: block; font: 500 0.65rem/1.4 system-ui, sans-serif; color: #6b7280; margin-bottom: 3px; }
+    .gateway-row-header {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: 14px minmax(0, 1fr) max-content;
+      align-items: start;
+      column-gap: 8px;
+    }
+    .gateway-toggle { margin-top: 17px; }
+    .gateway-name { padding-top: 12px; line-height: 24px; }
+    .gateway-row-header .gateway-actions { grid-area: auto; }
+    .gateway-actions { --gateway-action-size: 44px; }
+    .gateway-group-header { align-items: flex-start; }
+    .gateway-group-details { flex-wrap: wrap; gap: 4px 8px; }
+    .gateway-interface, .gateway-addresses { grid-column: span 2; }
+    .gateway-field-label {
+      display: block;
+      font: 500 0.75rem/1.4 system-ui, sans-serif;
+      color: #6b7280;
+    }
+    .gateway-latency, .gateway-loss, .gateway-http, .gateway-status { font-variant-numeric: tabular-nums; }
+    .gateway-latency .gateway-field-label, .gateway-loss .gateway-field-label,
+    .gateway-http .gateway-field-label, .gateway-status .gateway-field-label { margin-bottom: 2px; }
     .dark .gateway-field-label { color: var(--text-secondary); }
     .gateway-http-empty { display: inline; }
+  }
+  @media (max-width: 360px) {
+    .gateway-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gateway-interface, .gateway-addresses { grid-column: span 1; }
   }
 
   /* Light surfaces share one palette across pages, menus and dialogs. */
@@ -1324,9 +1343,19 @@
   .section-toolbar-controls, .section-toolbar-actions {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   }
+  #app .section-toolbar :is(.section-toolbar-controls, .section-toolbar-tabs) button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    block-size: 32px;
+    min-block-size: 32px;
+    padding: 0 12px;
+    font-size: 0.875rem;
+    line-height: 20px;
+    white-space: nowrap;
+  }
   .section-toolbar-controls:empty { display: none; }
-  .section-toolbar-actions > .flex, .section-toolbar-actions > div { margin-bottom: 0 !important; }
-  .section-toolbar .dashboard-toolbar { padding: 0; }
   .section-toolbar-tabs {
     display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
     max-width: 100%; margin-top: 8px; padding-bottom: 2px;
@@ -1337,12 +1366,12 @@
     .section-toolbar {
       padding: calc(12px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
     }
-    .section-server-label { display: block; }
+    .app-shell:not(.mobile-nav-open) .section-server-label { display: block; }
     .section-toolbar .mobile-menu-button { display: inline-flex; }
     .section-toolbar-heading { flex: 1 1 0; }
     .section-title { overflow-wrap: anywhere; }
     .section-toolbar-controls { width: 100%; }
-    .section-layout.mobile-nav-open > .app-main-content { overflow: hidden; }
+    .mobile-nav-open .section-layout > .app-main-content { overflow: hidden; }
     .section-layout > .app-main-content { scrollbar-gutter: auto; }
   }
 </style>
@@ -1359,12 +1388,11 @@
 [[ template "first-run" . ]]
 
       <!-- ==================== Main App ==================== -->
-      <div v-else-if="authenticated === true" class="flex app-shell">
-
-        <button v-if="mobileNavOpen" type="button" class="mobile-nav-backdrop"
-          aria-label="Close navigation" @click="closeMobileNav()"></button>
-
+      <div v-else-if="authenticated === true" class="flex app-shell"
+        :class="{ 'mobile-nav-open': mobileNavOpen }" @keydown="onMobileNavKeydown($event)">
+        <div class="app-layout">
 [[ template "sidebar" . ]]
+        <div class="app-screen">
 [[ template "header" . ]]
 
 <div class="section-scroll-content" :class="{ 'dashboard-scroll-content': activePage === 'dashboard', 'wizard-scroll-content': isWizardPage }">
@@ -1389,6 +1417,9 @@
         </div><!-- /section-scroll-content -->
         </div><!-- /app-main-content -->
         </main><!-- /Content Area -->
+          <div v-if="mobileNavOpen" class="mobile-nav-backdrop" aria-hidden="true" @click="closeMobileNav()"></div>
+        </div><!-- /app-screen -->
+        </div><!-- /app-layout -->
       </div><!-- /authenticated === true && !showFirstRunSetup (flex h-screen) -->
 [[ template "login" . ]]
 [[ template "global-modals" . ]]

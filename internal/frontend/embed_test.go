@@ -378,10 +378,6 @@ func TestFrontendNavigationThemeAndDashboardDefaults(t *testing.T) {
 	}
 
 	for _, expected := range []string{
-		`class="mobile-nav-close-icon"`,
-		`.mobile-nav-close-icon {`,
-		`width: 30px;`,
-		`height: 30px;`,
 		`placeholder="10.10.0.0/16"`,
 		`(e.g. 10.10.0.1/24)`,
 		`>Window (sec)</label>`,
@@ -397,7 +393,7 @@ func TestFrontendNavigationThemeAndDashboardDefaults(t *testing.T) {
 		`.app-main-content.dashboard-main-content { padding-inline: 0; }`,
 		`class="dashboard-page"`,
 		`class="dashboard-scroll"`,
-		`{{ activePage === 'dashboard' ? 'Cascade' : activePageLabel }}`,
+		`>{{ activePageLabel }}</div>`,
 		`class="app-nav-divider nav-server"`,
 		`style="padding: 8px 8px 0;" class="app-nav-menu"`,
 	} {
@@ -492,10 +488,10 @@ func TestFrontendUsesConsistentButtonRadius(t *testing.T) {
 	if !strings.Contains(css, "button.interface-filter-button {\n  border-radius: 0.5rem !important;") {
 		t.Error("app.css does not preserve the Interfaces filter radius")
 	}
-	if got := strings.Count(index, `class="interface-filter-button px-4 py-2 font-medium transition text-sm"`); got != 2 {
+	if got := strings.Count(index, `class="interface-filter-button font-medium transition text-sm"`); got != 2 {
 		t.Errorf("Interfaces filter button count = %d, want 2", got)
 	}
-	if got := strings.Count(strings.ReplaceAll(index, "btn interface-import-button ", "btn "), `class="btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition"`); got != 2 {
+	if got := strings.Count(strings.ReplaceAll(index, "btn interface-import-button ", "btn "), `class="btn flex items-center gap-1 rounded-lg text-sm font-medium transition"`); got != 2 {
 		t.Errorf("Interfaces primary action button count = %d, want 2", got)
 	}
 	for _, expected := range []string{
@@ -655,6 +651,10 @@ func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
 			t.Errorf("Interfaces action markup %q count = %d, want %d", markup, got, want)
 		}
 	}
+	controlsBeforeSwitch := regexp.MustCompile(`(?s)<button @click="peerDelete = peer".{0,1000}?</button>\s+</div>\s+<div @click="disablePeer\(peer\)"`)
+	if got := len(controlsBeforeSwitch.FindAllString(interfaces, -1)); got != 2 {
+		t.Errorf("Interfaces action groups before the enable switch = %d, want 2", got)
+	}
 	resetBeforeDelete := regexp.MustCompile(`(?s)<button @click="resetPeerTraffic\(peer\)"\s+title="Reset trafic" aria-label="Reset trafic" :disabled="peerTrafficResetInFlight".{0,800}?</button>\s+<button @click="peerDelete = peer"`)
 	if got := len(resetBeforeDelete.FindAllString(interfaces, -1)); got != 2 {
 		t.Errorf("Interfaces Reset traffic buttons before Delete = %d, want 2", got)
@@ -664,10 +664,10 @@ func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
 		`flex-wrap: wrap;`,
 		`.peer-action-group {`,
 		`background: transparent;`,
-		`grid-auto-columns: 44px;`,
+		`grid-auto-columns: var(--row-action-size);`,
 		`grid-auto-flow: column;`,
 		`.dark .peer-action-group,`,
-		`.peer-action-button:not(:disabled):not(.is-disabled):hover,`,
+		`.peer-action-button:not(.icon-delete):not(:disabled):not(.is-disabled):hover,`,
 		`color: var(--accent-blue, #2563eb) !important;`,
 		`.peer-action-button:focus-visible,`,
 		`pointer-events: none;`,
@@ -1121,6 +1121,12 @@ func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
 		`class="mobile-app-header"`,
 		`aria-controls="app-navigation"`,
 		`class="mobile-nav-backdrop"`,
+		`class="app-layout"`,
+		`class="app-screen"`,
+		".mobile-nav-open > .app-layout {\n      transform: translateX(var(--mobile-nav-width));",
+		".app-nav {\n      position: absolute;\n      inset: 0 100% 0 auto;",
+		`@click="toggleMobileNav()"`,
+		`class="app-main-content" :inert="mobileNavOpen"`,
 		`:inert="isCompactViewport && !mobileNavOpen"`,
 		`navigator.standalone === true`,
 		`window.matchMedia('(display-mode: standalone)').matches`,
@@ -1136,6 +1142,8 @@ func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
 		`awg-generator-footer`,
 		`class="firewall-toolbar section-toolbar-actions"`,
 		`class="section-toolbar"`,
+		`#app .section-toolbar :is(.section-toolbar-controls, .section-toolbar-tabs) button {`,
+		"block-size: 32px;\n    min-block-size: 32px;\n    padding: 0 12px;",
 		`.app-main.section-layout { display: flex; flex-direction: column; overflow: hidden; }`,
 		`<meta name="color-scheme" content="light dark">`,
 		`window.applyCascadeTheme = (theme, mediaQuery = systemScheme) => {`,
@@ -1148,6 +1156,9 @@ func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
 		if !strings.Contains(index, expected) {
 			t.Errorf("index.html does not contain %q", expected)
 		}
+	}
+	if strings.Contains(index, "mobile-nav-close") {
+		t.Error("rendered layout still contains a separate mobile navigation close button")
 	}
 	if strings.Contains(index, "#app > div") {
 		t.Error("root layout styles still target every direct child of #app")

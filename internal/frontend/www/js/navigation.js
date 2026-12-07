@@ -23,13 +23,14 @@ handlePrefersChange(event) {
     },
     // Sidebar navigation
 
-openMobileNav() {
+toggleMobileNav() {
       if (!this.isCompactViewport) return;
+      if (this.mobileNavOpen) {
+        this.closeMobileNav();
+        return;
+      }
       this.mobileNavOpen = true;
-      this.$nextTick(() => {
-        const closeButton = this.$refs.mobileNav && this.$refs.mobileNav.querySelector('.mobile-nav-close');
-        if (closeButton) closeButton.focus();
-      });
+      this.$nextTick(() => this.$refs.mobileMenuButton?.focus({ preventScroll: true }));
     },
 
 closeMobileNav(restoreFocus = true) {
@@ -37,7 +38,7 @@ closeMobileNav(restoreFocus = true) {
       this.mobileNavOpen = false;
       if (restoreFocus) {
         this.$nextTick(() => {
-          if (this.$refs.mobileMenuButton) this.$refs.mobileMenuButton.focus();
+          this.$refs.mobileMenuButton?.focus({ preventScroll: true });
         });
       }
     },
@@ -45,13 +46,13 @@ closeMobileNav(restoreFocus = true) {
 onMobileNavKeydown(event) {
       if (!this.mobileNavOpen || event.key !== 'Tab') return;
       const nav = this.$refs.mobileNav;
-      if (!nav) return;
+      const toggle = this.$refs.mobileMenuButton;
+      if (!nav || !toggle) return;
       const focusable = Array.from(nav.querySelectorAll(
         'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled])'
       )).filter(el => el.offsetParent !== null);
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+      const first = focusable[0] || toggle;
+      const last = toggle;
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
@@ -105,7 +106,7 @@ switchPage(pageId) {
       this.pageReadErrors = {};
       this.pageReadGeneration = (this.pageReadGeneration || 0) + 1;
       this.activePage = pageId === 'administration' ? 'dashboard' : pageId;
-      if (this.isCompactViewport) this.closeMobileNav(false);
+      if (this.isCompactViewport) this.closeMobileNav();
       // Reset scroll and any GridStack inline styles AFTER Vue updates the DOM.
       this.$nextTick(() => {
         // Reset all inline styles GridStack may have set on the scroll container,

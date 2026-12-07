@@ -28,23 +28,46 @@
               style="overflow:hidden;">
               <div v-for="gw in gateways" :key="gw.id" class="gateway-row">
 
-                <!-- Admin Down toggle button -->
-                <button @click.stop="toggleGatewayAdminDown(gw)"
-                  class="gateway-toggle shrink-0 rounded-full"
-                  style="width:14px; height:14px; display:inline-block; border:none; padding:0; cursor:pointer; transition: opacity 0.15s;"
-                  :style="{
-                    background: gatewayStatusColor(gw.status),
-                    opacity: gw.adminDown ? 0.85 : 1,
-                    outline: gw.adminDown && gw.realStatus ? '2px solid ' + gatewayStatusColor(gw.realStatus) : 'none',
-                    outlineOffset: '2px'
-                  }"
-                  :title="gw.adminDown ? 'Admin Down (probe: ' + gatewayStatusLabel(gw.realStatus || 'unknown') + ') — click to restore' : 'Click to set Admin Down'">
-                </button>
+                <div class="gateway-row-header">
+                  <!-- Admin Down toggle button -->
+                  <button @click.stop="toggleGatewayAdminDown(gw)"
+                    class="gateway-toggle shrink-0 rounded-full"
+                    style="width:14px; height:14px; display:inline-block; border:none; padding:0; cursor:pointer; transition: opacity 0.15s;"
+                    :style="{
+                      background: gatewayStatusColor(gw.status),
+                      opacity: gw.adminDown ? 0.85 : 1,
+                      outline: gw.adminDown && gw.realStatus ? '2px solid ' + gatewayStatusColor(gw.realStatus) : 'none',
+                      outlineOffset: '2px'
+                    }"
+                    :title="gw.adminDown ? 'Admin Down (probe: ' + gatewayStatusLabel(gw.realStatus || 'unknown') + ') — click to restore' : 'Click to set Admin Down'">
+                  </button>
 
-                <!-- Name -->
-                <div class="gateway-name">
-                  <span class="font-medium dark:text-neutral-200">{{gw.name}}</span>
-                  <span v-if="gw.description" class="gateway-description text-xs text-gray-400 dark:text-neutral-500">{{gw.description}}</span>
+                  <!-- Name -->
+                  <div class="gateway-name">
+                    <span class="font-medium dark:text-neutral-200">{{gw.name}}</span>
+                    <span v-if="gw.description" class="gateway-description text-xs text-gray-400 dark:text-neutral-500">{{gw.description}}</span>
+                  </div>
+
+                  <!-- Actions -->
+                  <div class="gateway-actions">
+                    <!-- Edit -->
+                    <button @click="openGatewayEdit(gw); loadSystemInterfaces();"
+                      class="rounded text-gray-400 dark:text-neutral-400 transition"
+                      style="background:transparent;"
+                      title="Edit gateway">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                      </svg>
+                    </button>
+                    <!-- Delete -->
+                    <button @click="deleteGateway(gw)"
+                      class="button-danger icon-delete rounded transition"
+                      title="Delete gateway">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
 
                 <!-- Interface -->
@@ -55,6 +78,7 @@
 
                 <!-- Gateway IP / Monitor IP -->
                 <span class="gateway-addresses font-mono">
+                  <span class="gateway-field-label">Gateway IP</span>
                   <span class="text-sm text-gray-600 dark:text-neutral-300">{{gw.gatewayIP}}</span>
                   <span v-if="gw.monitorAddress" class="text-xs text-gray-400 dark:text-neutral-500">▸ {{gw.monitorAddress}}</span>
                   <!-- IPv6 health, shown only when it is measured separately -->
@@ -67,7 +91,7 @@
                 <span class="gateway-latency text-sm"
                   :class="gw.latency !== null ? 'text-gray-700 dark:text-neutral-200' : 'text-gray-400 dark:text-neutral-500'">
                   <span class="gateway-field-label">RTT</span>
-                  {{gw.latency !== null ? gw.latency + ' ms' : '— ms'}}
+                  {{gw.latency !== null ? gw.latency + ' ms' : '—'}}
                 </span>
 
                 <!-- Packet loss -->
@@ -98,28 +122,6 @@
                   <span class="gateway-field-label">Status</span>
                   {{gatewayStatusLabel(gw.status, gw)}}
                 </span>
-
-                <!-- Actions -->
-                <div class="gateway-actions flex gap-1 items-center">
-                  <!-- Edit -->
-                  <button @click="openGatewayEdit(gw); loadSystemInterfaces();"
-                    class="p-2 rounded text-gray-400 dark:text-neutral-400 transition"
-                    style="background:transparent;"
-                    title="Edit gateway">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                    </svg>
-                  </button>
-                  <!-- Delete -->
-                  <button @click="deleteGateway(gw)"
-                    class="button-danger icon-delete p-2 rounded transition"
-
-                    title="Delete gateway">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                    </svg>
-                  </button>
-                </div>
               </div>
             </div>
           </div>
@@ -145,8 +147,8 @@
                 style="padding:16px;">
 
                 <!-- Group header -->
-                <div class="flex items-center justify-between mb-2">
-                  <div class="flex items-center gap-3">
+                <div class="gateway-group-header flex items-center justify-between gap-2 mb-2">
+                  <div class="gateway-group-details flex items-center gap-3">
                     <span class="font-medium dark:text-neutral-200">{{grp.name}}</span>
                     <span class="ui-badge text-xs bg-gray-100 dark:bg-neutral-700 text-gray-500 dark:text-neutral-400 rounded px-2 py-1">
                       trigger: {{grp.trigger}}
@@ -156,18 +158,18 @@
                     </span>
                   </div>
                   <!-- Actions -->
-                  <div class="flex gap-1">
+                  <div class="gateway-actions">
                     <button @click="openGroupEdit(grp)"
-                      class="p-2 rounded text-gray-400 dark:text-neutral-400 transition"
+                      class="rounded text-gray-400 dark:text-neutral-400 transition"
                       style="background:transparent;" title="Edit group">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                       </svg>
                     </button>
                     <button @click="deleteGatewayGroup(grp)"
-                      class="button-danger icon-delete p-2 rounded transition"
+                      class="button-danger icon-delete rounded transition"
                       title="Delete group">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                       </svg>
                     </button>

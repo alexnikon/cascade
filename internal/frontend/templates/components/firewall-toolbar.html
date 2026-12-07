@@ -3,12 +3,12 @@
       <!-- Add buttons -->
       <button @click="openAddSeparator()"
         class="text-white rounded-lg font-medium text-sm btn"
-        style="background:#6b7280; padding:6px 12px;">
+        style="background:#6b7280;">
         + Separator
       </button>
       <button @click="openFirewallCreate()"
         class="text-white rounded-lg font-medium text-sm btn"
-        style="background:#2563eb; padding:6px 12px;">
+        style="background:#2563eb;">
         + Add Rule
       </button>
       <!-- Divider -->
@@ -17,13 +17,13 @@
       <!-- Apply / Discard -->
       <button @click="discardFirewallChanges()" v-if="firewallPending"
         class="text-white rounded-lg font-medium text-sm btn"
-        style="background:#ef4444; padding:6px 12px;">
+        style="background:#ef4444;">
         Discard
       </button>
       <button @click="applyFirewallRules()"
         :disabled="!firewallPending || firewallApplying"
         class="text-white rounded-lg font-medium text-sm btn"
-        :style="(firewallPending && !firewallApplying) ? 'background:#16a34a; padding:6px 14px;' : 'background:#9ca3af; cursor:not-allowed; padding:6px 14px;'">
+        :style="(firewallPending && !firewallApplying) ? 'background:#16a34a;' : 'background:#9ca3af; cursor:not-allowed;'">
         {{ firewallApplying ? 'Applying…' : 'Apply ▶' }}
       </button>
 
