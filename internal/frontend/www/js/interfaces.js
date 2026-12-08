@@ -353,6 +353,9 @@ openInterfaceEdit(iface) {
         listenPort: iface.listenPort || '',
         disableRoutes: !!iface.disableRoutes,
         natDisabled: !!iface.natDisabled,
+        directEgressIPv4: iface.directEgressIPv4 || "",
+        strictEgress: !!iface.strictEgress,
+        directEgressStatus: iface.directEgressStatus,
         domainAliasDNSStatus: iface.domainAliasDNSStatus || {},
         domainAliasDNS: !!iface.domainAliasDNS,
         dns: iface.dns || '',
@@ -410,7 +413,7 @@ onEditInterfaceTemplateSelect(templateId) {
     },
 
 async saveInterfaceEdit() {
-      const { id, name, address, listenPort, disableRoutes, natDisabled, domainAliasDNS, dns, publicHost, mtu, mss, protocol, settings } = this.interfaceEdit;
+      const { id, name, address, listenPort, disableRoutes, natDisabled, directEgressIPv4, strictEgress, domainAliasDNS, dns, publicHost, mtu, mss, protocol, settings } = this.interfaceEdit;
 
       if (!name) { this.showToast('Please enter a name', 'error'); return; }
       if (!address || !address.includes('/')) {
@@ -434,6 +437,8 @@ async saveInterfaceEdit() {
         listenPort: listenPort !== '' && listenPort !== null ? Number(listenPort) : undefined,
         disableRoutes,
         natDisabled,
+        directEgressIPv4: directEgressIPv4.trim(),
+        strictEgress,
         domainAliasDNS: !!domainAliasDNS,
         dns: dns || '',
         publicHost: publicHost || '',

@@ -110,6 +110,7 @@ func peerJSON(p *peer.Peer) fiber.Map {
 // ifaceJSON builds the JSON-serialisable view of a TunnelInterface.
 // PrivateKey is always excluded; peers slice is included if withPeers=true.
 func ifaceJSON(t *tunnel.TunnelInterface, withPeers bool) fiber.Map {
+	egress, egressStatus := t.DirectEgress()
 	m := fiber.Map{
 		"id":             t.ID,
 		"name":           t.Name,
@@ -130,6 +131,10 @@ func ifaceJSON(t *tunnel.TunnelInterface, withPeers bool) fiber.Map {
 		"settings":       t.AWG2,
 		"createdAt":      t.CreatedAt,
 		"peerCount":      t.PeerCount(),
+
+		"directEgressIPv4":   egress.IPv4,
+		"strictEgress":       egress.Strict,
+		"directEgressStatus": egressStatus,
 	}
 	if r := dnsalias.Get(); r != nil {
 		m["domainAliasDNSStatus"] = r.ProxyStatus()[t.ID]
@@ -185,6 +190,9 @@ func createInterface(c *fiber.Ctx) error {
 		DomainAliasDNS bool               `json:"domainAliasDNS"`
 		DNS            string             `json:"dns"`
 		AWG2           *peer.AWG2Settings `json:"settings"`
+
+		DirectEgressIPv4 string `json:"directEgressIPv4"`
+		StrictEgress     bool   `json:"strictEgress"`
 	}
 	if err := c.BodyParser(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
@@ -223,6 +231,9 @@ func createInterface(c *fiber.Ctx) error {
 		DNS:            strings.TrimSpace(body.DNS),
 		DomainAliasDNS: body.DomainAliasDNS,
 		AWG2:           awg2,
+
+		DirectEgressIPv4: body.DirectEgressIPv4,
+		StrictEgress:     body.StrictEgress,
 	})
 	if err != nil {
 		return fiber.NewError(interfaceErrorStatus(err), err.Error())
@@ -286,6 +297,20 @@ func updateInterface(c *fiber.Ctx) error {
 	}
 
 	upd := tunnel.InterfaceUpdate{}
+	if value, present := raw["directEgressIPv4"]; present {
+		ip, ok := value.(string)
+		if !ok && value != nil {
+			return fiber.NewError(fiber.StatusBadRequest, "directEgressIPv4 must be a string or null")
+		}
+		upd.DirectEgressIPv4 = &ip
+	}
+	if value, present := raw["strictEgress"]; present {
+		strict, ok := value.(bool)
+		if !ok {
+			return fiber.NewError(fiber.StatusBadRequest, "strictEgress must be a boolean")
+		}
+		upd.StrictEgress = &strict
+	}
 	if v, ok := raw["domainAliasDNS"].(bool); ok {
 		upd.DomainAliasDNS = &v
 	}

@@ -22,6 +22,8 @@ DROP TABLE browser_sessions;
 ALTER TABLE users DROP COLUMN auth_version;
 ALTER TABLE peers DROP COLUMN client_keepalive_timeout;
 ALTER TABLE aliases DROP COLUMN auto_refresh;
+ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
+ALTER TABLE interfaces DROP COLUMN strict_egress;
 DELETE FROM schema_migrations WHERE version>=49;
 INSERT INTO interfaces(id,name,address) VALUES('wg10','Clients','10.8.0.1/24');
 INSERT INTO aliases(id,name,type,entries,ipset_name) VALUES('routes','excluded_routes','ipset','["192.0.2.0/24"]','cascade_routes');
@@ -178,6 +180,8 @@ DROP TABLE browser_sessions;
 ALTER TABLE users DROP COLUMN auth_version;
 ALTER TABLE peers DROP COLUMN client_keepalive_timeout;
 ALTER TABLE aliases DROP COLUMN auto_refresh;
+ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
+ALTER TABLE interfaces DROP COLUMN strict_egress;
 DELETE FROM schema_migrations WHERE version>=46;`)
 	if err != nil {
 		t.Fatal(err)
@@ -501,6 +505,8 @@ DROP TABLE browser_sessions;
 ALTER TABLE users DROP COLUMN auth_version;
 ALTER TABLE peers DROP COLUMN client_keepalive_timeout;
 ALTER TABLE aliases DROP COLUMN auto_refresh;
+ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
+ALTER TABLE interfaces DROP COLUMN strict_egress;
 DELETE FROM schema_migrations WHERE version>=47;`)
 	if err != nil {
 		t.Fatal(err)
@@ -517,5 +523,33 @@ DELETE FROM schema_migrations WHERE version>=47;`)
 	}
 	if numeric != 37 || interval != "" || clientTimeout != "" {
 		t.Fatalf("migration changed peer: %d, %q, %q", numeric, interval, clientTimeout)
+	}
+}
+
+func TestMigration53PreservesLegacyInterfaceNAT(t *testing.T) {
+	if err := Init(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	defer Close()
+	_, err := DB().Exec(`
+ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
+ALTER TABLE interfaces DROP COLUMN strict_egress;
+DELETE FROM schema_migrations WHERE version=53;
+INSERT INTO interfaces (id,name,address,listen_port,private_key,public_key,nat_disabled)
+VALUES ('wg99','legacy','10.90.0.1/24',51820,'private','public',1);
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := runMigrations(DB()); err != nil {
+		t.Fatal(err)
+	}
+	var address string
+	var strict, natDisabled int
+	if err := DB().QueryRow("SELECT direct_egress_ipv4, strict_egress, nat_disabled FROM interfaces WHERE id='wg99'").Scan(&address, &strict, &natDisabled); err != nil {
+		t.Fatal(err)
+	}
+	if address != "" || strict != 0 || natDisabled != 1 {
+		t.Fatalf("legacy NAT changed: %q, %d, %d", address, strict, natDisabled)
 	}
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/alexnikon/cascade/internal/awgcap"
 	"github.com/alexnikon/cascade/internal/awgparams"
 	"github.com/alexnikon/cascade/internal/metrics"
+	"github.com/alexnikon/cascade/internal/nat"
 	"github.com/alexnikon/cascade/internal/peer"
 	"github.com/alexnikon/cascade/internal/settings"
 	"github.com/alexnikon/cascade/internal/tc"
@@ -61,6 +62,9 @@ type CreateInput struct {
 	AWG2           *peer.AWG2Settings // required for AmneziaWG protocols
 	DomainAliasDNS bool
 	DNS            string // per-interface DNS override; empty = use global
+
+	DirectEgressIPv4 string
+	StrictEgress     bool
 }
 
 // QuickCreateResult is returned by Manager.QuickCreate.
@@ -150,6 +154,13 @@ func (m *Manager) load() error {
 	// of showing it as enabled while it is actually down.
 	for id, t := range m.interfaces {
 		if !t.Enabled {
+			if t.DirectEgressIPv4 != "" {
+				if _, err := net.InterfaceByName(t.ID); err != nil {
+					if err := nat.SetDirectEgress(t.directEgressConfig(), false); err != nil {
+						log.Printf("tunnel: %s: remove stale Direct Egress rules: %v", id, err)
+					}
+				}
+			}
 			continue
 		}
 		if err := t.Start(); err != nil {
@@ -297,6 +308,9 @@ func (m *Manager) CreateInterface(inp CreateInput) (*TunnelInterface, error) {
 		PublicKey:      keys.PublicKey,
 		AWG2:           inp.AWG2,
 		MTU:            inp.MTU,
+
+		DirectEgressIPv4: inp.DirectEgressIPv4,
+		StrictEgress:     inp.StrictEgress,
 	})
 	if err != nil {
 		return nil, err

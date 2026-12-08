@@ -1016,6 +1016,27 @@
                 </p>
               </div>
 
+              <div v-if="!interfaceEdit.disableRoutes" class="mb-4">
+                <label for="direct-egress-ipv4" class="block text-sm font-medium dark:text-neutral-300 mb-1">Direct Egress IPv4</label>
+                <input id="direct-egress-ipv4" v-model.trim="interfaceEdit.directEgressIPv4" type="text"
+                  placeholder="Use existing NAT"
+                  class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
+                <p class="text-xs text-gray-500 dark:text-neutral-400 mt-1">
+                  Use a secondary WAN address for direct traffic matching ru_ips. VPN endpoints and gateway routes stay independent.
+                </p>
+                <label class="flex items-center gap-2 mt-2">
+                  <input type="checkbox" v-model="interfaceEdit.strictEgress" class="w-4 h-4">
+                  <span class="text-sm font-medium dark:text-neutral-300">Strict Egress</span>
+                </label>
+                <p class="text-xs text-gray-500 dark:text-neutral-400 mt-1">
+                  Block direct WAN traffic using another source address, including direct IPv6.
+                </p>
+                <p v-if="interfaceEdit.directEgressStatus && (interfaceEdit.directEgressIPv4 || interfaceEdit.directEgressStatus.error)"
+                  class="text-xs mt-1" :class="interfaceEdit.directEgressStatus.error ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-neutral-400'">
+                  {{ interfaceEdit.directEgressStatus.error || (interfaceEdit.directEgressStatus.state === 'applied' ? 'Applied on ' + interfaceEdit.directEgressStatus.wan : 'Inactive') }}
+                </p>
+              </div>
+
               <!-- Public Host Override -->
               <div class="mb-4">
                 <label class="block text-sm font-medium dark:text-neutral-300 mb-1">

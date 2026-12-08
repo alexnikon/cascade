@@ -25,6 +25,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,6 +39,7 @@ import (
 	"github.com/alexnikon/cascade/internal/dnsalias"
 	"github.com/alexnikon/cascade/internal/firewall"
 	"github.com/alexnikon/cascade/internal/metrics"
+	"github.com/alexnikon/cascade/internal/nat"
 	"github.com/alexnikon/cascade/internal/peer"
 	"github.com/alexnikon/cascade/internal/routing"
 	"github.com/alexnikon/cascade/internal/tc"
@@ -85,6 +87,9 @@ type TunnelInterface struct {
 	AWG2           *peer.AWG2Settings `json:"settings"` // nil for wireguard-1.0
 	CreatedAt      string             `json:"createdAt"`
 
+	DirectEgressIPv4 string `json:"directEgressIPv4"`
+	StrictEgress     bool   `json:"strictEgress"`
+
 	// ── Runtime (in-memory, not persisted) ───────────────────────────────────
 	peers        map[string]*peer.Peer        // keyed by peer.ID; protected by peersMu
 	trafficState map[string]*peerTrafficState // keyed by peer.ID; protected by trafficMu
@@ -129,6 +134,9 @@ type InterfaceInput struct {
 	AWG2           *peer.AWG2Settings // nil for wireguard-1.0
 	DomainAliasDNS bool
 	DNS            string // per-interface DNS override; empty = use global
+
+	DirectEgressIPv4 string
+	StrictEgress     bool
 }
 
 // InterfaceUpdate holds the mutable fields changeable via PATCH.
@@ -145,6 +153,9 @@ type InterfaceUpdate struct {
 	MTU            *int               // 0 = use global; >0 = per-interface override
 	MSS            *int               // -1=auto (clamp-mss-to-pmtu); 0=off; >0=manual set-mss value
 	AWG2           *peer.AWG2Settings // non-nil = replace all AWG2 params
+
+	DirectEgressIPv4 *string
+	StrictEgress     *bool
 }
 
 // InterfaceExport is the response body for export-params (S2S interconnect flow).
@@ -195,6 +206,20 @@ func ListInterfaceIDs() ([]string, error) {
 // Create inserts a new interface into SQLite and returns it.
 // Does NOT start the interface; call Start() explicitly.
 func Create(inp InterfaceInput) (*TunnelInterface, error) {
+	inp.DirectEgressIPv4 = strings.TrimSpace(inp.DirectEgressIPv4)
+	if inp.DirectEgressIPv4 != "" && inp.DisableRoutes {
+		return nil, fmt.Errorf("Direct Egress IPv4 requires a client interface with routing enabled")
+	}
+	if err := nat.ValidateDirectEgress(nat.DirectEgressConfig{
+		Address: inp.Address, IPv4: inp.DirectEgressIPv4, Strict: inp.StrictEgress,
+	}, true); err != nil {
+		return nil, err
+	}
+	if !inp.DisableRoutes {
+		if err := validateDirectEgressSubnet(inp.ID, inp.Address, inp.DirectEgressIPv4 != ""); err != nil {
+			return nil, err
+		}
+	}
 	t := &TunnelInterface{
 		ID:             inp.ID,
 		Name:           inp.Name,
@@ -211,8 +236,11 @@ func Create(inp InterfaceInput) (*TunnelInterface, error) {
 		MTU:            inp.MTU,
 		CreatedAt:      time.Now().UTC().Format(time.RFC3339),
 		peers:          make(map[string]*peer.Peer),
+
+		DirectEgressIPv4: inp.DirectEgressIPv4,
+		StrictEgress:     inp.StrictEgress,
 	}
-	if err := t.save(); err != nil {
+	if err := t.saveWithDirectEgress(inp.DirectEgressIPv4, inp.StrictEgress); err != nil {
 		return nil, err
 	}
 	return t, nil
@@ -229,6 +257,7 @@ func Create(inp InterfaceInput) (*TunnelInterface, error) {
 //
 // All other fields (Name, PublicHost, AWG2 params) are safe for hot-reload via syncconf.
 func (t *TunnelInterface) Update(upd InterfaceUpdate) (updateErr error) {
+
 	addressChanged := upd.Address != nil && strings.TrimSpace(*upd.Address) != t.Address
 	listenPortChanged := upd.ListenPort != nil && *upd.ListenPort != t.ListenPort
 	natDisabledChanged := upd.NatDisabled != nil && *upd.NatDisabled != t.NatDisabled
@@ -254,6 +283,23 @@ func (t *TunnelInterface) Update(upd InterfaceUpdate) (updateErr error) {
 		if err := awgparams.Validate(t.Protocol, upd.AWG2); err != nil {
 			return err
 		}
+	}
+	if err := t.updateDirectEgress(upd); err != nil {
+		return err
+	}
+	if (upd.DirectEgressIPv4 != nil || upd.StrictEgress != nil) &&
+		(upd.Address == nil || strings.TrimSpace(*upd.Address) == t.Address) &&
+		(upd.Name == nil || strings.TrimSpace(*upd.Name) == t.Name) &&
+		(upd.ListenPort == nil || *upd.ListenPort == t.ListenPort) &&
+		(upd.DisableRoutes == nil || *upd.DisableRoutes == t.DisableRoutes) &&
+		(upd.NatDisabled == nil || *upd.NatDisabled == t.NatDisabled) &&
+		(upd.DomainAliasDNS == nil || *upd.DomainAliasDNS == t.DomainAliasDNS) &&
+		(upd.DNS == nil || strings.TrimSpace(*upd.DNS) == t.DNS) &&
+		(upd.PublicHost == nil || strings.TrimSpace(*upd.PublicHost) == t.PublicHost) &&
+		(upd.MTU == nil || *upd.MTU == t.MTU) &&
+		(upd.MSS == nil || *upd.MSS == t.MSS) &&
+		(upd.AWG2 == nil || reflect.DeepEqual(upd.AWG2, t.AWG2)) {
+		return nil
 	}
 	oldDNS := t.DomainAliasDNS
 	defer func() {
@@ -365,6 +411,9 @@ func (t *TunnelInterface) Delete() error {
 	}
 	if t.Enabled {
 		if err := t.stop(); err != nil {
+			if t.DirectEgressIPv4 != "" {
+				return fmt.Errorf("delete %s: %w", t.ID, err)
+			}
 			log.Printf("tunnel: delete %s: stop failed (continuing): %v", t.ID, err)
 		}
 	}
@@ -386,6 +435,9 @@ func (t *TunnelInterface) Delete() error {
 	if _, err := db.DB().Exec(`DELETE FROM interfaces WHERE id = ?`, t.ID); err != nil {
 		return fmt.Errorf("delete interface %s: %w", t.ID, err)
 	}
+	if err := nat.SetDirectEgress(t.directEgressConfig(), false); err != nil {
+		log.Printf("tunnel: %s: remove Direct Egress rules: %v", t.ID, err)
+	}
 	// Config file is best-effort (may not exist if interface was never started).
 	_ = os.Remove(fmt.Sprintf("/etc/amnezia/amneziawg/%s.conf", t.ID))
 
@@ -396,6 +448,12 @@ func (t *TunnelInterface) Delete() error {
 // save upserts the TunnelInterface row in SQLite.
 // Called internally after every state change (Start, Stop, Update).
 func (t *TunnelInterface) save() error {
+	return t.saveWithDirectEgress("", false)
+}
+
+// The egress fields are supplied at creation. Subsequent interface saves
+// preserve them; PATCH updates them independently without regenerating config.
+func (t *TunnelInterface) saveWithDirectEgress(ip string, strict bool) error {
 	// Flatten AmneziaWG settings into nullable columns (nil becomes SQL NULL).
 	var jc, jmin, jmax, s1, s2, s3, s4 interface{}
 	var h1, h2, h3, h4 interface{}
@@ -424,13 +482,13 @@ func (t *TunnelInterface) save() error {
 
 	_, err := db.DB().Exec(`
 		INSERT INTO interfaces
-			(id, name, address, listen_port, protocol, enabled, disable_routes, nat_disabled,
+			(id, name, address, listen_port, protocol, enabled, disable_routes, nat_disabled, direct_egress_ipv4, strict_egress,
 			 dns, domain_alias_dns, public_host, mtu, mss, uplink, private_key, public_key,
 			 jc, jmin, jmax, s1, s2, s3, s4, h1, h2, h3, h4,
 			 i1, i2, i3, i4, i5, header_protection_key, content_padding_addition,
 			 rekey_after_time, rekey_timeout, reject_after_time, keepalive_timeout,
 			 max_handshake_attempts, random_trailers, disable_cookies, created_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(id) DO UPDATE SET
 			name=excluded.name, address=excluded.address,
 			listen_port=excluded.listen_port, protocol=excluded.protocol,
@@ -450,7 +508,7 @@ func (t *TunnelInterface) save() error {
 			max_handshake_attempts=excluded.max_handshake_attempts,
 			random_trailers=excluded.random_trailers, disable_cookies=excluded.disable_cookies`,
 		t.ID, t.Name, t.Address, t.ListenPort, t.Protocol,
-		boolInt(t.Enabled), boolInt(t.DisableRoutes), boolInt(t.NatDisabled),
+		boolInt(t.Enabled), boolInt(t.DisableRoutes), boolInt(t.NatDisabled), ip, boolInt(strict),
 		t.DNS, boolInt(t.DomainAliasDNS), t.PublicHost, t.MTU, t.MSS, boolInt(t.Uplink), t.PrivateKey, t.PublicKey,
 		jc, jmin, jmax, s1, s2, s3, s4,
 		h1, h2, h3, h4,
@@ -920,6 +978,12 @@ func (t *TunnelInterface) Start() error {
 		return fmt.Errorf("start %s: regenerate config: %w", t.ID, err)
 	}
 
+	// Install the guard before wg-quick can expose a forwarding path.
+	if t.DirectEgressIPv4 != "" {
+		if err := nat.SetDirectEgress(t.directEgressConfig(), true); err != nil {
+			return fmt.Errorf("start %s: %w", t.ID, err)
+		}
+	}
 	_, err := util.ExecDefault(fmt.Sprintf("%s up %s", t.quickBin(), t.ID))
 	if err != nil {
 		msg := err.Error()
@@ -1063,6 +1127,9 @@ func (t *TunnelInterface) stop() error {
 	}
 
 	t.Enabled = false
+	if err := nat.SetDirectEgress(t.directEgressConfig(), false); err != nil {
+		log.Printf("tunnel: %s: remove Direct Egress rules: %v", t.ID, err)
+	}
 	if r := dnsalias.Get(); r != nil {
 		r.RemoveInterface(t.ID)
 	}
@@ -1828,7 +1895,7 @@ func boolInt(b bool) int {
 // scanInterface reads one interface row from SQLite into a TunnelInterface.
 func scanInterface(id string) (*TunnelInterface, error) {
 	row := db.DB().QueryRow(`
-		SELECT id, name, address, listen_port, protocol, enabled, disable_routes, nat_disabled,
+		SELECT id, name, address, listen_port, protocol, enabled, disable_routes, nat_disabled, direct_egress_ipv4, strict_egress,
 		       dns, domain_alias_dns, public_host, mtu, mss, uplink, private_key, public_key,
 		       jc, jmin, jmax, s1, s2, s3, s4, h1, h2, h3, h4,
 		       i1, i2, i3, i4, i5, header_protection_key, content_padding_addition,
@@ -1838,20 +1905,20 @@ func scanInterface(id string) (*TunnelInterface, error) {
 
 	t := &TunnelInterface{}
 	var (
-		enabled, disableRoutes, natDisabled, uplink, domainAliasDNS int
-		jc, jmin, jmax                                              sql.NullInt64
-		s1, s2, s3, s4                                              sql.NullInt64
-		h1, h2, h3, h4                                              sql.NullString
-		i1, i2, i3, i4, i5                                          sql.NullString
-		headerProtectionKey, contentPaddingAddition                 sql.NullString
-		rekeyAfterTime, rekeyTimeout, rejectAfterTime               sql.NullString
-		keepaliveTimeout, maxHandshakeAttempts                      sql.NullString
-		randomTrailers, disableCookies                              sql.NullInt64
+		enabled, disableRoutes, natDisabled, uplink, domainAliasDNS, strictEgress int
+		jc, jmin, jmax                                                            sql.NullInt64
+		s1, s2, s3, s4                                                            sql.NullInt64
+		h1, h2, h3, h4                                                            sql.NullString
+		i1, i2, i3, i4, i5                                                        sql.NullString
+		headerProtectionKey, contentPaddingAddition                               sql.NullString
+		rekeyAfterTime, rekeyTimeout, rejectAfterTime                             sql.NullString
+		keepaliveTimeout, maxHandshakeAttempts                                    sql.NullString
+		randomTrailers, disableCookies                                            sql.NullInt64
 	)
 
 	err := row.Scan(
 		&t.ID, &t.Name, &t.Address, &t.ListenPort, &t.Protocol,
-		&enabled, &disableRoutes, &natDisabled,
+		&enabled, &disableRoutes, &natDisabled, &t.DirectEgressIPv4, &strictEgress,
 		&t.DNS, &domainAliasDNS, &t.PublicHost, &t.MTU, &t.MSS, &uplink, &t.PrivateKey, &t.PublicKey,
 		&jc, &jmin, &jmax,
 		&s1, &s2, &s3, &s4,
@@ -1873,6 +1940,7 @@ func scanInterface(id string) (*TunnelInterface, error) {
 	t.Enabled = enabled == 1
 	t.DisableRoutes = disableRoutes == 1
 	t.NatDisabled = natDisabled == 1
+	t.StrictEgress = strictEgress == 1
 	t.Uplink = uplink == 1
 	t.peers = make(map[string]*peer.Peer)
 

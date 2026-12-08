@@ -918,6 +918,10 @@ CREATE INDEX auth_challenges_expiry ON auth_challenges(expires_at);
 `},
 	{version: 51, sql: `ALTER TABLE peers ADD COLUMN client_keepalive_timeout TEXT NOT NULL DEFAULT '';`},
 	{version: 52, sql: `ALTER TABLE aliases ADD COLUMN auto_refresh TEXT NOT NULL DEFAULT '';`},
+	{version: 53, sql: `
+ALTER TABLE interfaces ADD COLUMN direct_egress_ipv4 TEXT NOT NULL DEFAULT '';
+ALTER TABLE interfaces ADD COLUMN strict_egress INTEGER NOT NULL DEFAULT 0;
+`},
 }
 
 func runMigrations(db *sql.DB) error {

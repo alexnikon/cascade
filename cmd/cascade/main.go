@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -424,6 +425,9 @@ func main() {
 	natMgr := nat.New(aliasMgr)
 	natMgr.RestoreAll()
 	nat.SetInstance(natMgr)
+	egressCtx, stopEgressWatch := context.WithCancel(context.Background())
+	defer stopEgressWatch()
+	go nat.WatchDirectEgress(egressCtx)
 
 	// 7b. Domain alias resolver — recreates the per-alias ipsets, resolves every
 	//     configured domain immediately and then refreshes them on their TTLs.

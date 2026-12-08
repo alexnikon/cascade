@@ -293,6 +293,34 @@ When a route is bound to a gateway group (`gatewayGroupId`):
 
 ## NAT
 
+
+**Direct Egress IPv4.** Client-interface POST and PATCH accept `directEgressIPv4`
+and `strictEgress`. For example:
+
+```json
+{"directEgressIPv4":"45.88.177.142","strictEgress":true}
+```
+
+Omitted PATCH properties keep their current values. Set `directEgressIPv4` to
+`""` or `null` and `strictEgress` to `false` to restore the prior NAT
+behavior. Strict Egress requires a Direct Egress IPv4. Cascade validates that
+the address is assigned to the default IPv4 WAN and differs from its primary
+source address. This feature is for routed IPv4 client interfaces.
+
+Responses include the configured fields and `directEgressStatus` with
+`state` (`inactive`, `applied`, or `error`), optional `wan`, and an optional
+diagnostic `error`. A saved setting can be in error while the kernel state
+recovers. Address loss and return are monitored automatically.
+
+SNAT applies to unmarked direct IPv4 traffic matching the kernel
+`ru_ips` set. Strict Egress blocks direct WAN IPv4 with any other source and
+direct IPv6 on the WAN. PBR and WAN fallback remain independently configured.
+Strict Egress blocks a WAN fallback that would use the primary address.
+Endpoints and existing client profiles stay valid. Existing connections
+retain their original conntrack mapping until they close. With Strict
+Egress, connections mapped to a previous address must reconnect.
+
+
 ### Outbound Source NAT
 
 | Method | Path | Description |

@@ -68,6 +68,7 @@ RUN apk add --no-cache \
     iptables \
     iptables-legacy \
     iproute2 \
+    nftables \
     ipset \
     sqlite \
     kmod \
