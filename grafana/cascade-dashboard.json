@@ -135,7 +135,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -221,7 +221,7 @@
                 "wideLayout": false
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -301,7 +301,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 12,
+                    "fillOpacity": 15,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -310,7 +310,7 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "smooth",
-                    "lineWidth": 2,
+                    "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -359,7 +359,7 @@
                 }
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -439,7 +439,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 8,
+                    "fillOpacity": 15,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -447,8 +447,8 @@
                       "viz": false
                     },
                     "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -496,7 +496,7 @@
                 }
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -591,10 +591,11 @@
                 },
                 "showUnfilled": false,
                 "sizing": "auto",
+                "textMode": "auto",
                 "valueMode": "color"
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -688,10 +689,11 @@
                 },
                 "showUnfilled": false,
                 "sizing": "auto",
+                "textMode": "auto",
                 "valueMode": "color"
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -777,7 +779,7 @@
                 "wideLayout": false
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -862,7 +864,7 @@
                 "wideLayout": false
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -944,7 +946,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1065,7 +1067,7 @@
                 }
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1088,7 +1090,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "topk(10, ((sum by (instance, interface, peer_id, name) (increase(cascade_peer_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range]) + increase(cascade_peer_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range])) - clamp_min(sum by (instance, interface, peer_id, name) (increase(cascade_peer_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range]) + increase(cascade_peer_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range])) - sum by (instance, interface, peer_id, name) (cascade_peer_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"} + cascade_peer_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}), 0)) and on (instance, interface) cascade_interface_role_info{instance=~\"$instance\",role=\"client\"}))",
+                        "expr": "topk(30, ((sum by (instance, interface, peer_id, name) (increase(cascade_peer_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range]) + increase(cascade_peer_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range])) - clamp_min(sum by (instance, interface, peer_id, name) (increase(cascade_peer_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range]) + increase(cascade_peer_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}[$__range])) - sum by (instance, interface, peer_id, name) (cascade_peer_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"} + cascade_peer_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",name=~\"$peer\"}), 0)) and on (instance, interface) cascade_interface_role_info{instance=~\"$instance\",role=\"client\"}))",
                         "instant": true,
                         "legendFormat": "{{name}} | {{instance}}",
                         "range": false
@@ -1154,10 +1156,11 @@
                 },
                 "showUnfilled": true,
                 "sizing": "auto",
+                "textMode": "auto",
                 "valueMode": "color"
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1243,7 +1246,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1438,7 +1441,7 @@
                     "lastNotNull"
                   ],
                   "fields": "",
-                  "limit": 40,
+                  "limit": 50,
                   "values": true
                 },
                 "showPercentChange": false,
@@ -1449,7 +1452,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1531,7 +1534,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1674,7 +1677,7 @@
                 "wideLayout": false
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1733,7 +1736,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 8,
+                    "fillOpacity": 15,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -1742,7 +1745,7 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "smooth",
-                    "lineWidth": 2,
+                    "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -1791,7 +1794,7 @@
                 }
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -1850,7 +1853,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 10,
+                    "fillOpacity": 15,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -1859,7 +1862,10 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "smooth",
-                    "lineWidth": 2,
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -1872,7 +1878,7 @@
                       "mode": "none"
                     },
                     "thresholdsStyle": {
-                      "mode": "line+area"
+                      "mode": "dashed"
                     }
                   },
                   "max": 1,
@@ -1886,7 +1892,7 @@
                       },
                       {
                         "color": "yellow",
-                        "value": 0.05
+                        "value": 0.07
                       },
                       {
                         "color": "red",
@@ -1918,7 +1924,7 @@
                 }
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2000,7 +2006,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2281,7 +2287,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2389,7 +2395,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2492,7 +2498,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2574,7 +2580,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2660,7 +2666,7 @@
                 "wideLayout": false
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -2750,7 +2756,7 @@
                 "wideLayout": false
               }
             },
-            "version": "13.2.4"
+            "version": "13.3.2"
           }
         }
       },
@@ -3216,6 +3222,59 @@
                       "spec": {
                         "element": {
                           "kind": "ElementReference",
+                          "name": "panel-61"
+                        },
+                        "height": 8,
+                        "width": 8,
+                        "x": 0,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-62"
+                        },
+                        "height": 8,
+                        "width": 8,
+                        "x": 8,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-63"
+                        },
+                        "height": 8,
+                        "width": 8,
+                        "x": 16,
+                        "y": 0
+                      }
+                    }
+                  ]
+                }
+              },
+              "title": "Gateways"
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
                           "name": "panel-31"
                         },
                         "height": 9,
@@ -3360,59 +3419,6 @@
                 }
               },
               "title": "Handshakes"
-            }
-          },
-          {
-            "kind": "RowsLayoutRow",
-            "spec": {
-              "collapse": false,
-              "layout": {
-                "kind": "GridLayout",
-                "spec": {
-                  "items": [
-                    {
-                      "kind": "GridLayoutItem",
-                      "spec": {
-                        "element": {
-                          "kind": "ElementReference",
-                          "name": "panel-61"
-                        },
-                        "height": 8,
-                        "width": 8,
-                        "x": 0,
-                        "y": 0
-                      }
-                    },
-                    {
-                      "kind": "GridLayoutItem",
-                      "spec": {
-                        "element": {
-                          "kind": "ElementReference",
-                          "name": "panel-62"
-                        },
-                        "height": 8,
-                        "width": 8,
-                        "x": 8,
-                        "y": 0
-                      }
-                    },
-                    {
-                      "kind": "GridLayoutItem",
-                      "spec": {
-                        "element": {
-                          "kind": "ElementReference",
-                          "name": "panel-63"
-                        },
-                        "height": 8,
-                        "width": 8,
-                        "x": 16,
-                        "y": 0
-                      }
-                    }
-                  ]
-                }
-              },
-              "title": "Gateways"
             }
           },
           {
