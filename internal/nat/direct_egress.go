@@ -3,12 +3,17 @@ package nat
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
+	"net"
 	"net/netip"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/alexnikon/cascade/internal/db"
@@ -31,12 +36,17 @@ type directRuntime struct {
 	status      DirectEgressStatus
 	guard       string
 	initialized bool
+	touched     bool
+	stopped     bool
+	topology    string
+	retry       directRetry
 }
 
 type directCommand func(input, command string, args ...string) (string, error)
 
 type directManager struct {
 	mu       sync.Mutex
+	locks    sync.Map
 	entries  map[string]directRuntime
 	run      directCommand
 	gateways func() ([]string, error)
@@ -44,16 +54,115 @@ type directManager struct {
 
 var direct = directManager{entries: make(map[string]directRuntime), run: runDirectCommand, gateways: directGatewayDevices}
 
+type directCommandError struct {
+	command string
+	cause   error
+	output  string
+}
+
+func (e *directCommandError) Error() string {
+	if e.output == "" {
+		return fmt.Sprintf("%s: %v", e.command, e.cause)
+	}
+	return fmt.Sprintf("%s: %v: %s", e.command, e.cause, e.output)
+}
+func (e *directCommandError) Unwrap() error { return e.cause }
+
 func runDirectCommand(input, command string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	return runDirectCommandTimeout(5*time.Second, input, command, args...)
+}
+
+func runDirectCommandTimeout(timeout time.Duration, input, command string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, command, args...)
+	cmd.WaitDelay = time.Second
 	cmd.Stdin = strings.NewReader(input)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return "", fmt.Errorf("%s: %w: %s", command, err, strings.TrimSpace(string(out)))
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			err = ctx.Err()
+		}
+		return "", &directCommandError{command: command, cause: err, output: strings.TrimSpace(string(out))}
 	}
 	return string(out), nil
+}
+
+func retryableDirectError(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, syscall.EAGAIN) ||
+		errors.Is(err, syscall.EBUSY) || errors.Is(err, syscall.ENOBUFS) ||
+		errors.Is(err, syscall.EINTR) {
+		return true
+	}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+			// A crash is not a retryable exit code.
+			return false
+		}
+	}
+	var command *directCommandError
+	if !errors.As(err, &command) {
+		return false
+	}
+	out := strings.ToLower(command.output)
+	for _, message := range []string{"resource temporarily unavailable", "resource busy", "xtables lock", "set ru_ips doesn't exist", "no buffer space available"} {
+		if strings.Contains(out, message) {
+			return true
+		}
+	}
+	return false
+}
+
+type directRetry struct {
+	key       string
+	delay     time.Duration
+	next      time.Time
+	permanent bool
+	lastLog   time.Time
+}
+
+func (r directRetry) ready(now time.Time, key string, force bool) bool {
+	return force || key != r.key || (!r.permanent && !now.Before(r.next))
+}
+
+func (r *directRetry) fail(id, key string, now time.Time, err error) {
+	if key != r.key {
+		*r = directRetry{key: key, lastLog: r.lastLog}
+	}
+	r.permanent = !retryableDirectError(err)
+	if !r.permanent {
+		r.delay = min(max(5*time.Second, 2*r.delay), 2*time.Minute)
+		r.next = now.Add(r.delay)
+	}
+	if r.lastLog.IsZero() || now.Sub(r.lastLog) >= time.Minute {
+		log.Printf("nat: Direct Egress %s: %v", id, err)
+		r.lastLog = now
+	}
+}
+
+func (m *directManager) entry(id string) (directRuntime, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	entry, ok := m.entries[id]
+	return entry, ok
+}
+
+func (m *directManager) store(id string, entry directRuntime) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.entries[id] = entry
+}
+
+func (m *directManager) forget(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.entries, id)
+}
+
+func (m *directManager) interfaceLock(id string) *sync.Mutex {
+	lock, _ := m.locks.LoadOrStore(id, &sync.Mutex{})
+	return lock.(*sync.Mutex)
 }
 
 type directRoute struct {
@@ -149,57 +258,168 @@ func ValidateDirectEgress(c DirectEgressConfig, checkWAN bool) error {
 // SetDirectEgress reconciles rules before an enabled interface can forward.
 // An SNAT failure is recoverable with the strict guard in place.
 func SetDirectEgress(c DirectEgressConfig, enabled bool) error {
-	direct.mu.Lock()
-	defer direct.mu.Unlock()
+	return direct.set(c, enabled)
+}
+
+func (m *directManager) set(c DirectEgressConfig, enabled bool) error {
+	lock := m.interfaceLock(c.ID)
+	lock.Lock()
+	defer lock.Unlock()
 	if !enabled || c.IPv4 == "" {
-		if _, exists := direct.entries[c.ID]; !exists && c.IPv4 != "" {
-			direct.entries[c.ID] = directRuntime{}
+		if _, exists := m.entry(c.ID); !exists && c.IPv4 != "" {
+			m.store(c.ID, directRuntime{})
 		}
-		return direct.remove(c.ID)
+		return m.remove(c.ID)
 	}
-	return direct.reconcile(c)
+	previous, existed := m.entry(c.ID)
+	err := m.reconcile(c)
+	if err != nil && (!existed || previous.stopped) {
+		entry, _ := m.entry(c.ID)
+		if !entry.touched {
+			// A read-only preflight failed before any mutation was attempted.
+			entry.stopped = true
+			m.store(c.ID, entry)
+		}
+	}
+	return err
+}
+
+// RecordDirectEgressRejection exposes a failed, rolled-back initial PATCH
+// without scheduling any cleanup for objects already confirmed absent.
+func RecordDirectEgressRejection(id string, err error) {
+	lock := direct.interfaceLock(id)
+	lock.Lock()
+	defer lock.Unlock()
+	if _, exists := direct.entry(id); !exists {
+		direct.store(id, directRuntime{stopped: true,
+			status: DirectEgressStatus{State: "error", Error: err.Error()}})
+	}
 }
 
 func DirectEgressState(id string) DirectEgressStatus {
-	direct.mu.Lock()
-	defer direct.mu.Unlock()
-	if entry, ok := direct.entries[id]; ok {
+	if entry, ok := direct.entry(id); ok {
 		return entry.status
 	}
 	return DirectEgressStatus{State: "inactive"}
 }
 
-// WatchDirectEgress retries failures and detects runtime address changes.
+// WatchDirectEgress observes topology changes and reconciles each interface
+// independently. A slow or failing command cannot queue work for its peers.
 func WatchDirectEgress(ctx context.Context) {
+	direct.watch(ctx)
+}
+
+func (m *directManager) watch(ctx context.Context) {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
+	var running sync.WaitGroup
+	defer running.Wait()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
-			direct.mu.Lock()
-			for _, entry := range direct.entries {
-				if entry.config.IPv4 == "" {
-					_ = direct.remove(entry.config.ID)
+		case now := <-ticker.C:
+			m.mu.Lock()
+			var ids []string
+			for id, entry := range m.entries {
+				if !entry.stopped {
+					ids = append(ids, id)
+				}
+			}
+			m.mu.Unlock()
+			if len(ids) == 0 {
+				continue
+			}
+			topology := directTopology()
+			for _, id := range ids {
+				lock := m.interfaceLock(id)
+				if !lock.TryLock() {
 					continue
 				}
-				_ = direct.reconcile(entry.config)
+				running.Add(1)
+				go func() {
+					defer running.Done()
+					defer lock.Unlock()
+					m.poll(id, now, topology)
+				}()
 			}
-			direct.mu.Unlock()
 		}
 	}
 }
 
+// directTopology reads stable indicators without starting a helper process.
+// Packet counters in the proc route files do not contribute to the key.
+func directTopology() string {
+	var parts []string
+	interfaces, _ := net.Interfaces()
+	for _, iface := range interfaces {
+		addrs, _ := iface.Addrs()
+		for _, addr := range addrs {
+			parts = append(parts, fmt.Sprint(iface.Name, iface.Flags, addr))
+		}
+		parts = append(parts, fmt.Sprint(iface.Name, iface.Flags))
+	}
+	if raw, err := os.ReadFile("/proc/net/route"); err == nil {
+		for _, line := range strings.Split(string(raw), "\n") {
+			cols := strings.Fields(line)
+			if len(cols) >= 8 && cols[1] == "00000000" {
+				parts = append(parts, strings.Join([]string{cols[0], cols[2], cols[3], cols[6], cols[7]}, " "))
+			}
+		}
+	}
+	if raw, err := os.ReadFile("/proc/net/ipv6_route"); err == nil {
+		for _, line := range strings.Split(string(raw), "\n") {
+			cols := strings.Fields(line)
+			if len(cols) >= 10 && cols[1] == "00" {
+				parts = append(parts, strings.Join([]string{cols[4], cols[5], cols[8], cols[9]}, " "))
+			}
+		}
+	}
+	slices.Sort(parts)
+	return strings.Join(parts, "\n")
+}
+
+func (m *directManager) poll(id string, now time.Time, topology string) {
+	entry, ok := m.entry(id)
+	if !ok || entry.stopped {
+		return
+	}
+	changed := topology != entry.topology
+	if !changed && !entry.retry.ready(now, entry.retry.key, false) {
+		return
+	}
+	entry.topology = topology
+	if changed {
+		entry.retry = directRetry{lastLog: entry.retry.lastLog}
+	}
+	m.store(id, entry)
+	if entry.config.IPv4 == "" {
+		_ = m.removeAt(id, now)
+		return
+	}
+	_ = m.reconcileAt(entry.config, now, false)
+}
+
 func directTable(id string) string { return "cascade_egress_" + id }
 
-func (m *directManager) replaceGuard(id, rules string) error {
+func (m *directManager) replaceGuard(id, rules string) (attempted bool, err error) {
 	table := directTable(id)
-	// Add is idempotent. Deleting and recreating in the same transaction
-	// replaces an existing guard without exposing an unguarded packet.
-	batch := fmt.Sprintf("add table inet %s\ndelete table inet %s\n", table, table)
-	_, err := m.run(batch+rules, "nft", "-f", "-")
-	return err
+	// Inspect only table names. Never manufacture a table just to remove it.
+	out, err := m.run("", "nft", "list", "tables")
+	if err != nil {
+		return false, err
+	}
+	present := slices.Contains(strings.Split(out, "\n"), "table inet "+table)
+	if !present && rules == "" {
+		return false, nil
+	}
+	if present {
+		// Delete and recreate in the same transaction; the old guard survives
+		// rejected batches and no intermediate unguarded state is exposed.
+		rules = fmt.Sprintf("delete table inet %s\n", table) + rules
+	}
+	_, err = m.run(rules, "nft", "-f", "-")
+	return true, err
 }
 
 func directGatewayDevices() ([]string, error) {
@@ -250,22 +470,33 @@ func directGuard(c DirectEgressConfig, subnet string, devices, gateways []string
 }
 
 func (m *directManager) reconcile(c DirectEgressConfig) error {
-	entry := m.entries[c.ID]
-	entry.config = c
-	entry.status = DirectEgressStatus{State: "error", WAN: entry.status.WAN}
-	report := func(err error) {
-		entry.status.Error = err.Error()
-		m.entries[c.ID] = entry
-	}
+	return m.reconcileAt(c, time.Now(), true)
+}
 
-	if err := ValidateDirectEgress(c, false); err != nil {
-		report(err)
+func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force bool) error {
+	entry, _ := m.entry(c.ID)
+	entry.config, entry.stopped = c, false
+	if force {
+		entry.topology = directTopology()
+		entry.retry = directRetry{lastLog: entry.retry.lastLog}
+	}
+	report := func(key string, err error) {
+		entry.retry.fail(c.ID, key, now, err)
+		entry.status.State, entry.status.Error = "error", err.Error()
+		m.store(c.ID, entry)
+	}
+	observeFailure := func(err error) error {
+		if entry.retry.ready(now, "unavailable", force) {
+			report("unavailable", err)
+		}
 		return err
+	}
+	if err := ValidateDirectEgress(c, false); err != nil {
+		return observeFailure(err)
 	}
 	wan, devices, err := m.wan()
 	if err != nil {
-		report(err)
-		return err
+		return observeFailure(err)
 	}
 	entry.status.WAN = wan.Device
 	prefix, _ := netip.ParsePrefix(c.Address) // Validated above.
@@ -274,23 +505,32 @@ func (m *directManager) reconcile(c DirectEgressConfig) error {
 	if wan.Source == c.IPv4 {
 		addressErr = fmt.Errorf("Direct Egress IPv4 is now the primary WAN IPv4")
 	}
+	var guard string
 	if c.Strict {
-		var gatewayDevices []string
+		var gateways []string
 		if m.gateways != nil {
-			gatewayDevices, err = m.gateways()
+			gateways, err = m.gateways()
 			if err != nil {
-				report(err)
-				return err
+				return observeFailure(err)
 			}
 		}
-		guard := directGuard(c, subnet, devices, gatewayDevices, addressErr == nil)
-		if guard != entry.guard {
-			if err := m.replaceGuard(c.ID, guard); err != nil {
-				report(err)
-				return err
-			}
-			entry.guard = guard
+		guard = directGuard(c, subnet, devices, gateways, addressErr == nil)
+	}
+	key := fmt.Sprint(c, wan, devices, guard, addressErr)
+	if !entry.retry.ready(now, key, force) {
+		return nil
+	}
+	if c.Strict && (guard != entry.guard || !entry.initialized) {
+		attempted, err := m.replaceGuard(c.ID, guard)
+		entry.touched = entry.touched || attempted
+		if err != nil {
+			// The process may have died after the kernel committed the transaction.
+			// Invalidate the cache so a rollback reads the actual kernel state.
+			entry.guard, entry.initialized = "", false
+			report(key, err)
+			return err
 		}
+		entry.guard, entry.initialized = guard, true
 	}
 	var desired []string
 	if addressErr == nil {
@@ -298,27 +538,31 @@ func (m *directManager) reconcile(c DirectEgressConfig) error {
 			"-m", "set", "--match-set", "ru_ips", "dst", "-m", "comment", "--comment",
 			directTable(c.ID), "-j", "SNAT", "--to-source", c.IPv4}
 	}
+	// A failed insertion or removal can have changed the kernel before exit.
+	entry.touched = true
 	if err := m.syncSNAT(c.ID, desired); err != nil {
-		report(err)
+		report(key, err)
 		if c.Strict {
 			return nil
-		}
+		} // Guard is already active.
 		return err
 	}
 	if !c.Strict && (!entry.initialized || entry.guard != "") {
-		if err := m.replaceGuard(c.ID, ""); err != nil {
-			report(err)
+		if _, err := m.replaceGuard(c.ID, ""); err != nil {
+			entry.guard, entry.initialized = "", false
+			report(key, err)
 			return err
 		}
 		entry.guard = ""
 	}
 	entry.initialized = true
 	if addressErr != nil {
-		report(addressErr)
+		report(key, addressErr)
 		return nil
 	}
-	entry.status.State = "applied"
-	m.entries[c.ID] = entry
+	entry.retry = directRetry{lastLog: entry.retry.lastLog}
+	entry.status.State, entry.status.Error = "applied", ""
+	m.store(c.ID, entry)
 	return nil
 }
 
@@ -363,20 +607,36 @@ func (m *directManager) syncSNAT(id string, desired []string) error {
 }
 
 func (m *directManager) remove(id string) error {
-	entry, exists := m.entries[id]
+	entry, ok := m.entry(id)
+	if !ok {
+		return nil
+	}
+	entry.retry = directRetry{lastLog: entry.retry.lastLog}
+	entry.topology = directTopology()
+	m.store(id, entry)
+	return m.removeAt(id, time.Now())
+}
+
+func (m *directManager) removeAt(id string, now time.Time) error {
+	entry, exists := m.entry(id)
 	if !exists {
+		return nil
+	}
+	if entry.stopped {
+		m.forget(id)
 		return nil
 	}
 	entry.config = DirectEgressConfig{ID: id}
 	err := m.syncSNAT(id, nil)
 	if err == nil {
-		err = m.replaceGuard(id, "")
+		_, err = m.replaceGuard(id, "")
 	}
 	if err != nil {
+		entry.retry.fail(id, "cleanup", now, err)
 		entry.status = DirectEgressStatus{State: "error", Error: err.Error()}
-		m.entries[id] = entry
+		m.store(id, entry)
 		return err
 	}
-	delete(m.entries, id)
+	m.forget(id)
 	return nil
 }

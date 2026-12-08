@@ -81,6 +81,12 @@ services:
     # ovs-docker (or macvlan driver) attaches the real interface after start.
     network_mode: "none"
 
+    # Override both limits explicitly when collecting diagnostic core dumps.
+    ulimits:
+      core:
+        soft: 0
+        hard: 0
+
     cap_add:
       - NET_ADMIN
       - SYS_MODULE

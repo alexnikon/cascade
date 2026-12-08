@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -150,10 +151,38 @@ func TestDirectEgressInterfaceLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertRules("")
-	nat := run("iptables-nft", "-t", "nat", "-S", "POSTROUTING")
-	if !strings.Contains(nat, "-s 10.20.1.0/24 -o net0 -j MASQUERADE") {
-		t.Fatalf("legacy MASQUERADE missing: %s", nat)
+	natRules := run("iptables-nft", "-t", "nat", "-S", "POSTROUTING")
+	if !strings.Contains(natRules, "-s 10.20.1.0/24 -o net0 -j MASQUERADE") {
+		t.Fatalf("legacy MASQUERADE missing: %s", natRules)
 	}
+	// The real guard is installed before the simulated SNAT failure.
+	// Verify rejection through Update, kernel cleanup, and unchanged SQLite.
+	t.Run("rejected partial update", func(t *testing.T) {
+		iptables, err := exec.LookPath("iptables-nft")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir := t.TempDir()
+		script := "#!/bin/sh\ncase \" $* \" in\n*' -I POSTROUTING '*) echo 'invalid SNAT' >&2; exit 1 ;;\nesac\nexec " + iptables + " \"$@\"\n"
+		if err := os.WriteFile(filepath.Join(dir, "iptables-nft"), []byte(script), 0700); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+		strict := true
+		if err := iface.Update(InterfaceUpdate{DirectEgressIPv4: &replacement, StrictEgress: &strict}); err == nil {
+			t.Fatal("accepted a partial PATCH")
+		}
+		fromDB, err := LoadInterface("wg11")
+		if err != nil || fromDB.DirectEgressIPv4 != "" || fromDB.StrictEgress {
+			t.Fatalf("rejected update changed stored egress: %v", err)
+		}
+		if strings.Contains(run("nft", "list", "tables"), "cascade_egress_wg11") {
+			t.Fatal("rejected update retained a strict guard")
+		}
+		if status := nat.DirectEgressState("wg11"); status.State != "error" || !strings.Contains(status.Error, "invalid SNAT") {
+			t.Fatalf("missing rejection diagnostics: %+v", status)
+		}
+	})
 	strict = true
 	if err := iface.Update(InterfaceUpdate{DirectEgressIPv4: &replacement, StrictEgress: &strict}); err != nil {
 		t.Fatal(err)

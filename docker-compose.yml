@@ -49,6 +49,12 @@ services:
     # ip_forward and src_valid_mark are enabled automatically by entrypoint.sh.
     network_mode: host
 
+    # Override both limits explicitly when collecting diagnostic core dumps.
+    ulimits:
+      core:
+        soft: 0
+        hard: 0
+
     cap_add:
       - NET_ADMIN
       # SYS_MODULE is only required for kernel module mode (AWG_USERSPACE_IMPL="").

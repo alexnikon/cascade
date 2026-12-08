@@ -310,7 +310,10 @@ source address. This feature is for routed IPv4 client interfaces.
 Responses include the configured fields and `directEgressStatus` with
 `state` (`inactive`, `applied`, or `error`), optional `wan`, and an optional
 diagnostic `error`. A saved setting can be in error while the kernel state
-recovers. Address loss and return are monitored automatically.
+recovers. Address loss and return are monitored automatically. Temporary
+failures retry with bounded exponential backoff. Permanent failures pause
+until relevant network state changes or the operator submits the egress
+settings again. A rejected update keeps the previous configuration.
 
 SNAT applies to unmarked direct IPv4 traffic matching the kernel
 `ru_ips` set. Strict Egress blocks direct WAN IPv4 with any other source and

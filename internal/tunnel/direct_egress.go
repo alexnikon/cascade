@@ -53,6 +53,16 @@ func (t *TunnelInterface) updateDirectEgress(upd InterfaceUpdate) error {
 		}
 	}
 	if next == old {
+		// An explicit repeat of the egress fields is also an operator retry.
+		if t.Enabled && (upd.DirectEgressIPv4 != nil || upd.StrictEgress != nil) &&
+			nat.DirectEgressState(t.ID).State == "error" {
+			if err := nat.SetDirectEgress(next, true); err != nil {
+				return err
+			}
+			if status := nat.DirectEgressState(t.ID); status.State == "error" {
+				return errors.New(status.Error)
+			}
+		}
 		return nil
 	}
 	if err := nat.ValidateDirectEgress(next, next.IPv4 != old.IPv4 || next.Strict != old.Strict); err != nil {
@@ -61,8 +71,18 @@ func (t *TunnelInterface) updateDirectEgress(upd InterfaceUpdate) error {
 	// While a subnet change is pending, keep the old guard on the
 	// running tunnel. The normal restart applies the new subnet.
 	if t.Enabled {
-		if err := nat.SetDirectEgress(next, true); err != nil {
-			return errors.Join(err, nat.SetDirectEgress(old, true))
+		err := nat.SetDirectEgress(next, true)
+		if err == nil && next.IPv4 != "" {
+			if status := nat.DirectEgressState(t.ID); status.State == "error" {
+				err = errors.New(status.Error)
+			}
+		}
+		if err != nil {
+			rollbackErr := nat.SetDirectEgress(old, true)
+			if rollbackErr == nil && old.IPv4 == "" {
+				nat.RecordDirectEgressRejection(t.ID, err)
+			}
+			return errors.Join(err, rollbackErr)
 		}
 	}
 	if _, err := db.DB().Exec("UPDATE interfaces SET direct_egress_ipv4=?, strict_egress=? WHERE id=?",

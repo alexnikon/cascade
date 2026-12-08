@@ -30,6 +30,18 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -mod=readonly \
     -o cascade \
     ./cmd/cascade
 
+# nftables 1.0.9 in the AWG base can crash while decoding sets created by
+# the host's nftables 1.1.3. Keep the newer tool and its ELF dependencies
+# together without replacing libraries used by WireGuard or iptables.
+FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS nft-runtime
+RUN apk add --no-cache nftables=1.1.3-r0 libnftnl=1.2.9-r0 libmnl=1.0.5-r2 && \
+    mkdir /nft-runtime && \
+    cp /usr/sbin/nft /nft-runtime/ && \
+    cp -L /lib/ld-musl-*.so.1 /nft-runtime/loader && \
+    ldd /usr/sbin/nft | awk '$2 == "=>" && $3 ~ /^\// {print $3}' | \
+    while IFS= read -r library; do cp -L "$library" /nft-runtime/ || exit 1; done && \
+    /nft-runtime/loader --list --library-path /nft-runtime /nft-runtime/nft
+
 # ============================================================
 # Stage 2: Runtime image
 # Base: amneziawg-go (has awg-quick, awg, wg-quick, wg tools)
@@ -68,7 +80,6 @@ RUN apk add --no-cache \
     iptables \
     iptables-legacy \
     iproute2 \
-    nftables \
     ipset \
     sqlite \
     kmod \
@@ -78,6 +89,11 @@ RUN apk add --no-cache \
     traceroute \
     mtr \
     coreutils
+
+COPY --from=nft-runtime /nft-runtime /usr/local/lib/cascade-nft
+RUN printf '%s\n' '#!/bin/sh' \
+    'exec /usr/local/lib/cascade-nft/loader --library-path /usr/local/lib/cascade-nft /usr/local/lib/cascade-nft/nft "$@"' \
+    > /usr/sbin/nft && chmod 0755 /usr/sbin/nft
 
 # Use iptables-legacy as default iptables.
 # Alpine does not provide update-alternatives; that command belongs to dpkg/Debian.
