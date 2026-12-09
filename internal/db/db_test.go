@@ -24,6 +24,7 @@ ALTER TABLE peers DROP COLUMN client_keepalive_timeout;
 ALTER TABLE aliases DROP COLUMN auto_refresh;
 ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
 ALTER TABLE interfaces DROP COLUMN strict_egress;
+ALTER TABLE peers DROP COLUMN client_dns;
 DELETE FROM schema_migrations WHERE version>=49;
 INSERT INTO interfaces(id,name,address) VALUES('wg10','Clients','10.8.0.1/24');
 INSERT INTO aliases(id,name,type,entries,ipset_name) VALUES('routes','excluded_routes','ipset','["192.0.2.0/24"]','cascade_routes');
@@ -182,6 +183,7 @@ ALTER TABLE peers DROP COLUMN client_keepalive_timeout;
 ALTER TABLE aliases DROP COLUMN auto_refresh;
 ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
 ALTER TABLE interfaces DROP COLUMN strict_egress;
+ALTER TABLE peers DROP COLUMN client_dns;
 DELETE FROM schema_migrations WHERE version>=46;`)
 	if err != nil {
 		t.Fatal(err)
@@ -507,6 +509,7 @@ ALTER TABLE peers DROP COLUMN client_keepalive_timeout;
 ALTER TABLE aliases DROP COLUMN auto_refresh;
 ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
 ALTER TABLE interfaces DROP COLUMN strict_egress;
+ALTER TABLE peers DROP COLUMN client_dns;
 DELETE FROM schema_migrations WHERE version>=47;`)
 	if err != nil {
 		t.Fatal(err)
@@ -534,7 +537,8 @@ func TestMigration53PreservesLegacyInterfaceNAT(t *testing.T) {
 	_, err := DB().Exec(`
 ALTER TABLE interfaces DROP COLUMN direct_egress_ipv4;
 ALTER TABLE interfaces DROP COLUMN strict_egress;
-DELETE FROM schema_migrations WHERE version=53;
+ALTER TABLE peers DROP COLUMN client_dns;
+DELETE FROM schema_migrations WHERE version>=53;
 INSERT INTO interfaces (id,name,address,listen_port,private_key,public_key,nat_disabled)
 VALUES ('wg99','legacy','10.90.0.1/24',51820,'private','public',1);
 `)
