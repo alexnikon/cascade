@@ -59,6 +59,7 @@ func RegisterInterfaces(api fiber.Router) {
 	// quick-create and import-conf MUST be registered before /:id
 	// to avoid Fiber routing the literal path segment as a parameter value.
 	g.Post("/quick-create", quickCreateInterface)
+	g.Get("/create-defaults", previewInterfaceDefaults)
 	g.Post("/parse-conf", parseConfPreview)
 	g.Post("/import-conf", importConfInterface)
 	g.Post("/import-conf-server", importConfServerInterface)
@@ -98,6 +99,7 @@ func peerJSON(p *peer.Peer) fiber.Map {
 		"endpoint":               p.Endpoint,
 		"allowedIPs":             p.AllowedIPs,
 		"clientAllowedIPs":       p.ClientAllowedIPs,
+		"clientDNS":              p.ClientDNS,
 		"peerType":               p.PeerType,
 		"persistentKeepalive":    p.EffectivePersistentKeepalive(),
 		"persistentKeepaliveV3":  p.PersistentKeepaliveV3,
@@ -181,7 +183,7 @@ func getInterface(c fiber.Ctx) error {
 // Body: { name, protocol?, address?, listenPort?, disableRoutes?, settings? }
 func createInterface(c fiber.Ctx) error {
 	var body struct {
-		MTU            int                `json:"mtu"`
+		MTU            *int               `json:"mtu"`
 		Name           string             `json:"name"`
 		Protocol       string             `json:"protocol"`
 		Address        string             `json:"address"`
@@ -213,16 +215,7 @@ func createInterface(c fiber.Ctx) error {
 		}
 	}
 
-	awg2 := body.AWG2
-	if (body.Protocol == "amneziawg-2.0" || body.Protocol == "amneziawg-3.1") && awg2 == nil {
-		var awg2Err error
-		awg2, awg2Err = mgr().BuildAWGParams(body.Protocol)
-		if awg2Err != nil {
-			return fiber.NewError(fiber.StatusInternalServerError, "build AmneziaWG params: "+awg2Err.Error())
-		}
-	}
-	t, err := mgr().CreateInterface(tunnel.CreateInput{
-		MTU:            body.MTU,
+	inp := tunnel.CreateInput{
 		Name:           strings.TrimSpace(body.Name),
 		Protocol:       body.Protocol,
 		Address:        addr,
@@ -230,15 +223,33 @@ func createInterface(c fiber.Ctx) error {
 		DisableRoutes:  body.DisableRoutes,
 		DNS:            strings.TrimSpace(body.DNS),
 		DomainAliasDNS: body.DomainAliasDNS,
-		AWG2:           awg2,
+		AWG2:           body.AWG2,
 
 		DirectEgressIPv4: body.DirectEgressIPv4,
 		StrictEgress:     body.StrictEgress,
-	})
+	}
+	if err := mgr().ApplyCreateDefaults(&inp); err != nil {
+		return fiber.NewError(interfaceErrorStatus(err), err.Error())
+	}
+	if body.MTU != nil {
+		inp.MTU = *body.MTU
+	}
+	t, err := mgr().CreateInterface(inp)
 	if err != nil {
 		return fiber.NewError(interfaceErrorStatus(err), err.Error())
 	}
 	return c.Status(fiber.StatusCreated).JSON(ifaceJSON(t, false))
+}
+
+func previewInterfaceDefaults(c fiber.Ctx) error {
+	inp, err := mgr().PreviewCreateDefaults(c.Query("protocol"))
+	if err != nil {
+		return fiber.NewError(interfaceErrorStatus(err), err.Error())
+	}
+	return c.JSON(fiber.Map{
+		"address": inp.Address, "listenPort": inp.ListenPort,
+		"mtu": inp.MTU, "settings": inp.AWG2,
+	})
 }
 
 // POST /api/tunnel-interfaces/quick-create

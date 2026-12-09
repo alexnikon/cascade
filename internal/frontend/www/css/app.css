@@ -2978,7 +2978,7 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 }
 @media (max-width: 767px), (pointer: coarse) {
   #app :is(.interfaces-toolbar-actions button, .settings-page button, .settings-page label.system-backup-action, button.ui-standard-action) {
-    min-block-size: var(--control-action-height);
+    min-block-size: 38px;
   }
 }
 #app :is(.ui-badge, .user-badge) {

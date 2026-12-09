@@ -467,7 +467,7 @@
                     class="ui-tab-button text-sm font-medium transition dark:text-neutral-300">
                     Quick
                   </button>
-                  <button @click="createMode='manual'"
+                  <button @click="openManualInterfaceCreate()"
                     :style="createMode==='manual'
                       ? 'padding:4px 20px; background:#7c3aed; color:#fff;'
                       : (theme === 'dark' ? 'padding:4px 20px; color:#d4d4d4;' : 'padding:4px 20px; color:#6b7280;')"
@@ -521,7 +521,7 @@
 
                 <div class="mb-4">
                   <label class="block text-sm font-medium dark:text-neutral-300 mb-1">Protocol</label>
-				  <select v-content-select v-model="interfaceCreate.protocol" @change="interfaceCreate.selectedTemplateId=''; interfaceCreate.protocol.startsWith('amneziawg-') && generateAndFillInterfaceParams()"
+				  <select v-content-select v-model="interfaceCreate.protocol" @change="interfaceCreate.selectedTemplateId=''; loadManualInterfaceDefaults(true)"
                     class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
                     <option value="wireguard-1.0">WireGuard</option>
                     <option value="amneziawg-2.0">AmneziaWG 2.0</option>
@@ -563,23 +563,19 @@
  <label class="flex items-center gap-2 text-sm dark:text-neutral-300">
  <input type="checkbox" v-model="interfaceCreate.domainAliasDNS"> Use Cascade DNS
  </label>
- <p class="text-xs text-gray-400 mt-1">Use the tunnel address as client DNS to learn Domain Alias suffixes. Existing clients must import the updated configuration. Secure DNS (DoH/DoT) bypasses this feature.</p>
+ <p class="text-xs text-gray-400 mt-1">Learn Domain Alias suffixes from DNS queries sent to the tunnel address. Secure DNS (DoH/DoT) bypasses this feature.</p>
  </div>
  <!-- DNS Override (optional) -->
-                <div v-if="createMode === 'manual'" class="mb-4">
+                <div v-if="createMode === 'manual' && !interfaceCreate.domainAliasDNS" class="mb-4">
                   <label class="block text-sm font-medium dark:text-neutral-300 mb-1">
-                    {{ interfaceCreate.domainAliasDNS ? 'Fallback DNS' : 'DNS Override' }}
+                    DNS Override
                     <span class="text-gray-400 font-normal">(optional)</span>
                   </label>
                   <input v-model="interfaceCreate.dns" type="text"
                     placeholder="e.g. 1.1.1.1, 8.8.8.8"
                     class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
-                  <p v-if="interfaceCreate.domainAliasDNS" class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
-                    Comma-separated IPv4 or IPv6 addresses. Leave empty to use only Cascade DNS. Import the updated config on the client.
-                    The client chooses when to use these servers. Queries sent directly to them are not learned for Domain Aliases.
-                  </p>
-                  <p v-else class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
-                    DNS servers written into client <code>.conf</code> files for this interface.
+                  <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
+                    DNS servers listed after the tunnel address in client configs.
                     Leave empty to use the global setting
                     <span v-if="globalSettings.dns"> (currently: <code>{{ globalSettings.dns }}</code>)</span>.
                   </p>
@@ -753,7 +749,7 @@
                 </button>
                 <!-- Create button calls the appropriate method based on createMode -->
                 <button @click="createMode==='quick' ? quickCreateTunnelInterface() : createTunnelInterface()"
-                  :disabled="interfaceMutationInFlight"
+                  :disabled="interfaceMutationInFlight || (createMode === 'manual' && interfaceDefaultsLoading)"
                   :class="createMode==='quick'
                     ? 'px-4 py-2 bg-purple-600 text-white rounded transition'
                     : 'px-4 py-2 bg-green-600 text-white rounded transition'">
@@ -1059,23 +1055,19 @@
  </label>
  <p v-if="interfaceEdit.domainAliasDNSStatus.error" class="text-xs text-red-500 mt-1">{{ interfaceEdit.domainAliasDNSStatus.error }}</p>
  <p v-if="interfaceEdit.domainAliasDNSStatus.ready" class="text-xs text-green-600 mt-1">DNS ready at {{ interfaceEdit.domainAliasDNSStatus.address }}</p>
- <p class="text-xs text-gray-400 mt-1">Use the tunnel address as client DNS to learn Domain Alias suffixes. Existing clients must import the updated configuration. Secure DNS (DoH/DoT) bypasses this feature.</p>
+ <p class="text-xs text-gray-400 mt-1">Learn Domain Alias suffixes from DNS queries sent to the tunnel address. Secure DNS (DoH/DoT) bypasses this feature.</p>
  </div>
  <!-- DNS Override -->
-              <div class="mb-4">
+              <div v-if="!interfaceEdit.domainAliasDNS" class="mb-4">
                 <label class="block text-sm font-medium dark:text-neutral-300 mb-1">
-                  {{ interfaceEdit.domainAliasDNS ? 'Fallback DNS' : 'DNS Override' }}
+                  DNS Override
                   <span class="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <input v-model="interfaceEdit.dns" type="text"
                   placeholder="e.g. 1.1.1.1, 8.8.8.8"
                   class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
-                <p v-if="interfaceEdit.domainAliasDNS" class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
-                  Comma-separated IPv4 or IPv6 addresses. Leave empty to use only Cascade DNS. Import the updated config on the client.
-                  The client chooses when to use these servers. Queries sent directly to them are not learned for Domain Aliases.
-                </p>
-                <p v-else class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
-                  DNS servers written into client <code>.conf</code> files for this interface.
+                <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
+                  DNS servers listed after the tunnel address in client configs.
                   Leave empty to use the global setting
                   <span v-if="globalSettings.dns"> (currently: <code>{{ globalSettings.dns }}</code>)</span>.
                 </p>

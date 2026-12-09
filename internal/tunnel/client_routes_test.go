@@ -35,10 +35,7 @@ func TestManualClientExportsDoNotRequireAliases(t *testing.T) {
 			}
 			for _, dns := range []bool{false, true} {
 				iface.DomainAliasDNS = dns
-				allowed := want
-				if dns {
-					allowed += ", 10.8.0.1/32"
-				}
+				allowed := want + ", 10.8.0.1/32"
 				config, err := m.BuildPeerRemoteConfig(iface, p)
 				if err != nil || !strings.Contains(config, "AllowedIPs = "+allowed+"\n") {
 					t.Fatalf("config=%s err=%v", config, err)

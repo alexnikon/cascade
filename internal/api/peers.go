@@ -430,6 +430,9 @@ func updatePeer(c fiber.Ctx) error {
 		s := strings.TrimSpace(v)
 		upd.AllowedIPs = &s
 	}
+	if v, ok := raw["clientDNS"].(string); ok {
+		upd.ClientDNS = &v
+	}
 	if v, ok := raw["clientAllowedIPs"].(string); ok {
 		upd.ClientAllowedIPs = &v
 	}

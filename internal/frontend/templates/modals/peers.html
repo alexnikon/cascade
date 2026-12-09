@@ -645,6 +645,13 @@
                 </p>
               </div>
 
+              <div v-if="peerEditForm._peer.peerType !== 'interconnect'">
+                <label for="peer-edit-dns" class="block text-sm font-medium mb-1 dark:text-neutral-200">DNS Override (optional)</label>
+                <input id="peer-edit-dns" v-model="peerEditForm.clientDNS" type="text" placeholder="e.g. 1.1.1.1, 8.8.8.8"
+                  class="w-full border border-gray-300 dark:border-neutral-500 dark:bg-neutral-600 dark:text-neutral-100 rounded px-3 py-2 text-sm font-mono">
+                <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">Leave empty to use the interface DNS defaults.</p>
+              </div>
+
               <!-- Bandwidth limits (client only) -->
               <div v-if="peerEditForm._peer.peerType !== 'interconnect'">
                 <label class="block text-sm font-medium mb-1 dark:text-neutral-200">

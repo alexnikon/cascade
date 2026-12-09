@@ -237,6 +237,8 @@ new Vue({
     peerMutationInFlight: false,
     peerTrafficResetInFlight: false,
     interfaceMutationInFlight: false,
+    interfaceDefaultsLoading: false,
+    interfaceDefaultsRequest: 0,
     loadingInterfaceId: null,
     interfaceCreate: {
       name: '',

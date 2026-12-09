@@ -33,6 +33,7 @@ import (
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/util"
+	"github.com/alexnikon/cascade/internal/validate"
 )
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -46,9 +47,10 @@ type Peer struct {
 	PublicKey              string `json:"publicKey"`
 	PrivateKey             string `json:"privateKey"` // "" for interconnect peers
 	PresharedKey           string `json:"presharedKey"`
-	Endpoint               string `json:"endpoint"`         // remote endpoint host:port
-	AllowedIPs             string `json:"allowedIPs"`       // hub-side routing (e.g. "10.8.0.2/32")
-	Address                string `json:"address"`          // tunnel IP with iface mask ("10.8.0.2/24")
+	Endpoint               string `json:"endpoint"`   // remote endpoint host:port
+	AllowedIPs             string `json:"allowedIPs"` // hub-side routing (e.g. "10.8.0.2/32")
+	Address                string `json:"address"`    // tunnel IP with iface mask ("10.8.0.2/24")
+	ClientDNS              string `json:"clientDNS,omitempty"`
 	ClientAllowedIPs       string `json:"clientAllowedIPs"` // used in the client config [Peer] section
 	PeerType               string `json:"peerType"`         // client | interconnect
 	GroupID                string `json:"groupId"`          // client-group alias ID; "" for interconnect peers
@@ -98,6 +100,7 @@ type PeerInput struct {
 	Endpoint               string `json:"endpoint"`
 	AllowedIPs             string `json:"allowedIPs"`
 	Address                string `json:"address"`
+	ClientDNS              string `json:"clientDNS,omitempty"`
 	ClientAllowedIPs       string `json:"clientAllowedIPs"`
 	PeerType               string `json:"peerType"`
 	GroupID                string `json:"groupId"` // client-group alias ID (for client peers)
@@ -123,6 +126,7 @@ type PeerUpdate struct {
 	Name                   *string `json:"name"`
 	Endpoint               *string `json:"endpoint"`
 	AllowedIPs             *string `json:"allowedIPs"`
+	ClientDNS              *string `json:"clientDNS,omitempty"`
 	ClientAllowedIPs       *string `json:"clientAllowedIPs"`
 	PersistentKeepalive    *int    `json:"persistentKeepalive"`
 	PersistentKeepaliveV3  *string `json:"persistentKeepaliveV3"`
@@ -190,7 +194,7 @@ type AWG2Settings = AWGSettings
 func GetPeers(interfaceID string) ([]Peer, error) {
 	rows, err := db.DB().Query(`
 		SELECT id, interface_id, name, public_key, private_key, preshared_key,
-		       endpoint, allowed_ips, address, client_allowed_ips,
+		       endpoint, allowed_ips, address, client_allowed_ips, client_dns,
 		       peer_type, group_id, persistent_keepalive, enabled,
 		       created_at, updated_at, expired_at, one_time_link,
 		       total_rx, total_tx, rate_down, rate_up, previous_group_id,
@@ -219,7 +223,7 @@ func GetPeers(interfaceID string) ([]Peer, error) {
 func GetPeer(id string) (*Peer, error) {
 	row := db.DB().QueryRow(`
 		SELECT id, interface_id, name, public_key, private_key, preshared_key,
-		       endpoint, allowed_ips, address, client_allowed_ips,
+		       endpoint, allowed_ips, address, client_allowed_ips, client_dns,
 		       peer_type, group_id, persistent_keepalive, enabled,
 		       created_at, updated_at, expired_at, one_time_link,
 		       total_rx, total_tx, rate_down, rate_up, previous_group_id,
@@ -263,6 +267,7 @@ func CreatePeer(interfaceID string, inp PeerInput) (*Peer, error) {
 		AllowedIPs:            strings.TrimSpace(inp.AllowedIPs),
 		Address:               strings.TrimSpace(inp.Address),
 		ClientAllowedIPs:      inp.ClientAllowedIPs,
+		ClientDNS:             strings.TrimSpace(inp.ClientDNS),
 		PeerType:              strOr(inp.PeerType, "client"),
 		GroupID:               inp.GroupID,
 		PersistentKeepalive:   keepalive,
@@ -307,6 +312,12 @@ func UpdatePeer(id string, upd PeerUpdate) (*Peer, error) {
 	}
 	if upd.AllowedIPs != nil {
 		p.AllowedIPs = strings.TrimSpace(*upd.AllowedIPs)
+	}
+	if upd.ClientDNS != nil {
+		if _, err := validate.DNSAddresses(*upd.ClientDNS); err != nil {
+			return nil, fmt.Errorf("clientDNS: %w", err)
+		}
+		p.ClientDNS = strings.TrimSpace(*upd.ClientDNS)
 	}
 	if upd.ClientAllowedIPs != nil {
 		p.ClientAllowedIPs = *upd.ClientAllowedIPs
@@ -819,7 +830,7 @@ func scanPeerRow(s peerScanner) (*Peer, error) {
 	var latestHandshakeAt, retiredLink string
 	err := s.Scan(
 		&p.ID, &p.InterfaceID, &p.Name, &p.PublicKey, &p.PrivateKey, &p.PresharedKey,
-		&p.Endpoint, &p.AllowedIPs, &p.Address, &p.ClientAllowedIPs,
+		&p.Endpoint, &p.AllowedIPs, &p.Address, &p.ClientAllowedIPs, &p.ClientDNS,
 		&p.PeerType, &p.GroupID, &p.PersistentKeepalive, &enabled,
 		&p.CreatedAt, &p.UpdatedAt, &p.ExpiredAt, &retiredLink,
 		&p.TotalRx, &p.TotalTx,
@@ -847,14 +858,14 @@ func insertPeer(p Peer) error {
 	_, err := db.DB().Exec(`
 		INSERT INTO peers
 		    (id, interface_id, name, public_key, private_key, preshared_key,
-		     endpoint, allowed_ips, address, client_allowed_ips,
+		     endpoint, allowed_ips, address, client_allowed_ips, client_dns,
 		     peer_type, group_id, persistent_keepalive, enabled,
 		     created_at, updated_at, expired_at, one_time_link,
 		     rate_down, rate_up, previous_group_id, persistent_keepalive_v3, client_keepalive_timeout)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`,
 		p.ID, p.InterfaceID, p.Name, p.PublicKey, p.PrivateKey, p.PresharedKey,
-		p.Endpoint, p.AllowedIPs, p.Address, p.ClientAllowedIPs,
+		p.Endpoint, p.AllowedIPs, p.Address, p.ClientAllowedIPs, p.ClientDNS,
 		p.PeerType, p.GroupID, p.PersistentKeepalive, boolInt(p.Enabled),
 		p.CreatedAt, p.UpdatedAt, p.ExpiredAt, "",
 		p.RateDown, p.RateUp, p.PreviousGroupId, p.PersistentKeepaliveV3, p.ClientKeepaliveTimeout,
@@ -866,14 +877,14 @@ func updatePeer(p Peer) error {
 	_, err := db.DB().Exec(`
 		UPDATE peers
 		SET name = ?, endpoint = ?, allowed_ips = ?, address = ?,
-		    client_allowed_ips = ?, group_id = ?, persistent_keepalive = ?,
+		    client_allowed_ips = ?, client_dns = ?, group_id = ?, persistent_keepalive = ?,
 		    enabled = ?, updated_at = ?, expired_at = ?, one_time_link = ?,
 		    rate_down = ?, rate_up = ?, previous_group_id = ?, persistent_keepalive_v3 = ?,
 		    client_keepalive_timeout = ?
 		WHERE id = ?
 	`,
 		p.Name, p.Endpoint, p.AllowedIPs, p.Address,
-		p.ClientAllowedIPs, p.GroupID, p.PersistentKeepalive,
+		p.ClientAllowedIPs, p.ClientDNS, p.GroupID, p.PersistentKeepalive,
 		boolInt(p.Enabled), p.UpdatedAt, p.ExpiredAt, "",
 		p.RateDown, p.RateUp, p.PreviousGroupId, p.PersistentKeepaliveV3, p.ClientKeepaliveTimeout,
 		p.ID,
@@ -884,6 +895,9 @@ func updatePeer(p Peer) error {
 // ── Validation + helpers ──────────────────────────────────────────────────────
 
 func validatePeerInput(inp PeerInput) error {
+	if _, err := validate.DNSAddresses(inp.ClientDNS); err != nil {
+		return fmt.Errorf("clientDNS: %w", err)
+	}
 	if strings.TrimSpace(inp.Name) == "" {
 		return fmt.Errorf("peer name is required")
 	}

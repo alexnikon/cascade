@@ -23,7 +23,7 @@ async loadTunnelInterfaces() {
     },
 
 async createTunnelInterface() {
-      if (this.interfaceMutationInFlight) return;
+      if (this.interfaceMutationInFlight || this.interfaceDefaultsLoading) return;
       this.interfaceMutationInFlight = true;
       try {
         if (!this.interfaceCreate.name) {
@@ -31,20 +31,6 @@ async createTunnelInterface() {
           return;
         }
 
-        // Tunnel Address is required for peer allocation and routing hooks.
-        if (!this.interfaceCreate.address || !this.interfaceCreate.address.includes('/')) {
-          this.showToast('Please enter Tunnel Address in CIDR format (e.g. 10.100.0.1/24)', 'error');
-          return;
-        }
-
-        if (this.interfaceCreate.protocol.startsWith('amneziawg-')) {
-          if (!this.interfaceCreate.settings.h1 || !this.interfaceCreate.settings.h2 ||
-              !this.interfaceCreate.settings.h3 || !this.interfaceCreate.settings.h4) {
-            this.showCreateAmneziaParams = true;
-            this.showToast('Please set H1-H4 parameters for AmneziaWG', 'error');
-            return;
-          }
-        }
 		if (this.interfaceCreate.protocol === 'amneziawg-3.1' && !this.globalSettings.awg3Supported) {
 		  this.showToast(this.globalSettings.awg3SupportError || 'This runtime does not support AWG 3.1', 'error');
 		  return;
@@ -58,10 +44,10 @@ async createTunnelInterface() {
           disableRoutes: this.interfaceCreate.disableRoutes || false,
           domainAliasDNS: !!this.interfaceCreate.domainAliasDNS,
           dns: this.interfaceCreate.dns || '',
-          mtu: this.interfaceCreate.mtu || 0,
+          mtu: this.interfaceCreate.mtu === "" ? undefined : this.interfaceCreate.mtu,
         };
 
-        if (this.interfaceCreate.protocol.startsWith('amneziawg-')) {
+        if (this.interfaceCreate.protocol.startsWith('amneziawg-') && Object.keys(this.interfaceCreate.settings).length) {
           payload.settings = this.interfaceCreate.settings;
         }
 
@@ -274,6 +260,35 @@ async generateAndFillInterfaceParams() {
       } catch (err) {
         console.error('generateAndFillInterfaceParams failed:', err);
         this.showToast(`Failed to generate params: ${err.message}`, 'error');
+      }
+    },
+
+    async openManualInterfaceCreate() {
+      if (this.createMode === 'manual') return;
+      this.createMode = 'manual';
+      await this.loadManualInterfaceDefaults();
+    },
+
+    async loadManualInterfaceDefaults(protocolOnly = false) {
+      const form = this.interfaceCreate;
+      const protocol = form.protocol;
+      const request = ++this.interfaceDefaultsRequest;
+      this.interfaceDefaultsLoading = true;
+      try {
+        const defaults = await this.api.call({
+          method: 'get', path: '/tunnel-interfaces/create-defaults?protocol=' + encodeURIComponent(protocol),
+        });
+        if (request !== this.interfaceDefaultsRequest || form !== this.interfaceCreate || protocol !== form.protocol) return;
+        if (!protocolOnly) {
+          form.address = defaults.address;
+          form.listenPort = defaults.listenPort || '';
+          form.mtu = defaults.mtu;
+        }
+        form.settings = defaults.settings || {};
+      } catch (err) {
+        this.showToast(`Failed to load interface defaults: ${err.message}`, 'error');
+      } finally {
+        if (request === this.interfaceDefaultsRequest) this.interfaceDefaultsLoading = false;
       }
     },
 

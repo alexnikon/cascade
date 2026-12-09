@@ -207,6 +207,7 @@ openPeerEdit(peer) {
         endpoint: peer.endpoint || '',
         allowedIPs: peer.allowedIPs || '',
         clientAllowedIPs: peer.clientAllowedIPs || '',
+        clientDNS: peer.clientDNS || '',
         rateDown: peer.rateDown ? peer.rateDown / 1000 : 0,
         rateUp:   peer.rateUp   ? peer.rateUp   / 1000 : 0,
         groupId: peer.groupId || (peer.peerType === 'client' ? this.defaultGroupId() : ''),
@@ -271,6 +272,7 @@ async savePeerEdit() {
           return;
         }
         updates.clientAllowedIPs = this.peerEditForm.clientAllowedIPs;
+        updates.clientDNS = this.peerEditForm.clientDNS;
         updates.rateDown = Math.round((Number(this.peerEditForm.rateDown) || 0) * 1000);
         updates.rateUp   = Math.round((Number(this.peerEditForm.rateUp)   || 0) * 1000);
         updates.groupId  = this.peerEditForm.groupId || '';

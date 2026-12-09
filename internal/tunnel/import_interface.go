@@ -48,6 +48,7 @@ type cascadeBackupPeer struct {
 	PresharedKey           string      `json:"presharedKey"`
 	AllowedIPs             string      `json:"allowedIPs"`
 	Address                string      `json:"address"`
+	ClientDNS              string      `json:"clientDNS,omitempty"`
 	ClientAllowedIPs       string      `json:"clientAllowedIPs"`
 	PeerType               string      `json:"peerType"`
 	Endpoint               string      `json:"endpoint"`
@@ -202,6 +203,7 @@ func (m *Manager) importCascadeBackup(inp ImportInterfaceInput) (*ImportInterfac
 			AllowedIPs:             bp.AllowedIPs,
 			Address:                bp.Address,
 			ClientAllowedIPs:       bp.ClientAllowedIPs,
+			ClientDNS:              bp.ClientDNS,
 			PeerType:               bp.PeerType,
 			Endpoint:               bp.Endpoint,
 			PersistentKeepaliveV3:  bp.PersistentKeepaliveV3,

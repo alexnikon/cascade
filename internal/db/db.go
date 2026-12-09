@@ -922,6 +922,7 @@ CREATE INDEX auth_challenges_expiry ON auth_challenges(expires_at);
 ALTER TABLE interfaces ADD COLUMN direct_egress_ipv4 TEXT NOT NULL DEFAULT '';
 ALTER TABLE interfaces ADD COLUMN strict_egress INTEGER NOT NULL DEFAULT 0;
 `},
+	{version: 54, sql: `ALTER TABLE peers ADD COLUMN client_dns TEXT NOT NULL DEFAULT '';`},
 }
 
 func runMigrations(db *sql.DB) error {

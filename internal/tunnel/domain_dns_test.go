@@ -51,8 +51,8 @@ func TestDomainDNSPersistenceAndConfigPriority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(cfg, "DNS = 10.101.0.1\n") {
-		t.Fatal("empty fallback used global resolvers")
+	if !strings.Contains(cfg, "DNS = 10.101.0.1, ") {
+		t.Fatal("expected global resolvers after the interface address")
 	}
 	loaded.DNS = "9.9.9.9"
 	loaded.DomainAliasDNS = false
@@ -63,7 +63,7 @@ func TestDomainDNSPersistenceAndConfigPriority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(cfg, "DNS = 9.9.9.9\n") || strings.Contains(cfg, "10.101.0.1/32") {
+	if !strings.Contains(cfg, "DNS = 10.101.0.1, 9.9.9.9\n") || !strings.Contains(cfg, "10.101.0.1/32") {
 		t.Fatalf("disabled config=%s", cfg)
 	}
 	loaded.DNS = ""
@@ -75,7 +75,7 @@ func TestDomainDNSPersistenceAndConfigPriority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(cfg, "DNS = "+global.DNS+"\n") {
+	if !strings.Contains(cfg, "DNS = 10.101.0.1, "+global.DNS+"\n") {
 		t.Fatalf("global fallback=%s", cfg)
 	}
 }

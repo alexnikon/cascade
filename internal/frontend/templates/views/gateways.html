@@ -453,7 +453,7 @@
                     <div>
                       <label class="block text-xs font-medium dark:text-neutral-300 mb-1">Window override (s)</label>
                       <input v-model.number="gatewayEdit.windowSeconds" type="number" min="10"
-                        :placeholder="globalSettings.gatewayWindowSeconds"
+                        :placeholder="gatewayEdit.monitorDefaults?.gatewayWindowSeconds"
                         class="w-full px-2 py-1 text-sm border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
                       <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">Leave empty to use the window from Settings.</p>
                     </div>
@@ -463,8 +463,23 @@
                         class="w-full px-2 py-1 text-sm border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
                     </div>
                   </div>
-                  <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">
-                    Status by packet loss: ≥{{globalSettings.gatewayHealthyThreshold}}% → Healthy · ≥{{globalSettings.gatewayDegradedThreshold}}% → Degraded · else → Down
+                  <dl v-if="gatewayEdit.monitorDefaults" class="grid grid-cols-3 gap-3 mt-3 text-xs dark:text-neutral-300">
+                    <div>
+                      <dt>Window (sec)</dt>
+                      <dd>{{ gatewayEdit.windowSeconds || gatewayEdit.monitorDefaults.gatewayWindowSeconds }}
+                        · {{ gatewayEdit.windowSeconds ? 'Override' : 'From Settings' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Healthy probe success (%)</dt>
+                      <dd>{{ gatewayEdit.monitorDefaults.gatewayHealthyThreshold }} · From Settings</dd>
+                    </div>
+                    <div>
+                      <dt>Degraded probe success (%)</dt>
+                      <dd>{{ gatewayEdit.monitorDefaults.gatewayDegradedThreshold }} · From Settings</dd>
+                    </div>
+                  </dl>
+                  <p v-else class="text-xs text-gray-500 dark:text-neutral-400 mt-3">
+                    {{ gatewayEdit.monitorDefaultsError ? 'Could not load Gateway Monitor settings.' : 'Loading Gateway Monitor settings…' }}
                   </p>
                 </div>
 

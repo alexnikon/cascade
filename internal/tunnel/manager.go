@@ -18,6 +18,7 @@ import (
 	"net"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -57,7 +58,8 @@ type CreateInput struct {
 	Protocol       string // default: "wireguard-1.0"
 	Address        string // CIDR e.g. "10.8.0.1/24"
 	ListenPort     int    // 0 = auto-assign; if PortPool is also set, pool takes priority
-	PortPool       string // when non-empty and ListenPort==0: select port from pool under lock
+	PortPool       string // port pool for automatic allocation
+	subnetPool     string // subnet pool for automatic allocation
 	DisableRoutes  bool
 	AWG2           *peer.AWG2Settings // required for AmneziaWG protocols
 	DomainAliasDNS bool
@@ -270,6 +272,13 @@ func (m *Manager) CreateInterface(inp CreateInput) (*TunnelInterface, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	if inp.Address == "" && inp.subnetPool != "" {
+		inp.Address, err = m.nextSubnetLocked(inp.subnetPool)
+		if err != nil {
+			return nil, fmt.Errorf("select address from subnet pool: %w", err)
+		}
+	}
+
 	id := m.nextInterfaceID()
 
 	// Default name to interface ID if not provided.
@@ -292,6 +301,13 @@ func (m *Manager) CreateInterface(inp CreateInput) (*TunnelInterface, error) {
 			}
 		} else {
 			port = m.nextListenPort()
+		}
+	} else if inp.PortPool != "" {
+		if port < 1 || port > 65535 {
+			return nil, fmt.Errorf("listen port must be between 1 and 65535")
+		}
+		if _, err := m.nextListenPortFromPoolLocked(strconv.Itoa(port)); err != nil {
+			return nil, fmt.Errorf("listen port %d is unavailable", port)
 		}
 	}
 
@@ -326,52 +342,54 @@ func (m *Manager) CreateInterface(inp CreateInput) (*TunnelInterface, error) {
 	return t, nil
 }
 
-// QuickCreate creates and immediately starts a client interface (disableRoutes=false).
-// Address is auto-assigned from settings.SubnetPool (/24 block, first host X.X.X.1/24).
-// Port is auto-assigned from settings.PortPool with a UDP bind test performed under
-// the Manager lock — preventing two concurrent QuickCreate calls from racing to the
-// same port.
-// For amneziawg-2.0, AWG2 params come from the default template or a random profile.
-// Returns QuickCreateResult with StartError set (non-nil) if creation succeeded but start failed.
-func (m *Manager) QuickCreate(name, protocol string) (*QuickCreateResult, error) {
-	if protocol == "" {
-		protocol = awgparams.ProtocolAWG3
-	}
-
+// ApplyCreateDefaults fills omitted settings for interactive and API creation.
+func (m *Manager) ApplyCreateDefaults(inp *CreateInput) error {
 	gs, err := settings.GetSettings()
 	if err != nil {
-		return nil, fmt.Errorf("get settings: %w", err)
+		return fmt.Errorf("get settings: %w", err)
 	}
-
-	// Auto-assign subnet from pool.  Done outside the lock — nextSubnet takes its
-	// own snapshot. Address collisions are benign because the DB unique constraint
-	// will catch them, and subnet exhaustion is checked freshly here before calling
-	// CreateInterface (which will recheck under the lock for port selection anyway).
-	address, err := m.nextSubnet(gs.SubnetPool)
-	if err != nil {
-		return nil, fmt.Errorf("no available subnet in pool %q: %w", gs.SubnetPool, err)
+	if inp.Protocol == "" {
+		inp.Protocol = awgparams.ProtocolAWG3
 	}
-
-	// Build AmneziaWG params before acquiring the lock.
-	var awg2 *peer.AWG2Settings
-	if isAWGProtocol(protocol) {
-		awg2, err = m.buildAWGParams(protocol)
+	inp.subnetPool = gs.SubnetPool
+	inp.PortPool = gs.PortPool
+	if inp.MTU == 0 {
+		inp.MTU = gs.MTU
+	}
+	if isAWGProtocol(inp.Protocol) && inp.AWG2 == nil {
+		inp.AWG2, err = m.buildAWGParams(inp.Protocol)
 		if err != nil {
-			return nil, fmt.Errorf("build AmneziaWG params: %w", err)
+			return fmt.Errorf("build AmneziaWG params: %w", err)
 		}
 	}
+	return nil
+}
 
-	// Port selection is delegated to CreateInterface via PortPool field so that it
-	// happens under the Manager write lock, preventing two concurrent QuickCreate
-	// calls from selecting the same port.
-	iface, err := m.CreateInterface(CreateInput{
-		Name:          name,
-		Protocol:      protocol,
-		Address:       address,
-		PortPool:      gs.PortPool, // port selected under lock inside CreateInterface
-		DisableRoutes: false,       // Quick mode is always client interface
-		AWG2:          awg2,
-	})
+// PreviewCreateDefaults returns editable suggestions without reserving resources.
+func (m *Manager) PreviewCreateDefaults(protocol string) (CreateInput, error) {
+	inp := CreateInput{Protocol: protocol}
+	if err := m.ApplyCreateDefaults(&inp); err != nil {
+		return inp, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	address, err := m.nextSubnetLocked(inp.subnetPool)
+	if err != nil {
+		return inp, fmt.Errorf("select address from subnet pool: %w", err)
+	}
+	inp.Address = address
+	// Leave the field empty when no port is free so an explicit port can be entered.
+	inp.ListenPort, _ = m.nextListenPortFromPoolLocked(inp.PortPool)
+	return inp, nil
+}
+
+// QuickCreate creates and starts a client interface using Settings defaults.
+func (m *Manager) QuickCreate(name, protocol string) (*QuickCreateResult, error) {
+	inp := CreateInput{Name: name, Protocol: protocol}
+	if err := m.ApplyCreateDefaults(&inp); err != nil {
+		return nil, err
+	}
+	iface, err := m.CreateInterface(inp)
 	if err != nil {
 		return nil, fmt.Errorf("create interface: %w", err)
 	}
@@ -880,26 +898,30 @@ func (m *Manager) BuildPeerRemoteConfig(t *TunnelInterface, p *peer.Peer) (strin
 	}
 
 	dns := t.DNS
+	if strings.TrimSpace(dns) == "" {
+		dns = gs.DNS
+	}
 	var cascadeDNS string
-	if t.DomainAliasDNS {
+	if p.ClientDNS != "" {
+		dns = p.ClientDNS
+	} else if p.PeerType != "interconnect" || t.DomainAliasDNS {
 		ip, _, err := net.ParseCIDR(t.Address)
-		if err != nil {
+		if err == nil {
+			cascadeDNS = ip.String()
+			servers := []string{cascadeDNS}
+			seen := map[string]bool{cascadeDNS: true}
+			resolvers, _ := validate.DNSAddresses(dns)
+			for _, addr := range resolvers {
+				server := addr.String()
+				if !seen[server] {
+					servers = append(servers, server)
+					seen[server] = true
+				}
+			}
+			dns = strings.Join(servers, ", ")
+		} else if t.DomainAliasDNS {
 			return "", fmt.Errorf("Cascade DNS requires a valid tunnel address: %w", err)
 		}
-		cascadeDNS = ip.String()
-		servers := []string{cascadeDNS}
-		seen := map[string]bool{cascadeDNS: true}
-		fallbacks, _ := validate.DNSAddresses(t.DNS)
-		for _, addr := range fallbacks {
-			server := addr.String()
-			if !seen[server] {
-				servers = append(servers, server)
-				seen[server] = true
-			}
-		}
-		dns = strings.Join(servers, ", ")
-	} else if dns == "" {
-		dns = gs.DNS
 	}
 
 	// Resolve MTU: per-interface override takes priority over global setting.
@@ -993,13 +1015,18 @@ func (m *Manager) nextListenPortFromPoolLocked(portPool string) (int, error) {
 // skip any whose network address is already a prefix of an existing interface address.
 // Does NOT require m.mu (reads a snapshot).
 func (m *Manager) nextSubnet(pool string) (string, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.nextSubnetLocked(pool)
+}
+
+func (m *Manager) nextSubnetLocked(pool string) (string, error) {
 	_, poolNet, err := net.ParseCIDR(pool)
 	if err != nil {
 		return "", fmt.Errorf("invalid subnet pool CIDR %q: %w", pool, err)
 	}
 
 	// Build a set of /24 network addresses already in use.
-	m.mu.RLock()
 	usedNets := make(map[[4]byte]bool, len(m.interfaces))
 	for _, t := range m.interfaces {
 		ip, _, parseErr := net.ParseCIDR(t.Address)
@@ -1014,7 +1041,6 @@ func (m *Manager) nextSubnet(pool string) (string, error) {
 		key := [4]byte{ip4[0], ip4[1], ip4[2], 0}
 		usedNets[key] = true
 	}
-	m.mu.RUnlock()
 
 	// Iterate /24 blocks inside the pool.
 	base := poolNet.IP.To4()

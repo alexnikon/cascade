@@ -109,7 +109,8 @@ async createGateway() {
 
     // ── Edit Gateway ──────────────────────────────────────────────────────────
 
-openGatewayEdit(gw) {
+async openGatewayEdit(gw) {
+      const server = this.activeRemoteId;
       const httpDefaults = { enabled: false, url: '', expectedStatus: 200, interval: 10, timeout: 5 };
       this.gatewayEdit = {
         id:               gw.id,
@@ -127,8 +128,18 @@ openGatewayEdit(gw) {
         monitorRule:      gw.monitorRule || 'icmp_only',
         description:      gw.description || '',
         adminDown:        !!gw.adminDown,
+        monitorDefaults:  null,
+        monitorDefaultsError: false,
       };
       this.showGatewayEdit = true;
+      const form = this.gatewayEdit;
+      const isCurrent = () => this.gatewayEdit === form && this.activeRemoteId === server;
+      try {
+        const settings = await this.api.getSettings();
+        if (isCurrent()) form.monitorDefaults = settings;
+      } catch {
+        if (isCurrent()) form.monitorDefaultsError = true;
+      }
     },
 
 async saveGatewayEdit() {
@@ -149,7 +160,7 @@ async saveGatewayEdit() {
           monitorAddressV6: (f.monitorAddressV6 || '').trim(),
           monitor:          f.monitor,
           monitorInterval:  Number(f.monitorInterval),
-          windowSeconds:    f.windowSeconds !== null ? Number(f.windowSeconds) : null,
+          windowSeconds:    f.windowSeconds === null || f.windowSeconds === '' ? null : Number(f.windowSeconds),
           latencyThreshold: Number(f.latencyThreshold),
           monitorHttp: {
             enabled:        f.monitorHttp.enabled,
