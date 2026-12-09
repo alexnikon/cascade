@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/firewall"
 	"github.com/alexnikon/cascade/internal/routing"
@@ -40,7 +40,7 @@ func RegisterRouting(api fiber.Router) {
 
 // GET /api/routing/table?table=main
 // Wrapped as { routes: [...] } because the frontend does `res.routes || []`.
-func getKernelRoutes(c *fiber.Ctx) error {
+func getKernelRoutes(c fiber.Ctx) error {
 	table := c.Query("table", "main")
 	if err := validate.TableName(table); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
@@ -57,7 +57,7 @@ func getKernelRoutes(c *fiber.Ctx) error {
 
 // GET /api/routing/tables
 // Wrapped as { tables: [...] } because the frontend does `res.tables || []`.
-func getRoutingTables(c *fiber.Ctx) error {
+func getRoutingTables(c fiber.Ctx) error {
 	tables, err := routing.Get().GetRoutingTables()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -85,7 +85,7 @@ func getRoutingTables(c *fiber.Ctx) error {
 //
 // When only mark is provided (no src): ip route get <dst> mark <mark>.
 // FIX-15: kernel errors returned as HTTP 400 with detail from stderr.
-func testRoute(c *fiber.Ctx) error {
+func testRoute(c fiber.Ctx) error {
 	ip := c.Query("ip")
 	if ip == "" {
 		return fiber.NewError(fiber.StatusBadRequest, "ip query parameter is required")
@@ -156,7 +156,7 @@ func testRoute(c *fiber.Ctx) error {
 
 // GET /api/routing/routes
 // Wrapped as { routes: [...] } because the frontend does `res.routes || []`.
-func getStaticRoutes(c *fiber.Ctx) error {
+func getStaticRoutes(c fiber.Ctx) error {
 	routes, err := routing.Get().GetRoutes()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -169,9 +169,9 @@ func getStaticRoutes(c *fiber.Ctx) error {
 
 // POST /api/routing/routes
 // Body: { destination, gateway?, dev?, metric?, table?, description?, enabled? }
-func createRoute(c *fiber.Ctx) error {
+func createRoute(c fiber.Ctx) error {
 	var inp routing.Route
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := routing.Get().AddRoute(inp)
@@ -183,10 +183,10 @@ func createRoute(c *fiber.Ctx) error {
 
 // PATCH /api/routing/routes/:id
 // Supports full update OR toggle: { enabled: bool }
-func updateRoute(c *fiber.Ctx) error {
+func updateRoute(c fiber.Ctx) error {
 	id := c.Params("id")
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -200,7 +200,7 @@ func updateRoute(c *fiber.Ctx) error {
 	}
 
 	var upd routing.RouteUpdate
-	if err := c.BodyParser(&upd); err != nil {
+	if err := c.Bind().Body(&upd); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := routing.Get().UpdateRoute(id, upd)
@@ -211,7 +211,7 @@ func updateRoute(c *fiber.Ctx) error {
 }
 
 // DELETE /api/routing/routes/:id
-func deleteRoute(c *fiber.Ctx) error {
+func deleteRoute(c fiber.Ctx) error {
 	if err := routing.Get().DeleteRoute(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}

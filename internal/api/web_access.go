@@ -11,13 +11,13 @@ import (
 	"github.com/alexnikon/cascade/internal/tokens"
 	"github.com/alexnikon/cascade/internal/users"
 	"github.com/alexnikon/cascade/internal/webaccess"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // proxyClientIP never trusts a client-supplied forwarded-for chain. Caddy must
 // overwrite these two headers, and the backend must only accept loopback peers.
-func proxyClientIP(c *fiber.Ctx) (netip.Addr, bool) {
-	peer, ok := netip.AddrFromSlice(c.Context().RemoteIP())
+func proxyClientIP(c fiber.Ctx) (netip.Addr, bool) {
+	peer, ok := netip.AddrFromSlice(c.RequestCtx().RemoteIP())
 	if !ok || !peer.Unmap().IsLoopback() || c.Get("X-Cascade-Proxy") != webaccess.ProxyVersion || c.Get("X-Cascade-HTTPS-Port") != "443" {
 		return netip.Addr{}, false
 	}
@@ -26,7 +26,7 @@ func proxyClientIP(c *fiber.Ctx) (netip.Addr, bool) {
 }
 
 func WebAccessMiddleware(manager *webaccess.Manager) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		canonical := path.Clean(strings.ToLower(c.Path()))
 		// Retired endpoints never fall through to the SPA, even in open mode.
 		if canonical == "/cnf" || strings.HasPrefix(canonical, "/cnf/") || strings.HasSuffix(canonical, "/generateonetimelink") || canonical == "/api/wg-enable-one-time-links" {
@@ -63,7 +63,7 @@ func WebAccessMiddleware(manager *webaccess.Manager) fiber.Handler {
 	}
 }
 
-func denyWebAccess(c *fiber.Ctx) error {
+func denyWebAccess(c fiber.Ctx) error {
 	// The same URL can become accessible when the client uses the administrative VPN.
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.SendStatus(fiber.StatusNotFound)
@@ -74,15 +74,15 @@ func RegisterWebAccess(r fiber.Router, manager *webaccess.Manager, bind string) 
 	if network == "" {
 		network = "host"
 	}
-	supported := func(c *fiber.Ctx) bool {
+	supported := func(c fiber.Ctx) bool {
 		_, ok := proxyClientIP(c)
 		return ok && webaccess.CheckRuntime(webaccess.Policy{Enabled: true}, bind, network) == nil
 	}
-	canManage := func(c *fiber.Ctx) bool {
+	canManage := func(c fiber.Ctx) bool {
 		ip, _ := proxyClientIP(c)
 		return callerIsAdmin(c) && manager.CanManageOrigin(ip)
 	}
-	respond := func(c *fiber.Ctx) error {
+	respond := func(c fiber.Ctx) error {
 		interfaces, err := webaccess.Interfaces(db.DB())
 		if err != nil {
 			return fiber.NewError(500, err.Error())
@@ -98,7 +98,7 @@ func RegisterWebAccess(r fiber.Router, manager *webaccess.Manager, bind string) 
 		return c.JSON(fiber.Map{"ingressInterfaces": ingress, "state": manager.State(), "interfaces": interfaces, "supported": supported(c), "canManage": canManage(c)})
 	}
 	r.Get("/settings/web-access", respond)
-	r.Post("/settings/web-access/trial", func(c *fiber.Ctx) error {
+	r.Post("/settings/web-access/trial", func(c fiber.Ctx) error {
 		if !canManage(c) {
 			return fiber.NewError(403, "administrator access from an allowed connection required")
 		}
@@ -109,7 +109,7 @@ func RegisterWebAccess(r fiber.Router, manager *webaccess.Manager, bind string) 
 			return fiber.NewError(400, "create an administrator account before restricting web access")
 		}
 		var p webaccess.Policy
-		if err := c.BodyParser(&p); err != nil {
+		if err := c.Bind().Body(&p); err != nil {
 			return fiber.NewError(400, "invalid policy")
 		}
 		prepared, err := webaccess.Prepare(db.DB(), p)
@@ -124,7 +124,7 @@ func RegisterWebAccess(r fiber.Router, manager *webaccess.Manager, bind string) 
 		}
 		return respond(c)
 	})
-	r.Post("/settings/web-access/confirm", func(c *fiber.Ctx) error {
+	r.Post("/settings/web-access/confirm", func(c fiber.Ctx) error {
 		if !canManage(c) {
 			return fiber.NewError(403, "admin only")
 		}
@@ -137,7 +137,7 @@ func RegisterWebAccess(r fiber.Router, manager *webaccess.Manager, bind string) 
 		}
 		return respond(c)
 	})
-	r.Post("/settings/web-access/cancel", func(c *fiber.Ctx) error {
+	r.Post("/settings/web-access/cancel", func(c fiber.Ctx) error {
 		if !canManage(c) {
 			return fiber.NewError(403, "admin only")
 		}

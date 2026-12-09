@@ -13,7 +13,7 @@
 package api
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/tokens"
 )
@@ -26,7 +26,7 @@ func RegisterTokens(api fiber.Router) {
 }
 
 // GET /api/tokens — list all tokens belonging to the current user.
-func listTokens(c *fiber.Ctx) error {
+func listTokens(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -42,7 +42,7 @@ func listTokens(c *fiber.Ctx) error {
 // Body: { "name": "..." }
 // Response: { "token": { id, name, last_used, created_at }, "raw_token": "ws_..." }
 // raw_token is shown ONCE — save it, it cannot be retrieved later.
-func createToken(c *fiber.Ctx) error {
+func createToken(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -51,7 +51,7 @@ func createToken(c *fiber.Ctx) error {
 	var body struct {
 		Name string `json:"name"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if body.Name == "" {
@@ -71,7 +71,7 @@ func createToken(c *fiber.Ctx) error {
 
 // DELETE /api/tokens/:id — revoke (delete) a token.
 // Only the token owner can delete it.
-func deleteToken(c *fiber.Ctx) error {
+func deleteToken(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")

@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/alexnikon/cascade/internal/validate"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func RegisterDiagnostics(api fiber.Router) {
@@ -49,9 +49,9 @@ var (
 	reRTT  = regexp.MustCompile(`(?:rtt|round-trip)[^\n]*=\s*[\d.]+/([\d.]+)/`)
 )
 
-func diagnosticsPing(c *fiber.Ctx) error {
+func diagnosticsPing(c fiber.Ctx) error {
 	var req PingRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	host := strings.TrimSpace(req.Host)
@@ -114,7 +114,7 @@ func parsePingOutput(out string) *PingResult {
 }
 
 // diagnosticHost rejects command options and accepts IPv4, IPv6, and DNS names.
-func diagnosticHost(c *fiber.Ctx) (string, error) {
+func diagnosticHost(c fiber.Ctx) (string, error) {
 	host := strings.TrimSpace(c.Query("host"))
 	if host == "" {
 		return "", fiber.NewError(400, "host is required")
@@ -126,7 +126,7 @@ func diagnosticHost(c *fiber.Ctx) (string, error) {
 	return strings.Clone(host), nil
 }
 
-func diagnosticSource(c *fiber.Ctx) (string, error) {
+func diagnosticSource(c fiber.Ctx) (string, error) {
 	source := strings.TrimSpace(c.Query("source"))
 	if source != "" && net.ParseIP(source) == nil {
 		if strings.HasPrefix(source, "-") {
@@ -139,10 +139,10 @@ func diagnosticSource(c *fiber.Ctx) (string, error) {
 	return strings.Clone(source), nil
 }
 
-func diagnosticStreamHeaders(c *fiber.Ctx) {
+func diagnosticStreamHeaders(c fiber.Ctx) {
 	// Override the ordinary 30-second response deadline only for bounded utility
 	// streams. Heartbeats still detect disconnects and commands have own limits.
-	_ = c.Context().SetWriteDeadline(time.Now().Add(310 * time.Second))
+	_ = c.RequestCtx().SetWriteDeadline(time.Now().Add(310 * time.Second))
 	c.Response().ImmediateHeaderFlush = true
 	c.Set("Content-Type", "text/event-stream")
 	c.Set("Cache-Control", "no-store")
@@ -224,7 +224,7 @@ func streamDiagnosticCommand(ctx context.Context, cancel context.CancelFunc, w *
 	}
 }
 
-func diagnosticsPingStream(c *fiber.Ctx) error {
+func diagnosticsPingStream(c fiber.Ctx) error {
 	host, err := diagnosticHost(c)
 	if err != nil {
 		return err
@@ -260,7 +260,7 @@ func diagnosticsPingStream(c *fiber.Ctx) error {
 	}
 	args = append(args, host)
 	diagnosticStreamHeaders(c)
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+	c.RequestCtx().SetBodyStreamWriter(func(w *bufio.Writer) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(count*4+2)*time.Second)
 		err := streamDiagnosticCommand(ctx, cancel, w, "ping", args)
 		if err != nil {
@@ -271,7 +271,7 @@ func diagnosticsPingStream(c *fiber.Ctx) error {
 	return nil
 }
 
-func diagnosticsTracerouteStream(c *fiber.Ctx) error {
+func diagnosticsTracerouteStream(c fiber.Ctx) error {
 	host, err := diagnosticHost(c)
 	if err != nil {
 		return err
@@ -309,7 +309,7 @@ func diagnosticsTracerouteStream(c *fiber.Ctx) error {
 	}
 	args = append(args, host)
 	diagnosticStreamHeaders(c)
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+	c.RequestCtx().SetBodyStreamWriter(func(w *bufio.Writer) {
 		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 		err := streamDiagnosticCommand(ctx, cancel, w, binary, args)
 		if err != nil {

@@ -27,7 +27,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 
 	"github.com/alexnikon/cascade/internal/db"
@@ -175,7 +175,7 @@ func stDBScan(row rowScanner) (*SpeedtestRecord, error) {
 // ── HTTP handlers ─────────────────────────────────────────────────────────────
 
 // GET /api/speedtest/check
-func speedtestCheck(c *fiber.Ctx) error {
+func speedtestCheck(c fiber.Ctx) error {
 	path, err := exec.LookPath("iperf3")
 	if err != nil {
 		return c.JSON(fiber.Map{"installed": false})
@@ -199,9 +199,9 @@ type SpeedtestRunRequest struct {
 // POST /api/speedtest/run
 // Starts an async speed test job. The test runs in a goroutine; result is
 // persisted to DB. Returns { jobId } immediately.
-func speedtestRun(c *fiber.Ctx) error {
+func speedtestRun(c fiber.Ctx) error {
 	var req SpeedtestRunRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if strings.TrimSpace(req.Host) == "" {
@@ -284,7 +284,7 @@ func stRunJob(jobId string, req SpeedtestRunRequest) {
 }
 
 // GET /api/speedtest/result/:jobId
-func speedtestGetResult(c *fiber.Ctx) error {
+func speedtestGetResult(c fiber.Ctx) error {
 	rec, err := stDBGet(c.Params("jobId"))
 	if err == sql.ErrNoRows {
 		return fiber.NewError(fiber.StatusNotFound, "job not found")
@@ -296,7 +296,7 @@ func speedtestGetResult(c *fiber.Ctx) error {
 }
 
 // GET /api/speedtest/results
-func speedtestListResults(c *fiber.Ctx) error {
+func speedtestListResults(c fiber.Ctx) error {
 	list, err := stDBList()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -305,7 +305,7 @@ func speedtestListResults(c *fiber.Ctx) error {
 }
 
 // DELETE /api/speedtest/results
-func speedtestClearResults(c *fiber.Ctx) error {
+func speedtestClearResults(c fiber.Ctx) error {
 	if _, err := db.DB().Exec(`DELETE FROM speedtest_results WHERE status != 'running'`); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
@@ -315,7 +315,7 @@ func speedtestClearResults(c *fiber.Ctx) error {
 // ── Internal endpoints (iperf3 server/client control) ────────────────────────
 
 // POST /api/speedtest/server
-func speedtestStartServer(c *fiber.Ctx) error {
+func speedtestStartServer(c fiber.Ctx) error {
 	port, err := randomFreePort()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "could not find free port: "+err.Error())
@@ -344,7 +344,7 @@ func speedtestStartServer(c *fiber.Ctx) error {
 }
 
 // DELETE /api/speedtest/server/:sessionId
-func speedtestStopServer(c *fiber.Ctx) error {
+func speedtestStopServer(c fiber.Ctx) error {
 	sess, ok := stPop(c.Params("sessionId"))
 	if !ok {
 		return c.SendStatus(fiber.StatusNoContent)
@@ -365,9 +365,9 @@ type SpeedtestClientRequest struct {
 }
 
 // POST /api/speedtest/client
-func speedtestRunClient(c *fiber.Ctx) error {
+func speedtestRunClient(c fiber.Ctx) error {
 	var req SpeedtestClientRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if err := validateSpeedtestClientReq(req); err != nil {

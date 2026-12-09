@@ -19,7 +19,7 @@ import (
 	"encoding/json"
 	"log"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/firewall"
 	"github.com/alexnikon/cascade/internal/gateway"
@@ -52,7 +52,7 @@ func RegisterGateways(api fiber.Router) {
 // GET /api/gateways
 // Returns all gateways with live monitoring status (latency, packet loss, HTTP).
 // Wrapped as { gateways: [...] } because the frontend does `res.gateways || []`.
-func listGateways(c *fiber.Ctx) error {
+func listGateways(c fiber.Ctx) error {
 	gws, err := gateway.Get().GetAllGatewaysWithStatus()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -64,7 +64,7 @@ func listGateways(c *fiber.Ctx) error {
 }
 
 // GET /api/gateways/:id
-func getGateway(c *fiber.Ctx) error {
+func getGateway(c fiber.Ctx) error {
 	gw, err := gateway.Get().GetGateway(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -77,9 +77,9 @@ func getGateway(c *fiber.Ctx) error {
 
 // POST /api/gateways
 // Body: GatewayInput { name, interface, gatewayIP, monitorAddress?, monitorInterval?, ... }
-func createGateway(c *fiber.Ctx) error {
+func createGateway(c fiber.Ctx) error {
 	var inp gateway.GatewayInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	gw, err := gateway.Get().CreateGateway(inp)
@@ -90,7 +90,7 @@ func createGateway(c *fiber.Ctx) error {
 }
 
 // PATCH /api/gateways/:id
-func updateGateway(c *fiber.Ctx) error {
+func updateGateway(c fiber.Ctx) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(c.Body(), &fields); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
@@ -107,7 +107,7 @@ func updateGateway(c *fiber.Ctx) error {
 		return c.JSON(gw)
 	}
 	var inp gateway.GatewayInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	gw, err := gateway.Get().UpdateGateway(c.Params("id"), inp)
@@ -118,7 +118,7 @@ func updateGateway(c *fiber.Ctx) error {
 }
 
 // DELETE /api/gateways/:id
-func deleteGateway(c *fiber.Ctx) error {
+func deleteGateway(c fiber.Ctx) error {
 	if err := gateway.Get().DeleteGateway(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}
@@ -129,7 +129,7 @@ func deleteGateway(c *fiber.Ctx) error {
 
 // GET /api/gateway-groups
 // Wrapped as { groups: [...] } because the frontend does `res.groups || []`.
-func listGatewayGroups(c *fiber.Ctx) error {
+func listGatewayGroups(c fiber.Ctx) error {
 	groups, err := gateway.Get().GetGroups()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -141,7 +141,7 @@ func listGatewayGroups(c *fiber.Ctx) error {
 }
 
 // GET /api/gateway-groups/:id
-func getGatewayGroup(c *fiber.Ctx) error {
+func getGatewayGroup(c fiber.Ctx) error {
 	group, err := gateway.Get().GetGroup(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -154,9 +154,9 @@ func getGatewayGroup(c *fiber.Ctx) error {
 
 // POST /api/gateway-groups
 // Body: GatewayGroupInput { name, trigger, members: [{gatewayId, tier}], description? }
-func createGatewayGroup(c *fiber.Ctx) error {
+func createGatewayGroup(c fiber.Ctx) error {
 	var inp gateway.GatewayGroupInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	group, err := gateway.Get().CreateGroup(inp)
@@ -167,9 +167,9 @@ func createGatewayGroup(c *fiber.Ctx) error {
 }
 
 // PATCH /api/gateway-groups/:id
-func updateGatewayGroup(c *fiber.Ctx) error {
+func updateGatewayGroup(c fiber.Ctx) error {
 	var inp gateway.GatewayGroupInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	groupID := c.Params("id")
@@ -190,7 +190,7 @@ func updateGatewayGroup(c *fiber.Ctx) error {
 }
 
 // DELETE /api/gateway-groups/:id
-func deleteGatewayGroup(c *fiber.Ctx) error {
+func deleteGatewayGroup(c fiber.Ctx) error {
 	if err := gateway.Get().DeleteGroup(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // The helper is an actual interruptible child process, without requiring raw
@@ -74,7 +74,7 @@ func TestDiagnosticsStreamArgumentsAndValidation(t *testing.T) {
 		{"/trace?host=127.0.0.1&source=lo&type=mtr", []string{"--interface", "lo", "--report-cycles", "5"}},
 		{"/trace?host=::1&source=::1&type=mtr", []string{"--address", "::1", "--report"}},
 	} {
-		resp, err := app.Test(httptest.NewRequest("GET", tc.path, nil), 5000)
+		resp, err := app.Test(httptest.NewRequest("GET", tc.path, nil), fiber.TestConfig{Timeout: 5 * time.Second, FailOnTimeout: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -121,7 +121,7 @@ func TestDiagnosticsDisconnectCancelsIdleProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go app.Listener(listener)
+	go app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true})
 	t.Cleanup(func() { app.ShutdownWithTimeout(3 * time.Second) })
 	client := &http.Client{Timeout: 7 * time.Second}
 	response, err := client.Get("http://" + listener.Addr().String() + "/ping?host=hold.test")

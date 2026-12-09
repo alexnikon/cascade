@@ -25,7 +25,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/tokens"
@@ -49,9 +49,9 @@ type testApp struct {
 // user management routes — the same configuration used in production.
 func buildFiberApp() *fiber.App {
 	app := fiber.New(fiber.Config{
-		DisableStartupMessage: true,
+
 		// Return errors as JSON for easier assertion.
-		ErrorHandler: func(c *fiber.Ctx, err error) error {
+		ErrorHandler: func(c fiber.Ctx, err error) error {
 			code := fiber.StatusInternalServerError
 			msg := err.Error()
 			if e, ok := err.(*fiber.Error); ok {
@@ -163,7 +163,7 @@ func (ta *testApp) do(method, path, bearerToken string, body any) *http.Response
 		req.Header.Set("Authorization", "Bearer "+bearerToken)
 	}
 
-	resp, err := ta.app.Test(req, -1)
+	resp, err := ta.app.Test(req, fiber.TestConfig{})
 	if err != nil {
 		panic(fmt.Sprintf("app.Test: %v", err))
 	}
@@ -427,7 +427,7 @@ func TestListUsers_OpenModeNoAuth(t *testing.T) {
 	app := buildFiberApp()
 
 	req := httptest.NewRequest("GET", "/api/users", nil)
-	resp, err := app.Test(req, -1)
+	resp, err := app.Test(req, fiber.TestConfig{})
 	if err != nil {
 		t.Fatalf("app.Test: %v", err)
 	}

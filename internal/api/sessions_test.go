@@ -19,7 +19,7 @@ import (
 	"github.com/alexnikon/cascade/internal/remotes"
 	"github.com/alexnikon/cascade/internal/sessions"
 	"github.com/alexnikon/cascade/internal/users"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	totpLib "github.com/pquerna/otp/totp"
 )
 
@@ -52,7 +52,7 @@ func (b *browserClient) request(t *testing.T, method, path string, body any, wan
 	for _, cookie := range b.cookies {
 		req.AddCookie(cookie)
 	}
-	resp, err := b.app.Test(req, 10000)
+	resp, err := b.app.Test(req, fiber.TestConfig{Timeout: 10 * time.Second, FailOnTimeout: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +272,7 @@ func TestAuthTransportTrustAndCookieIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go ta.app.Listener(listener)
+	go ta.app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true})
 	t.Cleanup(func() { ta.app.Shutdown() })
 	base := "http://" + listener.Addr().String()
 	login := func(trusted bool) []*http.Cookie {

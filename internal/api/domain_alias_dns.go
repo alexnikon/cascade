@@ -4,7 +4,7 @@ import (
 	"errors"
 	"log"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/dnsalias"
@@ -15,14 +15,14 @@ func RegisterDomainAliasDNSSettings(api fiber.Router) {
 		dnsalias.UpstreamStatus
 		CanManage bool `json:"canManage"`
 	}
-	api.Get("/settings/domain-alias-dns", func(c *fiber.Ctx) error {
+	api.Get("/settings/domain-alias-dns", func(c fiber.Ctx) error {
 		resolver := dnsalias.Get()
 		if resolver == nil {
 			return fiber.NewError(fiber.StatusServiceUnavailable, "Domain alias resolver is unavailable")
 		}
 		return c.JSON(response{resolver.Upstreams(), callerIsAdmin(c)})
 	})
-	api.Put("/settings/domain-alias-dns", func(c *fiber.Ctx) error {
+	api.Put("/settings/domain-alias-dns", func(c fiber.Ctx) error {
 		if !callerIsAdmin(c) {
 			return fiber.NewError(fiber.StatusForbidden, "admin only")
 		}
@@ -31,7 +31,7 @@ func RegisterDomainAliasDNSSettings(api fiber.Router) {
 			return fiber.NewError(fiber.StatusServiceUnavailable, "Domain alias resolver is unavailable")
 		}
 		var config dnsalias.UpstreamConfig
-		if err := c.BodyParser(&config); err != nil {
+		if err := c.Bind().Body(&config); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "Invalid JSON body")
 		}
 		status, err := resolver.UpdateUpstreams(db.DB(), config)

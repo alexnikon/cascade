@@ -20,7 +20,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/aliases"
 	"github.com/alexnikon/cascade/internal/dnsalias"
@@ -49,7 +49,7 @@ func RegisterAliases(api fiber.Router) {
 }
 
 // GET /api/aliases
-func listAliases(c *fiber.Ctx) error {
+func listAliases(c fiber.Ctx) error {
 	list, err := aliases.Get().GetAll()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -61,7 +61,7 @@ func listAliases(c *fiber.Ctx) error {
 }
 
 // GET /api/aliases/:id
-func getAlias(c *fiber.Ctx) error {
+func getAlias(c fiber.Ctx) error {
 	a, err := aliases.Get().GetByID(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -75,9 +75,9 @@ func getAlias(c *fiber.Ctx) error {
 
 // POST /api/aliases
 // Body: Alias { name, type, entries?, description?, generatorOpts? }
-func createAlias(c *fiber.Ctx) error {
+func createAlias(c fiber.Ctx) error {
 	var inp aliases.Alias
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	a, err := aliases.Get().Create(inp)
@@ -95,11 +95,11 @@ func createAlias(c *fiber.Ctx) error {
 }
 
 // PATCH /api/aliases/:id
-func updateAlias(c *fiber.Ctx) error {
+func updateAlias(c fiber.Ctx) error {
 	aliasID := c.Params("id")
 
 	var upd aliases.Alias
-	if err := c.BodyParser(&upd); err != nil {
+	if err := c.Bind().Body(&upd); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -155,7 +155,7 @@ func updateAlias(c *fiber.Ctx) error {
 
 // GET /api/aliases/client-groups
 // Returns all aliases of type client-group (used by peer create/edit dropdowns).
-func listClientGroups(c *fiber.Ctx) error {
+func listClientGroups(c fiber.Ctx) error {
 	groups, err := aliases.Get().GetClientGroups()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -164,7 +164,7 @@ func listClientGroups(c *fiber.Ctx) error {
 }
 
 // DELETE /api/aliases/:id
-func deleteAlias(c *fiber.Ctx) error {
+func deleteAlias(c fiber.Ctx) error {
 	// For client-group: returns movedCount for the toast message.
 	a, _ := aliases.Get().GetByID(c.Params("id"))
 	if a != nil && a.Type == "client-group" {
@@ -191,7 +191,7 @@ func deleteAlias(c *fiber.Ctx) error {
 // GET /api/aliases/:id/entries
 // Returns current CIDR entries from the kernel ipset.
 // Only valid for type=ipset. Used to pre-populate the edit textarea for small sets.
-func getAliasEntries(c *fiber.Ctx) error {
+func getAliasEntries(c fiber.Ctx) error {
 	entries, err := aliases.Get().GetIPSetEntries(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
@@ -205,7 +205,7 @@ func getAliasEntries(c *fiber.Ctx) error {
 // POST /api/aliases/:id/refresh
 // Requests an immediate re-resolution of a domain alias. Returns as soon as the
 // request is queued — DNS never blocks the API.
-func refreshAlias(c *fiber.Ctx) error {
+func refreshAlias(c fiber.Ctx) error {
 	a, err := aliases.Get().GetByID(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -240,11 +240,11 @@ func attachDomainStatus(a *aliases.Alias) {
 // Body: { text: string } — raw text content with one CIDR per line.
 // Lines starting with '#' and empty lines are ignored.
 // Writes valid entries to a temp file and calls UploadFromFile.
-func uploadAlias(c *fiber.Ctx) error {
+func uploadAlias(c fiber.Ctx) error {
 	var body struct {
 		Text string `json:"text"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body: expected { text: string }")
 	}
 	if strings.TrimSpace(body.Text) == "" {
@@ -293,12 +293,12 @@ func uploadAlias(c *fiber.Ctx) error {
 // Body: GeneratorOpts { source, country?, asn?, asnList? }
 // Starts an async generation job and returns { jobId } immediately.
 // Poll GET /generate/:jobId for completion.
-func generateAlias(c *fiber.Ctx) error {
+func generateAlias(c fiber.Ctx) error {
 	var opts struct {
 		aliases.GeneratorOpts
 		AutoRefresh *aliases.AutoRefresh `json:"autoRefresh"`
 	}
-	if err := c.BodyParser(&opts); err != nil {
+	if err := c.Bind().Body(&opts); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	// StartGenerate is non-blocking; it returns the job ID and launches a goroutine.
@@ -317,6 +317,6 @@ func generateAlias(c *fiber.Ctx) error {
 // Response: { status: "running"|"done"|"error"|"unknown", entryCount?, error? }
 // The frontend polls this every 3s until status == "done" or "error",
 // then calls loadAliases() to refresh the prefix count.
-func getAliasJobStatus(c *fiber.Ctx) error {
+func getAliasJobStatus(c fiber.Ctx) error {
 	return c.JSON(aliases.Get().GetJobStatus(c.Params("id"), c.Params("jobId")))
 }

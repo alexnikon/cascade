@@ -11,7 +11,7 @@
 package api
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/firewall"
 )
@@ -35,7 +35,7 @@ func RegisterFirewall(api fiber.Router) {
 // GET /api/firewall/interfaces
 // Returns host network interfaces for the rule's "interface" dropdown.
 // WG/AWG interfaces are enriched with tunnel name label via enrichIfaceLabels.
-func getFirewallInterfaces(c *fiber.Ctx) error {
+func getFirewallInterfaces(c fiber.Ctx) error {
 	ifaces, err := firewall.Get().GetNetworkInterfaces()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -50,7 +50,7 @@ func getFirewallInterfaces(c *fiber.Ctx) error {
 // GET /api/firewall/rules
 // Frontend does: Array.isArray(res) ? res : (res.rules || [])
 // Return a bare (non-nil) array so Array.isArray passes and no TypeError on nil.
-func getFirewallRules(c *fiber.Ctx) error {
+func getFirewallRules(c fiber.Ctx) error {
 	rules, err := firewall.Get().GetRules()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -64,9 +64,9 @@ func getFirewallRules(c *fiber.Ctx) error {
 // POST /api/firewall/rules
 // Body: RuleInput { name, interface, protocol, source, destination, action, gatewayId?, ... }
 // Special: if body contains { ruleType: "separator", name: "..." } — creates a visual separator.
-func createFirewallRule(c *fiber.Ctx) error {
+func createFirewallRule(c fiber.Ctx) error {
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if rt, _ := raw["ruleType"].(string); rt == "separator" {
@@ -79,7 +79,7 @@ func createFirewallRule(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusCreated).JSON(sep)
 	}
 	var inp firewall.RuleInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := firewall.Get().AddRule(inp)
@@ -91,10 +91,10 @@ func createFirewallRule(c *fiber.Ctx) error {
 
 // PATCH /api/firewall/rules/:id
 // Supports full update OR toggle: { enabled: bool }
-func updateFirewallRule(c *fiber.Ctx) error {
+func updateFirewallRule(c fiber.Ctx) error {
 	id := c.Params("id")
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -119,7 +119,7 @@ func updateFirewallRule(c *fiber.Ctx) error {
 	}
 
 	var upd firewall.RuleInput
-	if err := c.BodyParser(&upd); err != nil {
+	if err := c.Bind().Body(&upd); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := firewall.Get().UpdateRule(id, upd)
@@ -130,7 +130,7 @@ func updateFirewallRule(c *fiber.Ctx) error {
 }
 
 // DELETE /api/firewall/rules/:id
-func deleteFirewallRule(c *fiber.Ctx) error {
+func deleteFirewallRule(c fiber.Ctx) error {
 	if err := firewall.Get().DeleteRule(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}
@@ -139,7 +139,7 @@ func deleteFirewallRule(c *fiber.Ctx) error {
 
 // GET /api/firewall/pending
 // Returns { hasPendingChanges: bool } — whether draft differs from applied snapshot.
-func getFirewallPending(c *fiber.Ctx) error {
+func getFirewallPending(c fiber.Ctx) error {
 	has, err := firewall.Get().HasPendingChanges()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -149,7 +149,7 @@ func getFirewallPending(c *fiber.Ctx) error {
 
 // POST /api/firewall/apply
 // Copies draft → applied snapshot and rebuilds iptables chains.
-func applyFirewallRules(c *fiber.Ctx) error {
+func applyFirewallRules(c fiber.Ctx) error {
 	if err := firewall.Get().ApplyRules(); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
@@ -158,7 +158,7 @@ func applyFirewallRules(c *fiber.Ctx) error {
 
 // POST /api/firewall/discard
 // Reverts draft to the applied snapshot (no kernel change).
-func discardFirewallChanges(c *fiber.Ctx) error {
+func discardFirewallChanges(c fiber.Ctx) error {
 	if err := firewall.Get().DiscardChanges(); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
@@ -170,11 +170,11 @@ func discardFirewallChanges(c *fiber.Ctx) error {
 // The list must contain exactly the current rule IDs (no extras, no missing).
 const maxFirewallRules = 500 // reasonable upper bound to prevent lock-amplification DoS
 
-func reorderFirewallRules(c *fiber.Ctx) error {
+func reorderFirewallRules(c fiber.Ctx) error {
 	var body struct {
 		IDs []string `json:"ids"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if len(body.IDs) == 0 {
@@ -191,11 +191,11 @@ func reorderFirewallRules(c *fiber.Ctx) error {
 
 // POST /api/firewall/rules/:id/move
 // Body: { direction: "up" | "down" }
-func moveFirewallRule(c *fiber.Ctx) error {
+func moveFirewallRule(c fiber.Ctx) error {
 	var body struct {
 		Direction string `json:"direction"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if body.Direction != "up" && body.Direction != "down" {

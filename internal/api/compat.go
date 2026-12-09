@@ -11,7 +11,7 @@
 package api
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/nat"
 	"github.com/alexnikon/cascade/internal/settings"
@@ -25,7 +25,7 @@ func RegisterCompat(r fiber.Router) {
 
 	// GET /api/lang — returns the UI locale stored in settings (default "en").
 	// s.Lang is always non-empty: defaults.Lang = "en" guarantees it after GetSettings().
-	r.Get("/lang", func(c *fiber.Ctx) error {
+	r.Get("/lang", func(c fiber.Ctx) error {
 		s, err := settings.GetSettings()
 		if err != nil {
 			return c.JSON("en")
@@ -35,34 +35,34 @@ func RegisterCompat(r fiber.Router) {
 
 	// GET /api/release — retained for older API clients. The current frontend
 	// uses the platform-neutral /api/version endpoint instead.
-	r.Get("/release", func(c *fiber.Ctx) error {
+	r.Get("/release", func(c fiber.Ctx) error {
 		return c.JSON(999999)
 	})
 
 	// GET /api/remember-me — whether the "remember me" checkbox is shown.
-	r.Get("/remember-me", func(c *fiber.Ctx) error {
+	r.Get("/remember-me", func(c fiber.Ctx) error {
 		return c.JSON(false)
 	})
 
 	// ── UI-feature-flag stubs ────────────────────────────────────────────────
 
-	r.Get("/ui-traffic-stats", func(c *fiber.Ctx) error {
+	r.Get("/ui-traffic-stats", func(c fiber.Ctx) error {
 		return c.JSON(true)
 	})
 
-	r.Get("/ui-chart-type", func(c *fiber.Ctx) error {
+	r.Get("/ui-chart-type", func(c fiber.Ctx) error {
 		return c.JSON(1)
 	})
 
-	r.Get("/ui-sort-clients", func(c *fiber.Ctx) error {
+	r.Get("/ui-sort-clients", func(c fiber.Ctx) error {
 		return c.JSON(false)
 	})
 
-	r.Get("/wg-enable-expire-time", func(c *fiber.Ctx) error {
+	r.Get("/wg-enable-expire-time", func(c fiber.Ctx) error {
 		return c.JSON(false)
 	})
 
-	r.Get("/ui-avatar-settings", func(c *fiber.Ctx) error {
+	r.Get("/ui-avatar-settings", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{"dicebear": nil, "gravatar": false})
 	})
 }
@@ -72,13 +72,13 @@ func RegisterCompat(r fiber.Router) {
 func RegisterCompatAuth(r fiber.Router) {
 	// GET /api/wireguard/client — the old admin-tunnel client list.
 	// Preserve the empty legacy client list for API compatibility.
-	r.Get("/wireguard/client", func(c *fiber.Ctx) error {
+	r.Get("/wireguard/client", func(c fiber.Ctx) error {
 		return c.JSON([]fiber.Map{})
 	})
 
 	// Catch-all for other legacy wireguard write operations — fail loudly
 	// rather than silently so future callers notice these are not implemented.
-	r.All("/wireguard/*", func(c *fiber.Ctx) error {
+	r.All("/wireguard/*", func(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusNotImplemented,
 			"legacy wireguard endpoint not implemented in Go API")
 	})
@@ -87,7 +87,7 @@ func RegisterCompatAuth(r fiber.Router) {
 	// Reuses the same ip-link-show parser from the NAT manager.
 	// WG/AWG interfaces are enriched with tunnel name label (see enrichIfaceLabels).
 	// Returns { interfaces: [...] } because the frontend does `res.interfaces || []`.
-	r.Get("/system/interfaces", func(c *fiber.Ctx) error {
+	r.Get("/system/interfaces", func(c fiber.Ctx) error {
 		ifaces, err := nat.Get().GetNetworkInterfaces()
 		if err != nil || ifaces == nil {
 			ifaces = []nat.HostInterface{}

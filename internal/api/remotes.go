@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/remoteclient"
 	"github.com/alexnikon/cascade/internal/remotes"
@@ -89,7 +89,7 @@ func RegisterRemotes(api fiber.Router) {
 }
 
 // GET /api/remotes
-func listRemotes(c *fiber.Ctx) error {
+func listRemotes(c fiber.Ctx) error {
 	list, err := remotes.List()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -109,7 +109,7 @@ func listRemotes(c *fiber.Ctx) error {
 //
 // Explicit-token mode (token field set): validates the supplied token
 // against the remote (Ping) and stores it directly — no login is performed.
-func addRemote(c *fiber.Ctx) error {
+func addRemote(c fiber.Ctx) error {
 	var body struct {
 		Name          string `json:"name"`
 		URL           string `json:"url"`
@@ -119,7 +119,7 @@ func addRemote(c *fiber.Ctx) error {
 		Token         string `json:"token"`         // optional — when set, skip login and use this token directly
 		SkipTLSVerify bool   `json:"skipTlsVerify"` // optional — skip TLS cert verification (self-signed)
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if body.Name == "" || body.URL == "" {
@@ -167,7 +167,7 @@ func addRemote(c *fiber.Ctx) error {
 
 // updateRemote verifies connection changes before saving the remote.
 func updateRemote(verifyToken func(string, string, bool) error) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		if !callerIsAdmin(c) {
 			return fiber.NewError(fiber.StatusForbidden, "admin only")
 		}
@@ -177,7 +177,7 @@ func updateRemote(verifyToken func(string, string, bool) error) fiber.Handler {
 			Token             string  `json:"token"`
 			ConfirmTokenReuse bool    `json:"confirmTokenReuse"`
 		}
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 		}
 		r, err := remotes.Get(c.Params("id"))
@@ -254,7 +254,7 @@ func sameRemoteOrigin(a, b *url.URL) bool {
 }
 
 // DELETE /api/remotes/:id
-func deleteRemote(c *fiber.Ctx) error {
+func deleteRemote(c fiber.Ctx) error {
 	if err := remotes.Delete(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}
@@ -263,7 +263,7 @@ func deleteRemote(c *fiber.Ctx) error {
 
 // POST /api/remotes/:id/test
 // Returns { ok: true, version: "..." } or error.
-func testRemote(c *fiber.Ctx) error {
+func testRemote(c fiber.Ctx) error {
 	r, err := remotes.Get(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
@@ -277,7 +277,7 @@ func testRemote(c *fiber.Ctx) error {
 // ALL /api/remotes/:id/proxy/*
 // Forwards the request to the remote server with its stored Bearer token.
 // The browser never sees the token — it only communicates with this server.
-func proxyRemote(c *fiber.Ctx) error {
+func proxyRemote(c fiber.Ctx) error {
 	r, err := remotes.Get(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "remote not found")

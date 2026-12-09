@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -17,9 +18,9 @@ import (
 	"time"
 	_ "time/tzdata" // embed timezone database so TZ env var works without system tzdata
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/filesystem"
-	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
+	"github.com/gofiber/fiber/v3/middleware/recover"
 
 	"github.com/alexnikon/cascade/internal/aliases"
 	"github.com/alexnikon/cascade/internal/api"
@@ -51,7 +52,7 @@ type Config struct {
 	Debug          bool // --debug / DEBUG
 }
 
-func serveFrontendIndex(c *fiber.Ctx) error {
+func serveFrontendIndex(c fiber.Ctx) error {
 	page, err := frontend.RenderIndex()
 	if err != nil {
 		return fmt.Errorf("render frontend index: %w", err)
@@ -60,7 +61,7 @@ func serveFrontendIndex(c *fiber.Ctx) error {
 	return c.Send(page)
 }
 
-func serveFrontendAsset(c *fiber.Ctx, path, contentType string) error {
+func serveFrontendAsset(c fiber.Ctx, path, contentType string) error {
 	file, err := frontend.FS().Open(path)
 	if err != nil {
 		return fmt.Errorf("open frontend asset %s: %w", path, err)
@@ -74,6 +75,26 @@ func serveFrontendAsset(c *fiber.Ctx, path, contentType string) error {
 	c.Set(fiber.HeaderContentType, contentType)
 	c.Set("Cache-Control", "no-cache, must-revalidate")
 	return c.Send(body)
+}
+
+func embeddedStaticMiddleware() fiber.Handler {
+	assets := frontend.FS()
+	serve := adaptor.HTTPHandler(http.FileServer(assets))
+	return func(c fiber.Ctx) error {
+		if (c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead) || !isFrontendStaticPath(c.Path()) {
+			return c.Next()
+		}
+		file, err := assets.Open(c.Path())
+		if err != nil {
+			return c.Next()
+		}
+		info, err := file.Stat()
+		file.Close()
+		if err != nil || info.IsDir() {
+			return c.Next()
+		}
+		return serve(c)
+	}
 }
 
 func isFrontendStaticPath(path string) bool {
@@ -155,12 +176,12 @@ func main() {
 
 	// ── Fiber app + middleware ────────────────────────────────────────────────
 	app := fiber.New(fiber.Config{
-		AppName:               "Cascade",
-		DisableStartupMessage: true,
-		ReadTimeout:           30 * time.Second,
-		WriteTimeout:          30 * time.Second,
-		IdleTimeout:           60 * time.Second,
-		ErrorHandler:          errorHandler,
+		AppName: "Cascade",
+
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
+		IdleTimeout:  60 * time.Second,
+		ErrorHandler: errorHandler,
 	})
 
 	// Panic recovery — turns panics into HTTP 500 without crashing the server.
@@ -174,18 +195,18 @@ func main() {
 	metricsServer.ConfigureProxy(cfg.BindHost, os.Getenv("NETWORK_MODE"))
 	app.Get(prometheusmetrics.InternalPath, metricsServer.PublicHandler)
 	app.Use(api.WebAccessMiddleware(webAccess))
-	app.Get("/_web-access/redirect", func(c *fiber.Ctx) error {
+	app.Get("/_web-access/redirect", func(c fiber.Ctx) error {
 		path := strings.Trim(os.Getenv("ADMIN_PATH"), "/")
 		if path == "" {
 			return c.SendStatus(fiber.StatusNotFound)
 		}
-		return c.Redirect("/"+path+"/", fiber.StatusMovedPermanently)
+		return c.Redirect().Status(fiber.StatusMovedPermanently).To("/" + path + "/")
 	})
 
 	// Request logging: log mutations (POST/PATCH/DELETE/PUT) and errors (4xx/5xx).
 	// Successful GET requests (200-399) are not logged because periodic frontend
 	// polling would otherwise spam the container log.
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c fiber.Ctx) error {
 		start := time.Now()
 		err := c.Next()
 		status := c.Response().StatusCode()
@@ -218,7 +239,7 @@ func main() {
 	apiGroup := app.Group("/api")
 
 	// ── Unprotected routes (health + auth) ───────────────────────────────────
-	apiGroup.Get("/health", func(c *fiber.Ctx) error {
+	apiGroup.Get("/health", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"status":  "ok",
 			"version": version.Version,
@@ -276,7 +297,7 @@ func main() {
 	// Registered AFTER all /api/* routes so the SPA fallback does not intercept
 	// API requests. The index is rendered from server-side templates; only the
 	// public asset tree is exposed through the static filesystem.
-	app.Use("/", func(c *fiber.Ctx) error {
+	app.Use("/", func(c fiber.Ctx) error {
 		if (c.Method() == fiber.MethodGet || c.Method() == fiber.MethodHead) && !isFrontendStaticPath(c.Path()) && !strings.HasPrefix(c.Path(), "/api/") {
 			return serveFrontendIndex(c)
 		}
@@ -287,35 +308,30 @@ func main() {
 	// Cache-Control: no-cache for JS/CSS so the browser always revalidates after
 	// a server rebuild. Without this, browsers use heuristic caching and may serve
 	// a stale app.js for hours even after docker compose down && up.
-	app.Use("/js/", func(c *fiber.Ctx) error {
+	app.Use("/js/", func(c fiber.Ctx) error {
 		err := c.Next()
 		c.Set(fiber.HeaderContentType, "application/javascript; charset=utf-8")
 		c.Set("Cache-Control", "no-cache, must-revalidate")
 		return err
 	})
-	app.Use("/css/", func(c *fiber.Ctx) error {
+	app.Use("/css/", func(c fiber.Ctx) error {
 		err := c.Next()
 		c.Set("Cache-Control", "no-cache, must-revalidate")
 		return err
 	})
-	app.Use("/manifest.json", func(c *fiber.Ctx) error {
+	app.Use("/manifest.json", func(c fiber.Ctx) error {
 		if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
 			return c.Next()
 		}
 		return serveFrontendAsset(c, "/manifest.json", "application/manifest+json; charset=utf-8")
 	})
-	app.Use("/sw.js", func(c *fiber.Ctx) error {
+	app.Use("/sw.js", func(c fiber.Ctx) error {
 		if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
 			return c.Next()
 		}
 		return serveFrontendAsset(c, "/sw.js", "application/javascript; charset=utf-8")
 	})
-	app.Use("/", filesystem.New(filesystem.Config{
-		Root:         frontend.FS(),
-		Index:        "index.html",
-		Browse:       false,
-		NotFoundFile: "",
-	}))
+	app.Use("/", embeddedStaticMiddleware())
 
 	// ── Manager initialisation (FIX-13: strict order) ─────────────────────────
 	//
@@ -464,7 +480,7 @@ func main() {
 
 	// Run in a goroutine so the signal wait below is not blocked.
 	go func() {
-		if err := app.Listen(addr); err != nil {
+		if err := app.Listen(addr, fiber.ListenConfig{DisableStartupMessage: true}); err != nil {
 			log.Fatalf("server: %v", err)
 		}
 	}()
@@ -543,7 +559,7 @@ func parseConfig() Config {
 // errorHandler converts errors to JSON responses.
 // *fiber.Error (e.g. fiber.NewError(400, "...")) → uses that status code.
 // Everything else → 500 Internal Server Error.
-func errorHandler(c *fiber.Ctx, err error) error {
+func errorHandler(c fiber.Ctx, err error) error {
 	code := fiber.StatusInternalServerError
 	msg := "Internal Server Error"
 
@@ -584,7 +600,7 @@ func envBool(key string, def bool) bool {
 
 // Streaming bodies must remain unread so SSE and downloads reach the client
 // immediately. Buffered response accounting keeps its existing behavior.
-func responseMetricSize(c *fiber.Ctx) int {
+func responseMetricSize(c fiber.Ctx) int {
 	if c.Response().IsBodyStream() {
 		if length := c.Response().Header.ContentLength(); length > 0 {
 			return length

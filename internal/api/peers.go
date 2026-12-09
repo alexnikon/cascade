@@ -27,7 +27,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/aliases"
 	"github.com/alexnikon/cascade/internal/peer"
@@ -95,7 +95,7 @@ func sanitizePeers(ps []*peer.Peer) []*peer.Peer {
 
 // GET /api/tunnel-interfaces/:id/peers
 // Wrapped as { peers: [...] } because the frontend does `data.peers || []`.
-func listPeers(c *fiber.Ctx) error {
+func listPeers(c fiber.Ctx) error {
 	peers, err := mgr().GetPeers(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
@@ -107,7 +107,7 @@ func listPeers(c *fiber.Ctx) error {
 }
 
 // GET /api/peers returns cached peers from all interfaces in one response.
-func listAllPeers(c *fiber.Ctx) error {
+func listAllPeers(c fiber.Ctx) error {
 	m := mgr()
 	if m == nil {
 		return fiber.NewError(fiber.StatusServiceUnavailable, "not ready")
@@ -126,7 +126,7 @@ func listAllPeers(c *fiber.Ctx) error {
 }
 
 // GET /api/tunnel-interfaces/:id/peers/:peerId
-func getPeer(c *fiber.Ctx) error {
+func getPeer(c fiber.Ctx) error {
 	p := mgr().GetPeer(c.Params("id"), c.Params("peerId"))
 	if p == nil {
 		return fiber.NewError(fiber.StatusNotFound, "peer not found")
@@ -136,7 +136,7 @@ func getPeer(c *fiber.Ctx) error {
 
 // POST /api/tunnel-interfaces/:id/peers
 // Body: PeerInput (name, publicKey?, privateKey?, allowedIPs?, generateKeys?, autoAllocateIP?, ...)
-func createPeer(c *fiber.Ctx) error {
+func createPeer(c fiber.Ctx) error {
 	keepaliveRange, rangeErr := requestOptionalPeerString(c, "persistentKeepaliveV3")
 	if rangeErr != nil {
 		return rangeErr
@@ -148,7 +148,7 @@ func createPeer(c *fiber.Ctx) error {
 	ifaceID := c.Params("id")
 
 	var inp peer.PeerInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if keepaliveRange != nil {
@@ -204,7 +204,7 @@ func createPeer(c *fiber.Ctx) error {
 // POST /api/tunnel-interfaces/:id/peers/import-json
 // Imports an interconnect peer from a JSON params file exported by the remote interface.
 // Body: InterfaceExport JSON (name, publicKey, endpoint, address, protocol, presharedKey?, allowedIPs?)
-func importPeerJSON(c *fiber.Ctx) error {
+func importPeerJSON(c fiber.Ctx) error {
 	keepaliveRange, rangeErr := requestOptionalPeerString(c, "persistentKeepaliveV3")
 	if rangeErr != nil {
 		return rangeErr
@@ -212,7 +212,7 @@ func importPeerJSON(c *fiber.Ctx) error {
 	ifaceID := c.Params("id")
 
 	var body map[string]any
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -282,7 +282,7 @@ func importPeerJSON(c *fiber.Ctx) error {
 // key, and match it against a peer already on this interface (imported
 // without a stored private key). Matched peers get their private key saved,
 // unlocking config download.
-func importClientConfigs(c *fiber.Ctx) error {
+func importClientConfigs(c fiber.Ctx) error {
 	ifaceID := c.Params("id")
 
 	t := mgr().GetInterface(ifaceID)
@@ -401,7 +401,7 @@ func importClientConfigs(c *fiber.Ctx) error {
 
 // PATCH /api/tunnel-interfaces/:id/peers/:peerId
 // Body: PeerUpdate fields (name?, allowedIPs?, enabled?, endpoint?, persistentKeepalive?, expiredAt?)
-func updatePeer(c *fiber.Ctx) error {
+func updatePeer(c fiber.Ctx) error {
 	keepaliveRange, rangeErr := requestOptionalPeerString(c, "persistentKeepaliveV3")
 	if rangeErr != nil {
 		return rangeErr
@@ -410,7 +410,7 @@ func updatePeer(c *fiber.Ctx) error {
 	peerID := c.Params("peerId")
 
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -490,7 +490,7 @@ func updatePeer(c *fiber.Ctx) error {
 }
 
 // POST /api/tunnel-interfaces/:id/peers/:peerId/reset-traffic
-func resetPeerTraffic(c *fiber.Ctx) error {
+func resetPeerTraffic(c fiber.Ctx) error {
 	if err := mgr().ResetPeerTraffic(c.Params("id"), c.Params("peerId")); err != nil {
 		switch {
 		case errors.Is(err, tunnel.ErrTrafficPeerNotFound):
@@ -506,7 +506,7 @@ func resetPeerTraffic(c *fiber.Ctx) error {
 }
 
 // DELETE /api/tunnel-interfaces/:id/peers/:peerId
-func deletePeer(c *fiber.Ctx) error {
+func deletePeer(c fiber.Ctx) error {
 	// Capture groupId before deletion.
 	p, _ := peer.GetPeer(c.Params("peerId"))
 	groupID := ""
@@ -530,7 +530,7 @@ func deletePeer(c *fiber.Ctx) error {
 
 // GET /api/tunnel-interfaces/:id/peers/:peerId/config
 // Returns the downloadable WireGuard client config as plain text.
-func getPeerConfig(c *fiber.Ctx) error {
+func getPeerConfig(c fiber.Ctx) error {
 	config, err := mgr().GetPeerRemoteConfig(c.Params("id"), c.Params("peerId"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
@@ -541,16 +541,16 @@ func getPeerConfig(c *fiber.Ctx) error {
 }
 
 // POST /api/tunnel-interfaces/:id/peers/:peerId/enable
-func enablePeer(c *fiber.Ctx) error {
+func enablePeer(c fiber.Ctx) error {
 	return togglePeer(c, true)
 }
 
 // POST /api/tunnel-interfaces/:id/peers/:peerId/disable
-func disablePeer(c *fiber.Ctx) error {
+func disablePeer(c fiber.Ctx) error {
 	return togglePeer(c, false)
 }
 
-func togglePeer(c *fiber.Ctx, enabled bool) error {
+func togglePeer(c fiber.Ctx, enabled bool) error {
 	ifaceID := c.Params("id")
 	peerID := c.Params("peerId")
 	p, err := mgr().UpdatePeer(ifaceID, peerID, peer.PeerUpdate{Enabled: &enabled})
@@ -565,14 +565,14 @@ func togglePeer(c *fiber.Ctx, enabled bool) error {
 // PUT /api/tunnel-interfaces/:id/peers/:peerId/name
 // Body: { name: string }
 // Thin wrapper over PATCH that matches the Node.js API contract.
-func renamePeer(c *fiber.Ctx) error {
+func renamePeer(c fiber.Ctx) error {
 	ifaceID := c.Params("id")
 	peerID := c.Params("peerId")
 
 	var body struct {
 		Name string `json:"name"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	name := strings.TrimSpace(body.Name)
@@ -586,14 +586,14 @@ func renamePeer(c *fiber.Ctx) error {
 // PUT /api/tunnel-interfaces/:id/peers/:peerId/address
 // Body: { address: string }  — sets AllowedIPs (the peer's tunnel IP/CIDR).
 // Mirrors Node.js: updatePeer(id, peerId, { allowedIPs: address }).
-func updatePeerAddress(c *fiber.Ctx) error {
+func updatePeerAddress(c fiber.Ctx) error {
 	ifaceID := c.Params("id")
 	peerID := c.Params("peerId")
 
 	var body struct {
 		Address string `json:"address"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	addr := strings.TrimSpace(body.Address)
@@ -607,14 +607,14 @@ func updatePeerAddress(c *fiber.Ctx) error {
 // PUT /api/tunnel-interfaces/:id/peers/:peerId/expireDate
 // Body: { expireDate: string | null }  — RFC3339 or "YYYY-MM-DD"; empty/null to clear.
 // Mirrors Node.js: new Date(expireDate).toISOString() → expiredAt.
-func updatePeerExpireDate(c *fiber.Ctx) error {
+func updatePeerExpireDate(c fiber.Ctx) error {
 	ifaceID := c.Params("id")
 	peerID := c.Params("peerId")
 
 	var body struct {
 		ExpireDate *string `json:"expireDate"` // pointer so null is distinguishable from ""
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -644,7 +644,7 @@ func updatePeerExpireDate(c *fiber.Ctx) error {
 // Returns peer parameters suitable for import on the remote side (S2S workflow).
 // Only available for interconnect peers — client peers are not exported this way.
 // Response matches the format that POST /peers/import-json expects.
-func exportPeerJSON(c *fiber.Ctx) error {
+func exportPeerJSON(c fiber.Ctx) error {
 	ifaceID := c.Params("id")
 	peerID := c.Params("peerId")
 
@@ -685,7 +685,7 @@ func exportPeerJSON(c *fiber.Ctx) error {
 }
 
 // requestOptionalPeerString distinguishes an omitted field from an explicit clear.
-func requestOptionalPeerString(c *fiber.Ctx, field string) (*string, error) {
+func requestOptionalPeerString(c fiber.Ctx, field string) (*string, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(c.Body(), &raw); err != nil {
 		return nil, fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
@@ -701,7 +701,7 @@ func requestOptionalPeerString(c *fiber.Ctx, field string) (*string, error) {
 	return &text, nil
 }
 
-func requestOptionalKeepalive(c *fiber.Ctx, field string) (*int, error) {
+func requestOptionalKeepalive(c fiber.Ctx, field string) (*int, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(c.Body(), &raw); err != nil {
 		return nil, fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")

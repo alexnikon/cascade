@@ -365,7 +365,7 @@ async wizardS2SInit() {
 	  w.protocol = 'amneziawg-3.1'; w.mssClamp = true; w.fallback = 'drop';
       w.localIfaceName = ''; w.remoteIfaceName = ''; w.gatewayName = ''; w.fwRuleName = '';
       w.applying = false; w.steps = []; w.repairPairs = []; w.repairKey = '';
-      w.createdLocalIfaceId = ''; w.createdRemoteIfaceId = '';
+      w.createdLocalIfaceId = '';
       w.createdSrcAliasId = ''; w.createdDstAliasId = '';
       w.createdGatewayId = ''; w.createdFwRuleId = '';
       w.done = false; w.fatalError = '';
@@ -626,7 +626,6 @@ async wizardS2SApply(repairKey = '', createNew = false) {
         remoteIfaceId = repair.target.id;
         subnet = { localIP: repair.local.address.split('/')[0], remoteIP: repair.target.address.split('/')[0] };
         w.createdLocalIfaceId = localIfaceId;
-        w.createdRemoteIfaceId = remoteIfaceId;
         const step = this.wizardS2SStepAdd('Checking existing S2S pair');
         if (!repair.local.enabled || !repair.target.enabled) {
           w.fatalError = 'The existing S2S pair has a disabled interface. Kept unchanged.';
@@ -750,7 +749,6 @@ async wizardS2SApply(repairKey = '', createNew = false) {
           const res = await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/tunnel-interfaces', body });
           const remoteIface = res.interface || res;
           remoteIfaceId = remoteIface.id || '';
-          w.createdRemoteIfaceId = remoteIfaceId;
           await this.api.remoteCall({ remoteId: rid, method: 'post', path: `/tunnel-interfaces/${remoteIfaceId}/start`, body: {} });
           this.wizardS2SStepSet(s2, 'ok', w.remoteIfaceName);
         } catch (e) {

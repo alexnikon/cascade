@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
 	totpLib "github.com/pquerna/otp/totp"
 
 	"github.com/alexnikon/cascade/internal/sessions"
@@ -28,22 +28,22 @@ func InitAuth() {
 }
 
 // secureAuthTransport ignores untrusted Forwarded/X-Forwarded-Proto headers.
-func secureAuthTransport(c *fiber.Ctx) bool {
-	if c.Context().IsTLS() {
+func secureAuthTransport(c fiber.Ctx) bool {
+	if c.RequestCtx().IsTLS() {
 		return true
 	}
 	_, trusted := proxyClientIP(c)
 	return trusted
 }
 
-func authCookieName(c *fiber.Ctx, name string) string {
+func authCookieName(c fiber.Ctx, name string) string {
 	if secureAuthTransport(c) {
 		return name + "_https"
 	}
 	return name
 }
 
-func setAuthCookie(c *fiber.Ctx, name, value string, expires time.Time) {
+func setAuthCookie(c fiber.Ctx, name, value string, expires time.Time) {
 	c.Set("Cache-Control", "no-store")
 	maxAge := int(time.Until(expires).Seconds())
 	if value == "" {
@@ -54,14 +54,14 @@ func setAuthCookie(c *fiber.Ctx, name, value string, expires time.Time) {
 		Secure: secureAuthTransport(c), SameSite: "Strict", Expires: expires, MaxAge: maxAge})
 }
 
-func authIP(c *fiber.Ctx) string {
+func authIP(c fiber.Ctx) string {
 	if ip, ok := proxyClientIP(c); ok {
 		return ip.String()
 	}
-	return c.Context().RemoteIP().String()
+	return c.RequestCtx().RemoteIP().String()
 }
 
-func browserSession(c *fiber.Ctx) (*sessions.Session, error) {
+func browserSession(c fiber.Ctx) (*sessions.Session, error) {
 	if s, ok := c.Locals(localKeyBrowserSession).(*sessions.Session); ok {
 		return s, nil
 	}
@@ -85,7 +85,7 @@ func browserSession(c *fiber.Ctx) (*sessions.Session, error) {
 	return s, nil
 }
 
-func currentBrowserSessionID(c *fiber.Ctx) string {
+func currentBrowserSessionID(c fiber.Ctx) string {
 	// A Bearer request never claims the browser cookie's identity or session.
 	if id, _ := c.Locals(localKeyTokenUserID).(string); id != "" {
 		return ""
@@ -96,7 +96,7 @@ func currentBrowserSessionID(c *fiber.Ctx) string {
 	return ""
 }
 
-func authContext(c *fiber.Ctx) string {
+func authContext(c fiber.Ctx) string {
 	if id, _ := c.Locals(localKeyTokenUserID).(string); id != "" {
 		return "token:" + sessions.Hash(c.Get("Authorization"))
 	}
@@ -107,7 +107,7 @@ func authContext(c *fiber.Ctx) string {
 }
 
 // AuthMiddleware preserves Bearer, legacy header and first-run open-mode access.
-func AuthMiddleware(c *fiber.Ctx) error {
+func AuthMiddleware(c fiber.Ctx) error {
 	if id, _ := c.Locals(localKeyTokenUserID).(string); id != "" {
 		return c.Next()
 	}
@@ -146,7 +146,7 @@ func checkAuthHeader(hdr string) bool {
 	return err == nil && u != nil
 }
 
-func clearLogin(c *fiber.Ctx) error {
+func clearLogin(c fiber.Ctx) error {
 	if err := sessions.Logout(c.Cookies(authCookieName(c, "session_id"))); err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func clearLogin(c *fiber.Ctx) error {
 	return nil
 }
 
-func createBrowserSession(c *fiber.Ctx, userID string, version int64, challenge string) error {
+func createBrowserSession(c fiber.Ctx, userID string, version int64, challenge string) error {
 	s, token, err := sessions.Create(userID, version, c.Get("User-Agent"), authIP(c), challenge, time.Now())
 	if errors.Is(err, sessions.ErrInvalid) {
 		return fiber.NewError(401, "Credentials changed. Please sign in again.")
@@ -178,7 +178,7 @@ func createBrowserSession(c *fiber.Ctx, userID string, version int64, challenge 
 
 // RegisterAuth retains the existing public login/logout/session-state contract.
 func RegisterAuth(api fiber.Router) {
-	api.Get("/session", func(c *fiber.Ctx) error {
+	api.Get("/session", func(c fiber.Ctx) error {
 		c.Set("Cache-Control", "no-store")
 		n, err := users.Count()
 		if err != nil {
@@ -200,11 +200,11 @@ func RegisterAuth(api fiber.Router) {
 		return c.JSON(state)
 	})
 	loginLimiter := limiter.New(limiter.Config{Max: 5, Expiration: time.Minute, KeyGenerator: authIP,
-		LimitReached: func(c *fiber.Ctx) error {
+		LimitReached: func(c fiber.Ctx) error {
 			c.Set("Retry-After", "60")
 			return c.Status(429).JSON(fiber.Map{"error": "Too many login attempts. Try again in 60 seconds."})
 		}})
-	api.Post("/session", loginLimiter, func(c *fiber.Ctx) error {
+	api.Post("/session", loginLimiter, func(c fiber.Ctx) error {
 		n, err := users.Count()
 		if err != nil {
 			return fiber.NewError(500, "db error")
@@ -217,7 +217,7 @@ func RegisterAuth(api fiber.Router) {
 			Password string `json:"password"`
 			Remember bool   `json:"remember"`
 		}
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return fiber.NewError(400, "invalid JSON body")
 		}
 		if body.Username == "" {
@@ -244,14 +244,14 @@ func RegisterAuth(api fiber.Router) {
 		}
 		return createBrowserSession(c, u.ID, u.AuthVersion, "")
 	})
-	api.Delete("/session", func(c *fiber.Ctx) error {
+	api.Delete("/session", func(c fiber.Ctx) error {
 		if err := clearLogin(c); err != nil {
 			return fiber.NewError(500, "session logout error")
 		}
 		return c.JSON(fiber.Map{"authenticated": false})
 	})
 	totpLimiter := limiter.New(limiter.Config{Max: 5, Expiration: time.Minute, KeyGenerator: authIP})
-	api.Post("/auth/totp/verify", totpLimiter, func(c *fiber.Ctx) error {
+	api.Post("/auth/totp/verify", totpLimiter, func(c fiber.Ctx) error {
 		raw := c.Cookies(authCookieName(c, "login_challenge"))
 		ch, err := sessions.GetChallenge(raw, "login", "", time.Now())
 		if errors.Is(err, sessions.ErrInvalid) {
@@ -263,7 +263,7 @@ func RegisterAuth(api fiber.Router) {
 		var body struct {
 			Code string `json:"code"`
 		}
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return fiber.NewError(400, "invalid JSON body")
 		}
 		secret, err := users.GetTOTPSecret(ch.UserID)
@@ -277,7 +277,7 @@ func RegisterAuth(api fiber.Router) {
 	})
 }
 
-func currentUserID(c *fiber.Ctx) (string, bool) {
+func currentUserID(c fiber.Ctx) (string, bool) {
 	if id, _ := c.Locals(localKeyTokenUserID).(string); id != "" {
 		return id, true
 	}
@@ -288,7 +288,7 @@ func currentUserID(c *fiber.Ctx) (string, bool) {
 	return s.UserID, true
 }
 
-func callerIsAdmin(c *fiber.Ctx) bool {
+func callerIsAdmin(c fiber.Ctx) bool {
 	if n, err := users.Count(); err == nil && n == 0 {
 		return true
 	}
@@ -302,7 +302,7 @@ func callerIsAdmin(c *fiber.Ctx) bool {
 
 // RegisterSessions exposes browser authorizations separately from API tokens.
 func RegisterSessions(api fiber.Router) {
-	api.Get("/sessions", func(c *fiber.Ctx) error {
+	api.Get("/sessions", func(c fiber.Ctx) error {
 		id, ok := currentUserID(c)
 		if !ok {
 			return fiber.NewError(401, "not authenticated")
@@ -314,7 +314,7 @@ func RegisterSessions(api fiber.Router) {
 		c.Set("Cache-Control", "no-store")
 		return c.JSON(fiber.Map{"sessions": list})
 	})
-	api.Delete("/sessions/:id", func(c *fiber.Ctx) error {
+	api.Delete("/sessions/:id", func(c fiber.Ctx) error {
 		id, ok := currentUserID(c)
 		if !ok {
 			return fiber.NewError(401, "not authenticated")

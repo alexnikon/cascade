@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/prometheusmetrics"
 )
@@ -37,7 +37,7 @@ type metricsSettingsResponse struct {
 // RegisterMetricsSettings exposes safe runtime metrics configuration. The
 // write-only bearer token is never included in a response.
 func RegisterMetricsSettings(api fiber.Router, manager *prometheusmetrics.Manager, server *prometheusmetrics.Server) {
-	respond := func(c *fiber.Ctx, snapshot prometheusmetrics.Snapshot) error {
+	respond := func(c fiber.Ctx, snapshot prometheusmetrics.Snapshot) error {
 		listening, listenError := server.Status()
 		interfaces, err := manager.Interfaces()
 		if err != nil {
@@ -80,16 +80,16 @@ func RegisterMetricsSettings(api fiber.Router, manager *prometheusmetrics.Manage
 		})
 	}
 
-	api.Get("/settings/metrics", func(c *fiber.Ctx) error {
+	api.Get("/settings/metrics", func(c fiber.Ctx) error {
 		return respond(c, manager.Current())
 	})
 
-	api.Put("/settings/metrics", func(c *fiber.Ctx) error {
+	api.Put("/settings/metrics", func(c fiber.Ctx) error {
 		if !callerIsAdmin(c) {
 			return fiber.NewError(fiber.StatusForbidden, "admin only")
 		}
 		var update prometheusmetrics.Update
-		if err := c.BodyParser(&update); err != nil {
+		if err := c.Bind().Body(&update); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 		}
 		snapshot, err := server.Apply(update)

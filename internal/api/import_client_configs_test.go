@@ -22,8 +22,9 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/peer"
@@ -39,8 +40,8 @@ import (
 // without needing a WireGuard keypair generator in the test itself.
 // Pair A (WireGuard 1.0 interface):
 const (
-	wgIfaceID          = "wg-import-test"
-	fiberTestTimeoutMS = 5_000
+	wgIfaceID        = "wg-import-test"
+	fiberTestTimeout = 5 * time.Second
 
 	peerAPrivateKey = "GHUf/N5ORdfBUAJprb+ThFsRdcMwlgQ+lCB8u1pQKlg="
 	peerAPublicKey  = "GrCA3GdrHFIKbMD2sSEsjwGFRibnzWdvyF3zdDtf2DI="
@@ -197,7 +198,7 @@ func TestConfigDownloadUsesRestoredPrivateKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest(http.MethodGet, "/api/tunnel-interfaces/"+wgIfaceID+"/peers/"+peerID+"/config", nil)
-	resp, err := importCfgApp.Test(req, fiberTestTimeoutMS)
+	resp, err := importCfgApp.Test(req, fiber.TestConfig{Timeout: fiberTestTimeout, FailOnTimeout: true})
 	if err != nil {
 		t.Fatalf("app.Test: %v", err)
 	}

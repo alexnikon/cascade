@@ -24,7 +24,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/dnsalias"
 	"github.com/alexnikon/cascade/internal/firewall"
@@ -159,7 +159,7 @@ func getWGHost() string {
 // GET /api/tunnel-interfaces
 // Returns all interfaces with their peers.
 // Wrapped as { interfaces: [...] } because the frontend does `data.interfaces || []`.
-func listInterfaces(c *fiber.Ctx) error {
+func listInterfaces(c fiber.Ctx) error {
 	ifaces := mgr().GetAllInterfaces()
 	out := make([]fiber.Map, 0, len(ifaces))
 	for _, t := range ifaces {
@@ -169,7 +169,7 @@ func listInterfaces(c *fiber.Ctx) error {
 }
 
 // GET /api/tunnel-interfaces/:id
-func getInterface(c *fiber.Ctx) error {
+func getInterface(c fiber.Ctx) error {
 	t := mgr().GetInterface(c.Params("id"))
 	if t == nil {
 		return fiber.NewError(fiber.StatusNotFound, "interface not found")
@@ -179,7 +179,7 @@ func getInterface(c *fiber.Ctx) error {
 
 // POST /api/tunnel-interfaces
 // Body: { name, protocol?, address?, listenPort?, disableRoutes?, settings? }
-func createInterface(c *fiber.Ctx) error {
+func createInterface(c fiber.Ctx) error {
 	var body struct {
 		MTU            int                `json:"mtu"`
 		Name           string             `json:"name"`
@@ -194,7 +194,7 @@ func createInterface(c *fiber.Ctx) error {
 		DirectEgressIPv4 string `json:"directEgressIPv4"`
 		StrictEgress     bool   `json:"strictEgress"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if body.Protocol == "" {
@@ -250,12 +250,12 @@ func createInterface(c *fiber.Ctx) error {
 // Response: { interface: {...}, started: bool, startError?: string }
 // HTTP 200: always (even if start failed), so the UI can show the toast regardless.
 // HTTP 400: if creation itself failed (pool exhausted, key-gen error, etc.).
-func quickCreateInterface(c *fiber.Ctx) error {
+func quickCreateInterface(c fiber.Ctx) error {
 	var body struct {
 		Name     string `json:"name"`
 		Protocol string `json:"protocol"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -287,12 +287,12 @@ func quickCreateInterface(c *fiber.Ctx) error {
 // PATCH /api/tunnel-interfaces/:id
 // Body: { name?, address?, listenPort?, disableRoutes?, settings? }
 // Applies only the fields that are present (non-nil) in the body.
-func updateInterface(c *fiber.Ctx) error {
+func updateInterface(c fiber.Ctx) error {
 	id := c.Params("id")
 
 	// Parse into a map so we can distinguish "field absent" from "field = zero value".
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -389,11 +389,11 @@ func updateInterface(c *fiber.Ctx) error {
 // Parses a WireGuard / AmneziaWG .conf and returns preview data without
 // creating any database records. PrivateKey is never included in the response.
 // Response: { address, protocol, listenPort, dns, mtu, peerEndpoint, peerAllowedIPs, peerMonitorIP }
-func parseConfPreview(c *fiber.Ctx) error {
+func parseConfPreview(c fiber.Ctx) error {
 	var body struct {
 		Conf string `json:"conf"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if strings.TrimSpace(body.Conf) == "" {
@@ -444,12 +444,12 @@ func parseFirstHost(cidr string) (string, int, error) {
 	return parts[0], prefix, nil
 }
 
-func importConfInterface(c *fiber.Ctx) error {
+func importConfInterface(c fiber.Ctx) error {
 	var body struct {
 		Name string `json:"name"`
 		Conf string `json:"conf"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	name := strings.TrimSpace(body.Name)
@@ -491,12 +491,12 @@ func importConfInterface(c *fiber.Ctx) error {
 // Parses a WireGuard / AmneziaWG server .conf and creates a client-hub interface.
 // DisableRoutes=false; each [Peer] section is imported as a client peer.
 // Response: { interface, peersCreated, peersFailed, started, startError? }
-func importConfServerInterface(c *fiber.Ctx) error {
+func importConfServerInterface(c fiber.Ctx) error {
 	var body struct {
 		Name string `json:"name"`
 		Conf string `json:"conf"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	name := strings.TrimSpace(body.Name)
@@ -536,7 +536,7 @@ func importConfServerInterface(c *fiber.Ctx) error {
 }
 
 // DELETE /api/tunnel-interfaces/:id
-func deleteInterface(c *fiber.Ctx) error {
+func deleteInterface(c fiber.Ctx) error {
 	if err := mgr().DeleteInterface(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}
@@ -544,7 +544,7 @@ func deleteInterface(c *fiber.Ctx) error {
 }
 
 // POST /api/tunnel-interfaces/:id/start
-func startInterface(c *fiber.Ctx) error {
+func startInterface(c fiber.Ctx) error {
 	t, err := mgr().StartInterface(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -561,7 +561,7 @@ func startInterface(c *fiber.Ctx) error {
 }
 
 // POST /api/tunnel-interfaces/:id/stop
-func stopInterface(c *fiber.Ctx) error {
+func stopInterface(c fiber.Ctx) error {
 	t, err := mgr().StopInterface(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -570,7 +570,7 @@ func stopInterface(c *fiber.Ctx) error {
 }
 
 // POST /api/tunnel-interfaces/:id/restart
-func restartInterface(c *fiber.Ctx) error {
+func restartInterface(c fiber.Ctx) error {
 	t, err := mgr().RestartInterface(c.Params("id"))
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -581,7 +581,7 @@ func restartInterface(c *fiber.Ctx) error {
 
 // GET /api/tunnel-interfaces/:id/export-params
 // Returns this interface's parameters for S2S interconnect import on the remote side.
-func exportInterfaceParams(c *fiber.Ctx) error {
+func exportInterfaceParams(c fiber.Ctx) error {
 	t := mgr().GetInterface(c.Params("id"))
 	if t == nil {
 		return fiber.NewError(fiber.StatusNotFound, "interface not found")
@@ -592,7 +592,7 @@ func exportInterfaceParams(c *fiber.Ctx) error {
 
 // GET /api/tunnel-interfaces/:id/export-obfuscation
 // Returns AWG2 obfuscation parameters for copying to the remote side.
-func exportObfuscation(c *fiber.Ctx) error {
+func exportObfuscation(c fiber.Ctx) error {
 	t := mgr().GetInterface(c.Params("id"))
 	if t == nil {
 		return fiber.NewError(fiber.StatusNotFound, "interface not found")
@@ -607,7 +607,7 @@ func exportObfuscation(c *fiber.Ctx) error {
 // GET /api/tunnel-interfaces/:id/backup
 // Downloads the interface config and all peers as a single JSON file.
 // The file can be restored via PUT /restore.
-func backupInterface(c *fiber.Ctx) error {
+func backupInterface(c fiber.Ctx) error {
 	id := c.Params("id")
 
 	t := mgr().GetInterface(id)
@@ -632,7 +632,7 @@ func backupInterface(c *fiber.Ctx) error {
 // Restores peers from a JSON backup produced by GET /backup.
 // All existing peers on the interface are removed first, then backup peers are re-created.
 // Body: { file: { peers: [...] } }
-func restoreInterface(c *fiber.Ctx) error {
+func restoreInterface(c fiber.Ctx) error {
 	id := c.Params("id")
 
 	var body struct {
@@ -643,7 +643,7 @@ func restoreInterface(c *fiber.Ctx) error {
 			} `json:"peers"`
 		} `json:"file"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if body.File.Peers == nil {
@@ -705,7 +705,7 @@ func restoreInterface(c *fiber.Ctx) error {
 // Full interface export: config (including privateKey) + optionally peers.
 // Query param: ?peers=1 to include peers (default: included).
 // The resulting JSON can be imported via POST /import-interface.
-func exportInterface(c *fiber.Ctx) error {
+func exportInterface(c fiber.Ctx) error {
 	id := c.Params("id")
 	t := mgr().GetInterface(id)
 	if t == nil {
@@ -736,12 +736,12 @@ func exportInterface(c *fiber.Ctx) error {
 // POST /api/tunnel-interfaces/import-interface
 // Creates a new interface from a Cascade export JSON (produced by GET /export).
 // Body: { json: "<raw JSON string>", listenPort: N }
-func importInterface(c *fiber.Ctx) error {
+func importInterface(c fiber.Ctx) error {
 	var body struct {
 		JSON       string `json:"json"`
 		ListenPort int    `json:"listenPort"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	if strings.TrimSpace(body.JSON) == "" {

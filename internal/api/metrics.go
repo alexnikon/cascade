@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/metrics"
@@ -26,7 +26,7 @@ func RegisterMetrics(api fiber.Router) {
 }
 
 // GET /api/metrics
-func metricsSnapshot(c *fiber.Ctx) error {
+func metricsSnapshot(c fiber.Ctx) error {
 	dbStats := db.DB().Stats()
 	metricsDBStats := db.MetricsDB().Stats()
 	runtimeStats := metrics.CurrentRuntime()
@@ -86,7 +86,7 @@ func databaseStats(config, history sql.DBStats) fiber.Map {
 // GET /api/metrics/gateway-dist?key=gateway:<id>&period=1h
 // Returns per-bucket status distribution for gateway bar charts.
 // Each bucket: [ts_ms, healthy_count, degraded_count, down_count, admin_down_count]
-func metricsGatewayDist(c *fiber.Ctx) error {
+func metricsGatewayDist(c fiber.Ctx) error {
 	key := c.Query("key")
 	if key == "" {
 		return fiber.NewError(fiber.StatusBadRequest, "key is required")
@@ -138,7 +138,7 @@ func metricsGatewayDist(c *fiber.Ctx) error {
 }
 
 // GET /api/metrics/history?key=cpu&from=<unix>&to=<unix>&period=5m
-func metricsHistory(c *fiber.Ctx) error {
+func metricsHistory(c fiber.Ctx) error {
 	key := c.Query("key")
 	if key == "" {
 		return fiber.NewError(fiber.StatusBadRequest, "key is required")

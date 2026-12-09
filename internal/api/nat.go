@@ -10,7 +10,7 @@
 package api
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/nat"
 	"github.com/alexnikon/cascade/internal/tunnel"
@@ -95,7 +95,7 @@ func ifaceNamesAndAddrs(ifaces []nat.HostInterface) ([]string, map[string][]stri
 	return names, addrs
 }
 
-func getNatInterfaces(c *fiber.Ctx) error {
+func getNatInterfaces(c fiber.Ctx) error {
 	ifaces, err := nat.Get().GetNetworkInterfaces()
 	if err != nil || ifaces == nil {
 		ifaces = []nat.HostInterface{}
@@ -108,7 +108,7 @@ func getNatInterfaces(c *fiber.Ctx) error {
 // Returns all NAT rules including auto-rules from tunnel interfaces (read-only badges).
 // Auto rules are synthesized in-memory from enabled interfaces and prepended to DB rules.
 // Wrapped as { rules: [...] } because the frontend does `res.rules || []`.
-func getNatRules(c *fiber.Ctx) error {
+func getNatRules(c fiber.Ctx) error {
 	dbRules, err := nat.Get().GetRules()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -144,9 +144,9 @@ func getNatRules(c *fiber.Ctx) error {
 
 // POST /api/nat/rules
 // Body: NatRuleInput { name, source?, sourceAliasId?, outInterface, type, toSource?, comment? }
-func createNatRule(c *fiber.Ctx) error {
+func createNatRule(c fiber.Ctx) error {
 	var inp nat.NatRuleInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := nat.Get().AddRule(inp)
@@ -158,10 +158,10 @@ func createNatRule(c *fiber.Ctx) error {
 
 // PATCH /api/nat/rules/:id
 // Supports full update OR toggle: { enabled: bool }
-func updateNatRule(c *fiber.Ctx) error {
+func updateNatRule(c fiber.Ctx) error {
 	id := c.Params("id")
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -176,7 +176,7 @@ func updateNatRule(c *fiber.Ctx) error {
 
 	// Full update — re-parse into NatRuleInput struct.
 	var upd nat.NatRuleInput
-	if err := c.BodyParser(&upd); err != nil {
+	if err := c.Bind().Body(&upd); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := nat.Get().UpdateRule(id, upd)
@@ -187,7 +187,7 @@ func updateNatRule(c *fiber.Ctx) error {
 }
 
 // DELETE /api/nat/rules/:id
-func deleteNatRule(c *fiber.Ctx) error {
+func deleteNatRule(c fiber.Ctx) error {
 	if err := nat.Get().DeleteRule(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}
@@ -197,7 +197,7 @@ func deleteNatRule(c *fiber.Ctx) error {
 // ── Port Forwarding (DNAT) handlers ──────────────────────────────────────────
 
 // GET /api/nat/dnat
-func getDnatRules(c *fiber.Ctx) error {
+func getDnatRules(c fiber.Ctx) error {
 	rules, err := nat.Get().GetDnatRules()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -207,9 +207,9 @@ func getDnatRules(c *fiber.Ctx) error {
 
 // POST /api/nat/dnat
 // Body: DnatRuleInput { name, protocol, inPort, destIP, destPort?, comment? }
-func createDnatRule(c *fiber.Ctx) error {
+func createDnatRule(c fiber.Ctx) error {
 	var inp nat.DnatRuleInput
-	if err := c.BodyParser(&inp); err != nil {
+	if err := c.Bind().Body(&inp); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := nat.Get().AddDnatRule(inp)
@@ -221,10 +221,10 @@ func createDnatRule(c *fiber.Ctx) error {
 
 // PATCH /api/nat/dnat/:id
 // Supports full update OR toggle: { enabled: bool }
-func updateDnatRule(c *fiber.Ctx) error {
+func updateDnatRule(c fiber.Ctx) error {
 	id := c.Params("id")
 	var raw map[string]any
-	if err := c.BodyParser(&raw); err != nil {
+	if err := c.Bind().Body(&raw); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -238,7 +238,7 @@ func updateDnatRule(c *fiber.Ctx) error {
 	}
 
 	var upd nat.DnatRuleInput
-	if err := c.BodyParser(&upd); err != nil {
+	if err := c.Bind().Body(&upd); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 	r, err := nat.Get().UpdateDnatRule(id, upd)
@@ -249,7 +249,7 @@ func updateDnatRule(c *fiber.Ctx) error {
 }
 
 // DELETE /api/nat/dnat/:id
-func deleteDnatRule(c *fiber.Ctx) error {
+func deleteDnatRule(c fiber.Ctx) error {
 	if err := nat.Get().DeleteDnatRule(c.Params("id")); err != nil {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	}

@@ -2,7 +2,7 @@ package api
 
 import (
 	"github.com/alexnikon/cascade/internal/gateway"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"net/http/httptest"
 	"strings"
 	"testing"

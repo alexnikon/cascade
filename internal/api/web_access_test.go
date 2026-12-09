@@ -11,7 +11,7 @@ import (
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/webaccess"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestWebAccessGateRequiresVPNOrMachineToken(t *testing.T) {
@@ -32,20 +32,20 @@ func TestWebAccessGateRequiresVPNOrMachineToken(t *testing.T) {
 	if _, err = m.Confirm(netip.MustParseAddr("10.8.2.2")); err != nil {
 		t.Fatal(err)
 	}
-	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app := fiber.New(fiber.Config{})
 	app.Use(WebAccessMiddleware(m))
-	app.Get("/", func(c *fiber.Ctx) error { return c.SendString("panel") })
-	app.Get("/js/app.js", func(c *fiber.Ctx) error { return c.SendString("asset") })
-	app.Get("/api/session", func(c *fiber.Ctx) error { return c.SendString("login") })
-	app.Get("/api/health", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/", func(c fiber.Ctx) error { return c.SendString("panel") })
+	app.Get("/js/app.js", func(c fiber.Ctx) error { return c.SendString("asset") })
+	app.Get("/api/session", func(c fiber.Ctx) error { return c.SendString("login") })
+	app.Get("/api/health", func(c fiber.Ctx) error { return c.SendString("ok") })
 	g := app.Group("/api", AuthMiddleware)
-	g.Get("/protected", func(c *fiber.Ctx) error { return c.SendString("protected") })
+	g.Get("/protected", func(c fiber.Ctx) error { return c.SendString("protected") })
 	RegisterWebAccess(g, m, "127.0.0.1")
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	go app.Listener(listener)
+	go app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true})
 	t.Cleanup(func() { app.Shutdown() })
 	client := &http.Client{Timeout: 3 * time.Second}
 	for _, tc := range []struct {

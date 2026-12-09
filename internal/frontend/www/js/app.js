@@ -518,7 +518,6 @@ new Vue({
       repairPairs: [],
       repairKey: '',
       createdLocalIfaceId: '',
-      createdRemoteIfaceId: '',
       createdSrcAliasId: '',
       createdDstAliasId: '',
       createdGatewayId: '',

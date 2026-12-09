@@ -11,7 +11,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/awgcap"
 	"github.com/alexnikon/cascade/internal/awgparams"
@@ -92,7 +92,7 @@ func RegisterSettings(api fiber.Router) {
 	// ── Global Settings ───────────────────────────────────────────────────────
 
 	// GET /api/settings — return current global settings + runtime info
-	api.Get("/settings", func(c *fiber.Ctx) error {
+	api.Get("/settings", func(c fiber.Ctx) error {
 		s, err := settings.GetSettings()
 		if err != nil {
 			return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -121,9 +121,9 @@ func RegisterSettings(api fiber.Router) {
 	//         subnetPool?, portPool?,
 	//         gatewayWindowSeconds?, gatewayHealthyThreshold?, gatewayDegradedThreshold?,
 	//         routerName?, publicIPMode?, publicIPManual? }
-	api.Put("/settings", func(c *fiber.Ctx) error {
+	api.Put("/settings", func(c fiber.Ctx) error {
 		var body map[string]any
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "Invalid JSON body")
 		}
 		if _, err := requestOptionalKeepalive(c, "defaultPersistentKeepalive"); err != nil {
@@ -215,7 +215,7 @@ func RegisterSettings(api fiber.Router) {
 	// ── AmneziaWG Templates ──────────────────────────────────────────────────
 
 	// GET /api/templates — list all templates
-	api.Get("/templates", func(c *fiber.Ctx) error {
+	api.Get("/templates", func(c fiber.Ctx) error {
 		list, err := settings.GetTemplates()
 		if err != nil {
 			return fiber.NewError(fiber.StatusInternalServerError, err.Error())
@@ -228,14 +228,14 @@ func RegisterSettings(api fiber.Router) {
 	})
 
 	// GET /api/templates/generator-options — pinned catalogues and version defaults.
-	api.Get("/templates/generator-options", func(c *fiber.Ctx) error {
+	api.Get("/templates/generator-options", func(c fiber.Ctx) error {
 		options := awgparams.GeneratorOptions()
 		options["serverSupportsTagC"] = awgRunMode() == "kernel"
 		return c.JSON(options)
 	})
 
 	// POST /api/templates/generate — generate, optionally save, a versioned profile.
-	api.Post("/templates/generate", func(c *fiber.Ctx) error {
+	api.Post("/templates/generate", func(c fiber.Ctx) error {
 		var body struct {
 			awgparams.Options
 			SaveName string `json:"saveName"`
@@ -278,9 +278,9 @@ func RegisterSettings(api fiber.Router) {
 
 	// POST /api/templates — create new template
 	// Body: { name, isDefault?, jc, jmin, jmax, s1-s4, h1-h4, i1-i5 }
-	api.Post("/templates", func(c *fiber.Ctx) error {
+	api.Post("/templates", func(c fiber.Ctx) error {
 		var body settings.Template
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "Invalid JSON body")
 		}
 		if body.Name == "" {
@@ -297,7 +297,7 @@ func RegisterSettings(api fiber.Router) {
 	})
 
 	// GET /api/templates/:id — get single template
-	api.Get("/templates/:id", func(c *fiber.Ctx) error {
+	api.Get("/templates/:id", func(c fiber.Ctx) error {
 		id := c.Params("id")
 		tmpl, err := settings.GetTemplate(id)
 		if err != nil {
@@ -310,12 +310,12 @@ func RegisterSettings(api fiber.Router) {
 	})
 
 	// PUT /api/templates/:id — update template (partial)
-	api.Put("/templates/:id", func(c *fiber.Ctx) error {
+	api.Put("/templates/:id", func(c fiber.Ctx) error {
 		id := c.Params("id")
 
 		// Parse as map for partial update support
 		var updates map[string]any
-		if err := c.BodyParser(&updates); err != nil {
+		if err := c.Bind().Body(&updates); err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "Invalid JSON body")
 		}
 
@@ -332,7 +332,7 @@ func RegisterSettings(api fiber.Router) {
 	})
 
 	// DELETE /api/templates/:id — delete template
-	api.Delete("/templates/:id", func(c *fiber.Ctx) error {
+	api.Delete("/templates/:id", func(c fiber.Ctx) error {
 		id := c.Params("id")
 		if err := settings.DeleteTemplate(id); err != nil {
 			if err.Error() == "template not found" {
@@ -346,7 +346,7 @@ func RegisterSettings(api fiber.Router) {
 	})
 
 	// POST /api/templates/:id/set-default — mark template as default
-	api.Post("/templates/:id/set-default", func(c *fiber.Ctx) error {
+	api.Post("/templates/:id/set-default", func(c fiber.Ctx) error {
 		id := c.Params("id")
 		tmpl, err := settings.SetDefaultTemplate(id)
 		if err != nil {
@@ -361,7 +361,7 @@ func RegisterSettings(api fiber.Router) {
 	})
 
 	// POST /api/templates/:id/apply — get a copy of the versioned parameters.
-	api.Post("/templates/:id/apply", func(c *fiber.Ctx) error {
+	api.Post("/templates/:id/apply", func(c fiber.Ctx) error {
 		id := c.Params("id")
 		params, err := settings.ApplyTemplate(id)
 		if err != nil {

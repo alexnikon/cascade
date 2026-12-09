@@ -1,7 +1,7 @@
 package api
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/version"
 )
@@ -16,7 +16,7 @@ func RegisterVersion(r fiber.Router) {
 
 // forceVersionCheck triggers an immediate GitHub release check, bypassing the 24h cache.
 // Returns the same shape as GET /api/version.
-func forceVersionCheck(c *fiber.Ctx) error {
+func forceVersionCheck(c fiber.Ctx) error {
 	version.Check()
 	return getVersion(c)
 }
@@ -36,7 +36,7 @@ func forceVersionCheck(c *fiber.Ctx) error {
 //	  "checkedAt":       "2026-03-28T12:00:00Z",
 //	  "error":           ""          // non-empty if last check failed
 //	}
-func getVersion(c *fiber.Ctx) error {
+func getVersion(c fiber.Ctx) error {
 	s := version.GetStatus()
 	return c.JSON(fiber.Map{
 		"version":         version.Version,

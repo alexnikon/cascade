@@ -22,7 +22,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	totpLib "github.com/pquerna/otp/totp"
 	"rsc.io/qr"
 
@@ -67,7 +67,7 @@ func RegisterUsers(api fiber.Router) {
 // ── Handlers ──────────────────────────────────────────────────────────────────
 
 // GET /api/users — admin only.
-func listUsers(c *fiber.Ctx) error {
+func listUsers(c fiber.Ctx) error {
 	if !callerIsAdmin(c) {
 		return fiber.NewError(fiber.StatusForbidden, "admin only")
 	}
@@ -80,7 +80,7 @@ func listUsers(c *fiber.Ctx) error {
 
 // POST /api/users — admin only.
 // Body: { "username": "...", "password": "..." }
-func createUser(c *fiber.Ctx) error {
+func createUser(c fiber.Ctx) error {
 	if !callerIsAdmin(c) {
 		return fiber.NewError(fiber.StatusForbidden, "admin only")
 	}
@@ -89,7 +89,7 @@ func createUser(c *fiber.Ctx) error {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -101,7 +101,7 @@ func createUser(c *fiber.Ctx) error {
 }
 
 // GET /api/users/me
-func getMe(c *fiber.Ctx) error {
+func getMe(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -116,7 +116,7 @@ func getMe(c *fiber.Ctx) error {
 // PATCH /api/users/me
 // Body: { "currentPassword": "...", "password": "..." }
 // Changing the password requires currentPassword (the caller's existing password).
-func updateMe(c *fiber.Ctx) error {
+func updateMe(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -126,7 +126,7 @@ func updateMe(c *fiber.Ctx) error {
 		CurrentPassword string `json:"currentPassword"`
 		Password        string `json:"password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -154,7 +154,7 @@ func updateMe(c *fiber.Ctx) error {
 //   - currentPassword is always the CALLER's current password (not the target's).
 //   - Required for all password changes: self-service AND admin resetting another user.
 //   - This prevents a stolen session from permanently locking out the account owner.
-func updateUser(c *fiber.Ctx) error {
+func updateUser(c fiber.Ctx) error {
 	id := c.Params("id")
 
 	callerID, _ := currentUserID(c)
@@ -174,7 +174,7 @@ func updateUser(c *fiber.Ctx) error {
 		Password        string `json:"password"`
 		CurrentPassword string `json:"currentPassword"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -207,7 +207,7 @@ func updateUser(c *fiber.Ctx) error {
 }
 
 // DELETE /api/users/:id — admin OR owner.
-func deleteUser(c *fiber.Ctx) error {
+func deleteUser(c fiber.Ctx) error {
 	id := c.Params("id")
 
 	callerID, _ := currentUserID(c)
@@ -232,7 +232,7 @@ func deleteUser(c *fiber.Ctx) error {
 // Body: { "admin": true/false }
 // Grants or revokes the admin role for the target user.
 // Cannot remove admin from the last remaining admin.
-func setAdmin(c *fiber.Ctx) error {
+func setAdmin(c fiber.Ctx) error {
 	if !callerIsAdmin(c) {
 		return fiber.NewError(fiber.StatusForbidden, "admin only")
 	}
@@ -242,7 +242,7 @@ func setAdmin(c *fiber.Ctx) error {
 	var body struct {
 		Admin bool `json:"admin"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -267,7 +267,7 @@ func setAdmin(c *fiber.Ctx) error {
 // Generates a new TOTP key, stores the secret in the session, and returns:
 //
 //	{ "secret": "BASE32SECRET", "qr_uri": "otpauth://...", "qr_png": "data:image/png;base64,..." }
-func totpSetup(c *fiber.Ctx) error {
+func totpSetup(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -318,7 +318,7 @@ func totpSetup(c *fiber.Ctx) error {
 // Body: { "code": "123456" }
 // Verifies the TOTP code against the pending secret stored in the session,
 // then saves the secret and enables TOTP for the current user.
-func totpEnable(c *fiber.Ctx) error {
+func totpEnable(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -327,7 +327,7 @@ func totpEnable(c *fiber.Ctx) error {
 	var body struct {
 		Code string `json:"code"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 
@@ -364,7 +364,7 @@ func totpEnable(c *fiber.Ctx) error {
 // POST /api/users/me/totp/disable
 // Body: { "code": "123456" }
 // Verifies the current TOTP code then clears the secret and disables TOTP.
-func totpDisable(c *fiber.Ctx) error {
+func totpDisable(c fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
@@ -373,7 +373,7 @@ func totpDisable(c *fiber.Ctx) error {
 	var body struct {
 		Code string `json:"code"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}
 

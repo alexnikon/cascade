@@ -3,13 +3,6 @@
 // The //go:embed directive packs the entire www/ subtree at compile time,
 // so the binary is fully self-contained and requires no external files at
 // runtime (Phase 2 ISO goal).
-//
-// Usage:
-//
-//	app.Use("/", filesystem.New(filesystem.Config{
-//	    Root:  frontend.FS(),
-//	    Index: "index.html",
-//	}))
 package frontend
 
 import (

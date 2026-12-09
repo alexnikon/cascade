@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/gateway"
@@ -28,7 +28,7 @@ func RegisterDashboard(api fiber.Router) {
 // getDashboardWidgets returns the widget layout for the current user.
 // Query param: ?page=dashboard (default).
 // Response: { "widgets": [...] }
-func getDashboardWidgets(c *fiber.Ctx) error {
+func getDashboardWidgets(c fiber.Ctx) error {
 	uid, ok := currentUserID(c)
 	if !ok {
 		return fiber.ErrUnauthorized
@@ -123,7 +123,7 @@ func pruneStaleGatewayRefsFromWidgetsJSON(widgetsJSON string) (string, bool) {
 // putDashboardWidgets saves the widget layout for the current user.
 // Query param: ?page=dashboard (default).
 // Body: { "widgets": [...] }
-func putDashboardWidgets(c *fiber.Ctx) error {
+func putDashboardWidgets(c fiber.Ctx) error {
 	uid, ok := currentUserID(c)
 	if !ok {
 		return fiber.ErrUnauthorized
@@ -137,7 +137,7 @@ func putDashboardWidgets(c *fiber.Ctx) error {
 	var payload struct {
 		Widgets json.RawMessage `json:"widgets"`
 	}
-	if err := c.BodyParser(&payload); err != nil {
+	if err := c.Bind().Body(&payload); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON")
 	}
 
@@ -173,7 +173,7 @@ type SystemInfo struct {
 	MemPct    int     `json:"memPct"`   // 0-100
 }
 
-func getSystemInfo(c *fiber.Ctx) error {
+func getSystemInfo(c fiber.Ctx) error {
 	info := SystemInfo{}
 
 	info.Hostname = getHostname()

@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/remotes"
@@ -70,8 +70,8 @@ func newRemotesTestAppWithVerifier(t *testing.T, verify func(string, string, boo
 	}
 
 	app := fiber.New(fiber.Config{
-		DisableStartupMessage: true,
-		ErrorHandler: func(c *fiber.Ctx, err error) error {
+
+		ErrorHandler: func(c fiber.Ctx, err error) error {
 			code := fiber.StatusInternalServerError
 			msg := err.Error()
 			if e, ok := err.(*fiber.Error); ok {

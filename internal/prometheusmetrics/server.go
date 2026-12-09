@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/adaptor"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -198,7 +198,7 @@ func (s *Server) Shutdown() error {
 	return nil
 }
 
-func (s *Server) authorized(c *fiber.Ctx, config Snapshot, required bool) bool {
+func (s *Server) authorized(c fiber.Ctx, config Snapshot, required bool) bool {
 	if !required && !config.TokenConfigured {
 		return true
 	}
@@ -209,13 +209,13 @@ func (s *Server) authorized(c *fiber.Ctx, config Snapshot, required bool) bool {
 
 // PublicHandler is registered before the management access policy. It accepts
 // only Caddy's dedicated HTTPS route, never UI sessions or API credentials.
-func (s *Server) PublicHandler(c *fiber.Ctx) error {
+func (s *Server) PublicHandler(c fiber.Ctx) error {
 	config := s.manager.Current()
 	if !config.Enabled || config.Mode != ModePublicHTTPS {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
 	expected, err := s.proxyPeer()
-	remote, ok := netip.AddrFromSlice(c.Context().RemoteIP())
+	remote, ok := netip.AddrFromSlice(c.RequestCtx().RemoteIP())
 	if err != nil || !ok || remote.Unmap() != expected || c.Get("X-Cascade-Metrics-Proxy") != "1" || c.Get("X-Cascade-HTTPS-Port") != "443" {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
@@ -226,8 +226,8 @@ func (s *Server) PublicHandler(c *fiber.Ctx) error {
 }
 
 func (s *Server) startLocked(listener net.Listener, address string) {
-	app := fiber.New(fiber.Config{DisableStartupMessage: true, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 10 * time.Second})
-	app.Get(Path, func(c *fiber.Ctx) error {
+	app := fiber.New(fiber.Config{ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 10 * time.Second})
+	app.Get(Path, func(c fiber.Ctx) error {
 		config := s.manager.Current()
 		current, err := s.desiredAddress(config)
 		if err != nil || current != address || current == "" {
@@ -239,5 +239,5 @@ func (s *Server) startLocked(listener net.Listener, address string) {
 		return s.handler(c)
 	})
 	s.running = &runningServer{app: app, listener: listener, address: address}
-	go func() { _ = app.Listener(listener) }()
+	go func() { _ = app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true}) }()
 }

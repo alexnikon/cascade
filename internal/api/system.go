@@ -23,7 +23,7 @@ import (
 	"github.com/alexnikon/cascade/internal/firewall"
 	"github.com/alexnikon/cascade/internal/sessions"
 	"github.com/alexnikon/cascade/internal/tunnel"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"golang.org/x/crypto/scrypt"
 	_ "modernc.org/sqlite"
 )
@@ -128,12 +128,12 @@ func decryptBytes(data []byte, password string) ([]byte, error) {
 // Body JSON: { password?: string }
 // Empty/absent password → plain .tar.gz
 // Non-empty password  → AES-256-GCM encrypted .tar.gz.enc
-func systemBackup(c *fiber.Ctx) error {
+func systemBackup(c fiber.Ctx) error {
 	var body struct {
 		Password       string `json:"password"`
 		IncludeMetrics bool   `json:"includeMetrics"`
 	}
-	_ = c.BodyParser(&body)
+	_ = c.Bind().Body(&body)
 
 	// Flush WAL into the main DB file so the snapshot is consistent.
 	// Without this, pages modified since the last checkpoint exist only in the
@@ -190,7 +190,7 @@ func systemBackup(c *fiber.Ctx) error {
 }
 
 // serveTempFile writes data to a temp file and serves it as a download.
-func serveTempFile(c *fiber.Ctx, data []byte, filename string) error {
+func serveTempFile(c fiber.Ctx, data []byte, filename string) error {
 	tmp, err := os.CreateTemp("", "cascade-dl-*")
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "tmp file: "+err.Error())
@@ -209,7 +209,7 @@ func serveTempFile(c *fiber.Ctx, data []byte, filename string) error {
 // Multipart fields: backup (file), password (string, optional), ifaceMap (JSON string, optional).
 // ifaceMap example: {"eth0":"ens3"} — renames out_interface in nat_rules after restore.
 // Flow: auto-backup → StopAll → FlushAll → DestroyAll → write files → apply remap → restart.
-func systemRestore(c *fiber.Ctx) error {
+func systemRestore(c fiber.Ctx) error {
 	fileHeader, err := c.FormFile("backup")
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "provide backup file in 'backup' field")
@@ -485,7 +485,7 @@ func applyIfaceRemap(ifaceMap map[string]string) error {
 
 // GET /api/system/backups
 // Returns list of pre-restore auto-backups saved in dataDir.
-func systemListBackups(c *fiber.Ctx) error {
+func systemListBackups(c fiber.Ctx) error {
 	entries, err := os.ReadDir(systemDataDir)
 	if err != nil {
 		return c.JSON(fiber.Map{"backups": []any{}})
@@ -521,7 +521,7 @@ func systemListBackups(c *fiber.Ctx) error {
 // POST /api/system/restore/preview
 // Multipart: backup (file), password (string, optional).
 // Returns physical interface names found in backup NAT rules and current server interfaces.
-func systemRestorePreview(c *fiber.Ctx) error {
+func systemRestorePreview(c fiber.Ctx) error {
 	fileHeader, err := c.FormFile("backup")
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "provide backup file in 'backup' field")

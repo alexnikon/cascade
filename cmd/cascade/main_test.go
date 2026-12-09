@@ -1,9 +1,10 @@
 package main
 
 import (
-	"github.com/gofiber/fiber/v2"
-	"github.com/valyala/fasthttp"
+	"net/http/httptest"
 	"testing"
+
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestFrontendStaticPaths(t *testing.T) {
@@ -32,21 +33,31 @@ func (unreadStream) Read([]byte) (int, error) { panic("metrics consumed a respon
 
 func TestResponseMetricSizePreservesStreams(t *testing.T) {
 	app := fiber.New()
-	ctx := app.AcquireCtx(&fasthttp.RequestCtx{})
-	defer app.ReleaseCtx(ctx)
-	ctx.Response().SetBodyString("plain response")
-	if size := responseMetricSize(ctx); size != len("plain response") {
-		t.Fatalf("buffered size %d", size)
+	app.Get("/", func(ctx fiber.Ctx) error {
+		defer ctx.Response().ResetBody()
+		ctx.Response().SetBodyString("plain response")
+		if size := responseMetricSize(ctx); size != len("plain response") {
+			t.Errorf("buffered size %d", size)
+		}
+		ctx.Response().SetBodyStream(unreadStream{}, -1)
+		if size := responseMetricSize(ctx); size != 0 {
+			t.Errorf("stream size %d", size)
+		}
+		ctx.Response().SetBodyStream(unreadStream{}, 128)
+		if size := responseMetricSize(ctx); size != 128 {
+			t.Errorf("known stream size %d", size)
+		}
+		if !ctx.Response().IsBodyStream() {
+			t.Error("stream was buffered")
+		}
+		return nil
+	})
+	res, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/", nil))
+	if err != nil {
+		t.Fatal(err)
 	}
-	ctx.Response().SetBodyStream(unreadStream{}, -1)
-	if size := responseMetricSize(ctx); size != 0 {
-		t.Fatalf("stream size %d", size)
-	}
-	ctx.Response().SetBodyStream(unreadStream{}, 128)
-	if size := responseMetricSize(ctx); size != 128 {
-		t.Fatalf("known stream size %d", size)
-	}
-	if !ctx.Response().IsBodyStream() {
-		t.Fatal("stream was buffered")
+	defer res.Body.Close()
+	if res.StatusCode != fiber.StatusOK {
+		t.Fatalf("status %d, want %d", res.StatusCode, fiber.StatusOK)
 	}
 }

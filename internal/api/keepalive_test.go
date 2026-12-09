@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestKeepaliveRangeRequestTypes(t *testing.T) {
 	app := fiber.New()
-	app.Post("/", func(c *fiber.Ctx) error {
+	app.Post("/", func(c fiber.Ctx) error {
 		value, err := requestOptionalPeerString(c, "persistentKeepaliveV3")
 		if err != nil {
 			return err
