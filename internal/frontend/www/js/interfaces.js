@@ -31,6 +31,14 @@ async createTunnelInterface() {
           return;
         }
 
+        const { protocol, settings } = this.interfaceCreate;
+        const hasAWGSettings = protocol.startsWith('amneziawg-') && settings && Object.keys(settings).length > 0;
+        if (hasAWGSettings && (!settings.h1 || !settings.h2 || !settings.h3 || !settings.h4)) {
+          this.showCreateAmneziaParams = true;
+          this.showToast('Please set H1-H4 parameters for AmneziaWG', 'error');
+          return;
+        }
+
 		if (this.interfaceCreate.protocol === 'amneziawg-3.1' && !this.globalSettings.awg3Supported) {
 		  this.showToast(this.globalSettings.awg3SupportError || 'This runtime does not support AWG 3.1', 'error');
 		  return;
@@ -47,8 +55,8 @@ async createTunnelInterface() {
           mtu: this.interfaceCreate.mtu === "" ? undefined : this.interfaceCreate.mtu,
         };
 
-        if (this.interfaceCreate.protocol.startsWith('amneziawg-') && Object.keys(this.interfaceCreate.settings).length) {
-          payload.settings = this.interfaceCreate.settings;
+        if (hasAWGSettings) {
+          payload.settings = settings;
         }
 
         const newIface = await this.api.createTunnelInterface(payload);

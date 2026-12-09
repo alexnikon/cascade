@@ -82,7 +82,7 @@ test('invalid Amnezia parameters reveal fields before saving either protocol ver
     ]) {
       const messages = [];
       const app = {
-        [model]: { name: 'test', address: '10.0.0.1/24', protocol, settings: {} },
+        [model]: { name: 'test', address: '10.0.0.1/24', protocol, settings: { h1: '123' } },
         [flag]: false, showToast: message => messages.push(message),
         api: new Proxy({}, { get: () => () => assert.fail('invalid parameters must not reach the API') }),
       };
