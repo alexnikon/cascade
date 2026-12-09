@@ -26,20 +26,29 @@ type DirectEgressConfig struct {
 }
 
 type DirectEgressStatus struct {
-	State string `json:"state"`
-	Error string `json:"error,omitempty"`
-	WAN   string `json:"wan,omitempty"`
+	State           string `json:"state"`
+	Error           string `json:"error,omitempty"`
+	WAN             string `json:"wan,omitempty"`
+	AddressPresent  bool   `json:"-"`
+	AddressKnown    bool   `json:"-"`
+	SNATApplied     bool   `json:"-"`
+	GuardActive     bool   `json:"-"`
+	DroppedPackets  uint64 `json:"-"`
+	ReconcileErrors uint64 `json:"-"`
 }
 
 type directRuntime struct {
-	config      DirectEgressConfig
-	status      DirectEgressStatus
-	guard       string
-	initialized bool
-	touched     bool
-	stopped     bool
-	topology    string
-	retry       directRetry
+	config         DirectEgressConfig
+	status         DirectEgressStatus
+	guard          string
+	initialized    bool
+	touched        bool
+	stopped        bool
+	topology       string
+	retry          directRetry
+	lastDropRaw    uint64
+	lastDropRead   time.Time
+	dropReadFailed bool
 }
 
 type directCommand func(input, command string, args ...string) (string, error)
@@ -292,7 +301,7 @@ func RecordDirectEgressRejection(id string, err error) {
 	defer lock.Unlock()
 	if _, exists := direct.entry(id); !exists {
 		direct.store(id, directRuntime{stopped: true,
-			status: DirectEgressStatus{State: "error", Error: err.Error()}})
+			status: DirectEgressStatus{State: "error", Error: err.Error(), ReconcileErrors: 1}})
 	}
 }
 
@@ -301,6 +310,75 @@ func DirectEgressState(id string) DirectEgressStatus {
 		return entry.status
 	}
 	return DirectEgressStatus{State: "inactive"}
+}
+
+// sampleDrops reads kernel counters in the background, never during a scrape.
+// A failed read is delayed so a broken nft binary cannot create a tight loop.
+func (m *directManager) sampleDrops(id string, now time.Time) {
+	entry, ok := m.entry(id)
+	interval := 30 * time.Second
+	if entry.dropReadFailed {
+		interval = 2 * time.Minute
+	}
+	if !ok || !entry.status.GuardActive || now.Sub(entry.lastDropRead) < interval {
+		return
+	}
+	entry.lastDropRead = now
+	m.store(id, entry)
+	out, err := m.run("", "nft", "-j", "list", "table", "inet", directTable(id))
+	if err != nil {
+		entry.dropReadFailed = true
+		m.store(id, entry)
+		return
+	}
+	var listing struct {
+		NFTables []struct {
+			Rule *struct {
+				Expr []map[string]json.RawMessage `json:"expr"`
+			} `json:"rule"`
+		} `json:"nftables"`
+	}
+	if json.Unmarshal([]byte(out), &listing) != nil {
+		entry.dropReadFailed = true
+		m.store(id, entry)
+		return
+	}
+	var raw uint64
+	for _, object := range listing.NFTables {
+		if object.Rule == nil {
+			continue
+		}
+		var drops bool
+		var packets uint64
+		for _, expr := range object.Rule.Expr {
+			if _, ok := expr["drop"]; ok {
+				drops = true
+			}
+			if counter, ok := expr["counter"]; ok {
+				var value struct {
+					Packets uint64 `json:"packets"`
+				}
+				if json.Unmarshal(counter, &value) == nil {
+					packets += value.Packets
+				}
+			}
+		}
+		if drops {
+			raw += packets
+		}
+	}
+	entry, ok = m.entry(id)
+	if !ok || !entry.status.GuardActive {
+		return
+	}
+	if raw >= entry.lastDropRaw {
+		entry.status.DroppedPackets += raw - entry.lastDropRaw
+	} else {
+		entry.status.DroppedPackets += raw
+	}
+	entry.lastDropRaw = raw
+	entry.dropReadFailed = false
+	m.store(id, entry)
 }
 
 // WatchDirectEgress observes topology changes and reconciles each interface
@@ -341,6 +419,7 @@ func (m *directManager) watch(ctx context.Context) {
 					defer running.Done()
 					defer lock.Unlock()
 					m.poll(id, now, topology)
+					m.sampleDrops(id, now)
 				}()
 			}
 		}
@@ -476,6 +555,7 @@ func (m *directManager) reconcile(c DirectEgressConfig) error {
 func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force bool) error {
 	entry, _ := m.entry(c.ID)
 	entry.config, entry.stopped = c, false
+	entry.status.AddressKnown, entry.status.AddressPresent = false, false
 	if force {
 		entry.topology = directTopology()
 		entry.retry = directRetry{lastLog: entry.retry.lastLog}
@@ -483,6 +563,8 @@ func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force b
 	report := func(key string, err error) {
 		entry.retry.fail(c.ID, key, now, err)
 		entry.status.State, entry.status.Error = "error", err.Error()
+		entry.status.ReconcileErrors++
+		entry.status.SNATApplied = false
 		m.store(c.ID, entry)
 	}
 	observeFailure := func(err error) error {
@@ -505,6 +587,8 @@ func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force b
 	if wan.Source == c.IPv4 {
 		addressErr = fmt.Errorf("Direct Egress IPv4 is now the primary WAN IPv4")
 	}
+	entry.status.AddressPresent = addressErr == nil
+	entry.status.AddressKnown = true
 	var guard string
 	if c.Strict {
 		var gateways []string
@@ -518,6 +602,7 @@ func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force b
 	}
 	key := fmt.Sprint(c, wan, devices, guard, addressErr)
 	if !entry.retry.ready(now, key, force) {
+		m.store(c.ID, entry)
 		return nil
 	}
 	if c.Strict && (guard != entry.guard || !entry.initialized) {
@@ -527,10 +612,13 @@ func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force b
 			// The process may have died after the kernel committed the transaction.
 			// Invalidate the cache so a rollback reads the actual kernel state.
 			entry.guard, entry.initialized = "", false
+			entry.status.GuardActive = false
 			report(key, err)
 			return err
 		}
 		entry.guard, entry.initialized = guard, true
+		entry.status.GuardActive = true
+		entry.lastDropRaw = 0
 	}
 	var desired []string
 	if addressErr == nil {
@@ -547,6 +635,7 @@ func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force b
 		} // Guard is already active.
 		return err
 	}
+	entry.status.SNATApplied = len(desired) > 0
 	if !c.Strict && (!entry.initialized || entry.guard != "") {
 		if _, err := m.replaceGuard(c.ID, ""); err != nil {
 			entry.guard, entry.initialized = "", false
@@ -554,6 +643,7 @@ func (m *directManager) reconcileAt(c DirectEgressConfig, now time.Time, force b
 			return err
 		}
 		entry.guard = ""
+		entry.status.GuardActive = false
 	}
 	entry.initialized = true
 	if addressErr != nil {

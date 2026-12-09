@@ -3,6 +3,7 @@ package nat
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 	"strings"
 	"syscall"
@@ -149,6 +150,9 @@ func TestDirectEgressRejectedGuardDoesNotLeaveCleanup(t *testing.T) {
 			if err := f.manager.reconcile(cfg); err == nil {
 				t.Fatal("accepted a crashed guard command")
 			}
+			if entry, _ := f.manager.entry(cfg.ID); entry.status.GuardActive || entry.status.ReconcileErrors != 1 {
+				t.Fatalf("rejected guard state: %+v", entry.status)
+			}
 			if err := f.manager.remove(cfg.ID); err != nil {
 				t.Fatal(err)
 			}
@@ -175,7 +179,7 @@ func TestDirectEgressSNATFailureStaysGuardedAndRetries(t *testing.T) {
 		t.Fatal(err)
 	}
 	entry, _ := f.manager.entry(cfg.ID)
-	if entry.status.State != "error" || len(f.guards) != 1 || len(f.snat) != 0 {
+	if entry.status.State != "error" || !entry.status.AddressKnown || !entry.status.AddressPresent || !entry.status.GuardActive || entry.status.SNATApplied || entry.status.ReconcileErrors != 1 || len(f.guards) != 1 || len(f.snat) != 0 {
 		t.Fatalf("failed SNAT was not guarded: %+v", entry.status)
 	}
 	f.manager.poll(cfg.ID, now.Add(2*time.Second), entry.topology)
@@ -190,8 +194,47 @@ func TestDirectEgressSNATFailureStaysGuardedAndRetries(t *testing.T) {
 	f.insert = nil
 	f.manager.poll(cfg.ID, now.Add(6*time.Second), "WAN changed")
 	entry, _ = f.manager.entry(cfg.ID)
-	if entry.status.State != "applied" || len(f.snat) != 1 || f.guardWrites != 1 {
+	if entry.status.State != "applied" || !entry.status.SNATApplied || !entry.status.GuardActive || entry.status.ReconcileErrors != 2 || len(f.snat) != 1 || f.guardWrites != 1 {
 		t.Fatalf("topology change did not recover SNAT while retaining its guard: %+v", entry.status)
+	}
+}
+
+func TestDirectEgressDropCounterSurvivesKernelReset(t *testing.T) {
+	var raw uint64 = 4
+	m := &directManager{entries: map[string]directRuntime{}, run: func(_ string, command string, args ...string) (string, error) {
+		if command != "nft" || strings.Join(args, " ") != "-j list table inet cascade_egress_wg11" {
+			t.Fatalf("unexpected command: %s %v", command, args)
+		}
+		return fmt.Sprintf(`{"nftables":[{"rule":{"expr":[{"counter":{"packets":%d}},{"drop":null}]}},{"rule":{"expr":[{"counter":{"packets":50}},{"return":null}]}}]}`, raw), nil
+	}}
+	m.store("wg11", directRuntime{status: DirectEgressStatus{GuardActive: true}})
+	now := time.Unix(100, 0)
+	for _, sample := range []struct{ packets, total uint64 }{{4, 4}, {7, 7}, {2, 9}} {
+		raw = sample.packets
+		m.sampleDrops("wg11", now)
+		entry, _ := m.entry("wg11")
+		if entry.status.DroppedPackets != sample.total {
+			t.Fatalf("got %d, want %d", entry.status.DroppedPackets, sample.total)
+		}
+		now = now.Add(31 * time.Second)
+	}
+}
+
+func TestDirectEgressMissingWANAddressKeepsGuard(t *testing.T) {
+	f := newDirectFixture(t)
+	original := f.manager.run
+	f.manager.run = func(input, command string, args ...string) (string, error) {
+		if command == "ip" && strings.Join(args, " ") == "-j -4 address show dev net0" {
+			return `[{"addr_info":[]}]`, nil
+		}
+		return original(input, command, args...)
+	}
+	if err := f.manager.reconcile(testDirectConfig()); err != nil {
+		t.Fatal(err)
+	}
+	entry, _ := f.manager.entry("wg11")
+	if !entry.status.AddressKnown || entry.status.AddressPresent || entry.status.SNATApplied || !entry.status.GuardActive || entry.status.State != "error" {
+		t.Fatalf("missing address state: %+v", entry.status)
 	}
 }
 

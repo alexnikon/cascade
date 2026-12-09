@@ -113,6 +113,28 @@ panels appear after Cascade's system collector has produced its first network
 snapshot. The dashboard deliberately has no node-exporter dependency and does
 not expect CPU or memory metrics that the native endpoint does not expose.
 
+The **Direct Egress** row uses the existing `instance` and `interface`
+selectors. Status is `Disabled` when the interface or feature is off, `Applied`
+after SNAT and the optional strict guard are confirmed, `Degraded` when the
+guard is active but SNAT is not confirmed, and `Error` when an enabled feature
+lacks SNAT or its required guard. An absent series is unavailable, not disabled.
+The address panel reports WAN address presence separately from SNAT status.
+
+To update the existing dashboard, import this JSON and choose **Overwrite**
+for UID `cascade-vpn`. Map `DS_PROMETHEUS` to the same Prometheus datasource.
+All previous panels remain in the export.
+
+Unified Alerting rules live in
+[`grafana/cascade-direct-egress-alerts.yaml`](../grafana/cascade-direct-egress-alerts.yaml).
+Before import, set `folder` to an existing Grafana folder name and verify that
+`datasourceUid` matches the Prometheus datasource used by this dashboard.
+Copy the file into Grafana's `provisioning/alerting` directory and reload
+alerting provisioning or restart Grafana during an approved maintenance window.
+The file provisions only rules, so existing notification policies and contact
+points remain in use. `NoData` and query errors remain distinct from an
+intentional feature disable; existing Cascade and Prometheus availability
+alerts should cover missing targets.
+
 The Traffic section includes outbound totals for the current calendar day and
 calendar month. These panels use the available Prometheus samples and retention;
 when scraping started after the calendar boundary, they show traffic from the
@@ -141,6 +163,14 @@ to handle resets observed between scrapes.
 | `cascade_interface_listen_port` | gauge | `interface` |
 | `cascade_interface_info` | gauge | `interface`, `name`, `protocol` |
 | `cascade_interface_role_info` | gauge | `interface`, `role` |
+| `cascade_direct_egress_enabled` | gauge | `interface` |
+| `cascade_direct_egress_address_present` | gauge | `interface` |
+| `cascade_direct_egress_up` | gauge | `interface` |
+| `cascade_direct_egress_strict_enabled` | gauge | `interface` |
+| `cascade_direct_egress_strict_active` | gauge | `interface` |
+| `cascade_direct_egress_dropped_packets_total` | counter | `interface` |
+| `cascade_direct_egress_reconcile_errors_total` | counter | `interface` |
+| `cascade_direct_egress_info` | gauge | `interface`, `egress_ipv4`, `wan` |
 | `cascade_peer_received_bytes_total` | counter | `interface`, `peer_id`, `name` |
 | `cascade_peer_sent_bytes_total` | counter | `interface`, `peer_id`, `name` |
 | `cascade_peer_latest_handshake_timestamp_seconds` | gauge | `interface`, `peer_id`, `name` |
@@ -170,6 +200,25 @@ to handle resets observed between scrapes.
 recent shared runtime poll succeeded. `cascade_gateway_status` maps `healthy` to
 `1`, `degraded` to `0.5`, and `down`, `admin_down`, or `unknown` to `0`; the exact
 state is also present on `cascade_gateway_info`.
+
+Direct Egress gauges combine configured interface state with the manager's
+last reconcile result. `address_present` means the configured IPv4 was observed
+on WAN; if the address check could not run, that series is absent rather than
+zero. `up` additionally requires confirmed SNAT rules. `strict_active`
+requires a successful guard installation. These are manager observations,
+not end-to-end traffic probes. Scrapes issue no nft or iptables commands.
+The background watcher samples nft drop counters at most once per 30 seconds
+per guarded interface. The exported counter accumulates observed deltas across
+kernel resets; packets between the final sample and rule replacement may be
+missed. A failed counter read waits two minutes and does not trigger
+reconcile. Info labels contain only configured IPv4 and WAN device; removed
+interfaces stop emitting series.
+
+The alert group evaluates every 30 seconds. Missing address and SNAT have
+1-minute pending periods; an inactive strict guard has 30 seconds. Reconcile
+errors trigger after at least three attempts in five minutes, tolerating one
+transient failure while detecting repeated retries. All queries gate on the
+enabled metric, so intentional disable does not fire.
 
 WireGuard is handshake-based and does not provide authoritative session state.
 `cascade_peer_connected` is therefore a recency signal: it is `1` only when the

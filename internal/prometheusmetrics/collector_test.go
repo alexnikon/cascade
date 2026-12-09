@@ -19,6 +19,7 @@ import (
 	"github.com/alexnikon/cascade/internal/db"
 	"github.com/alexnikon/cascade/internal/gateway"
 	internalmetrics "github.com/alexnikon/cascade/internal/metrics"
+	"github.com/alexnikon/cascade/internal/nat"
 	"github.com/alexnikon/cascade/internal/tunnel"
 )
 
@@ -115,6 +116,35 @@ func TestCollectorHandlesUnavailableSourcesAndDisconnectedPeer(t *testing.T) {
 	}
 	if !strings.Contains(body, "cascade_metrics_collection_errors_total 2") {
 		t.Fatal(body)
+	}
+}
+
+func TestCollectorDirectEgressEnabledAndDisabled(t *testing.T) {
+	nat.RecordDirectEgressRejection("wg-metrics-failed", errors.New("SNAT unavailable"))
+	collector := NewCollector(fakeRuntime{[]tunnel.RuntimeInterfaceSnapshot{
+		{ID: "wg-metrics-failed", Enabled: true, DirectEgressIPv4: "192.0.2.2", StrictEgress: true},
+		{ID: "wg-metrics-disabled", Enabled: true},
+	}}, nil, nil, "dev", "unknown", 0)
+	body := gatherText(t, collector)
+	for _, expected := range []string{
+		`cascade_direct_egress_enabled{interface="wg-metrics-failed"} 1`,
+		`cascade_direct_egress_up{interface="wg-metrics-failed"} 0`,
+		`cascade_direct_egress_strict_enabled{interface="wg-metrics-failed"} 1`,
+		`cascade_direct_egress_strict_active{interface="wg-metrics-failed"} 0`,
+		`cascade_direct_egress_reconcile_errors_total{interface="wg-metrics-failed"} 1`,
+		`cascade_direct_egress_info{egress_ipv4="192.0.2.2",interface="wg-metrics-failed",wan=""} 1`,
+		`cascade_direct_egress_enabled{interface="wg-metrics-disabled"} 0`,
+		`cascade_direct_egress_strict_enabled{interface="wg-metrics-disabled"} 0`,
+	} {
+		if !strings.Contains(body, expected) {
+			t.Errorf("missing %q", expected)
+		}
+	}
+	if strings.Contains(body, `cascade_direct_egress_info{egress_ipv4="",interface="wg-metrics-disabled"`) {
+		t.Fatal("disabled interface emitted an address info series")
+	}
+	if strings.Contains(body, `cascade_direct_egress_address_present{interface="wg-metrics-failed"`) {
+		t.Fatal("unknown WAN address state was reported as absent")
 	}
 }
 

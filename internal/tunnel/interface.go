@@ -111,13 +111,15 @@ type RuntimePeerSnapshot struct {
 
 // RuntimeInterfaceSnapshot is an immutable, secret-free interface snapshot.
 type RuntimeInterfaceSnapshot struct {
-	Role       string
-	ID         string
-	Name       string
-	Protocol   string
-	ListenPort int
-	Enabled    bool
-	Peers      []RuntimePeerSnapshot
+	Role             string
+	ID               string
+	Name             string
+	Protocol         string
+	ListenPort       int
+	Enabled          bool
+	DirectEgressIPv4 string
+	StrictEgress     bool
+	Peers            []RuntimePeerSnapshot
 }
 
 // InterfaceInput is the payload for creating a new interface.
@@ -642,6 +644,7 @@ func (t *TunnelInterface) RuntimeSnapshot() RuntimeInterfaceSnapshot {
 	out := RuntimeInterfaceSnapshot{
 		ID: t.ID, Name: t.Name, Protocol: t.Protocol, ListenPort: t.ListenPort,
 		Enabled: t.Enabled, Role: "client", Peers: make([]RuntimePeerSnapshot, 0, len(t.peers)),
+		DirectEgressIPv4: t.DirectEgressIPv4, StrictEgress: t.StrictEgress,
 	}
 	if t.Uplink {
 		out.Role = "s2s"

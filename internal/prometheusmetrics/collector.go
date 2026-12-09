@@ -10,6 +10,7 @@ import (
 
 	"github.com/alexnikon/cascade/internal/gateway"
 	internalmetrics "github.com/alexnikon/cascade/internal/metrics"
+	"github.com/alexnikon/cascade/internal/nat"
 	"github.com/alexnikon/cascade/internal/tunnel"
 )
 
@@ -91,6 +92,20 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	if c.runtime != nil {
 		for _, iface := range c.runtime.RuntimeSnapshots() {
 			labels := []string{iface.ID}
+			egress := nat.DirectEgressState(iface.ID)
+			enabled := iface.Enabled && iface.DirectEgressIPv4 != ""
+			c.emit(ch, "direct_egress_enabled", prometheus.GaugeValue, boolFloat(enabled), labels...)
+			if !enabled || egress.AddressKnown {
+				c.emit(ch, "direct_egress_address_present", prometheus.GaugeValue, boolFloat(enabled && egress.AddressPresent), labels...)
+			}
+			c.emit(ch, "direct_egress_up", prometheus.GaugeValue, boolFloat(enabled && egress.State == "applied" && egress.SNATApplied), labels...)
+			c.emit(ch, "direct_egress_strict_enabled", prometheus.GaugeValue, boolFloat(enabled && iface.StrictEgress), labels...)
+			c.emit(ch, "direct_egress_strict_active", prometheus.GaugeValue, boolFloat(enabled && iface.StrictEgress && egress.GuardActive), labels...)
+			c.emit(ch, "direct_egress_dropped_packets_total", prometheus.CounterValue, float64(egress.DroppedPackets), labels...)
+			c.emit(ch, "direct_egress_reconcile_errors_total", prometheus.CounterValue, float64(egress.ReconcileErrors), labels...)
+			if iface.DirectEgressIPv4 != "" {
+				c.emit(ch, "direct_egress_info", prometheus.GaugeValue, 1, iface.ID, iface.DirectEgressIPv4, egress.WAN)
+			}
 			up := 0.0
 			if iface.Enabled && status.StatusCommands[iface.ID].LastSuccess {
 				up = 1
@@ -175,6 +190,10 @@ func (c *Collector) initDescriptions() {
 	}
 	add("interface_info", "Stable Cascade interface metadata.", "interface", "name", "protocol")
 	add("interface_role_info", "Interface role: s2s for uplinks or interfaces with interconnect peers, otherwise client.", "interface", "role")
+	for _, name := range []string{"direct_egress_enabled", "direct_egress_address_present", "direct_egress_up", "direct_egress_strict_enabled", "direct_egress_strict_active", "direct_egress_dropped_packets_total", "direct_egress_reconcile_errors_total"} {
+		add(name, "Direct Egress interface metric: "+name+".", "interface")
+	}
+	add("direct_egress_info", "Configured Direct Egress IPv4 and observed WAN interface.", "interface", "egress_ipv4", "wan")
 	for _, name := range []string{"peer_received_bytes_total", "peer_sent_bytes_total", "peer_latest_handshake_timestamp_seconds", "peer_handshake_age_seconds", "peer_connected", "peer_enabled", "peer_persistent_keepalive_seconds"} {
 		add(name, "Cascade peer metric: "+name+".", "interface", "peer_id", "name")
 	}
