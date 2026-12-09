@@ -177,9 +177,6 @@ loadPageData(pageId) {
         this.loadAliases();
         this.loadClientGroups();
       }
-      if (pageId === 'wizard-simple-vpn') {
-        this.wizardVPNInit();
-      }
       if (pageId === 'wizard-uplink-vpn') {
         this.wizardUplinkInit();
       }

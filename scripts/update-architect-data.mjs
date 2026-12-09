@@ -1,15 +1,19 @@
 // Export the pinned Architect catalogues without adding a runtime JS dependency.
-// Requires Node 24+ and a checkout of Any-Tech-ARCHITECT v4.5.1.
+// Requires Node 24+ and a checkout of Any-Tech-ARCHITECT v4.5.2.
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-const root = resolve(process.argv[2] || '../Any-Tech-ARCHITECT');
-const revision = '0b9d3b7aa6c1661daa29b92010f841a3c04ca9fb';
+const root = realpathSync(resolve(process.argv[2] || '../Any-Tech-ARCHITECT'));
+const revision = 'bb9ab55bcc48a474f02c092cd9e040c233f7d331';
 if (execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() !== revision) throw Error('Architect checkout must match the pinned revision');
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === 'vue' && context.parentURL === pathToFileURL(resolve(root, 'src/i18n/index.ts')).href) {
+      // The fixture generator only needs the translation runtime's value wrappers.
+      return { url: 'data:text/javascript,export const ref = value => ({ value }); export const computed = get => ({ get value() { return get(); } });', shortCircuit: true };
+    }
     if (specifier.startsWith('@/')) specifier = pathToFileURL(resolve(root, 'src', specifier.slice(2))).href;
     if (specifier.startsWith('file:') || specifier.startsWith('.')) {
       const url = new URL(specifier, context.parentURL);
@@ -47,7 +51,7 @@ for (const region of ['any', 'ru', 'global', 'eu', 'cn', 'by', 'uk']) {
   }
 }
 const output = resolve(dirname(fileURLToPath(import.meta.url)), '../internal/awgparams/architect-data.json');
-writeFileSync(output, JSON.stringify({ version: '4.5.1', revision, clients, browsers: BROWSER_FINGERPRINTS.filter(b => b.sizes), pools }, null, 2) + '\n');
+writeFileSync(output, JSON.stringify({ version: '4.5.2', revision, clients, browsers: BROWSER_FINGERPRINTS.filter(b => b.sizes), pools }, null, 2) + '\n');
 console.log(`Updated ${output}`);
 
 // A zero-filled entropy source makes minimum-bound reference cases reproducible

@@ -182,6 +182,7 @@ test('server switching hides the previous dashboard and discards stale loads', a
       loadNatRules() {},
       loadDnatRules() {},
       loadAliases() {},
+      loadClientGroups() {},
       switchPage() { return this.loadDashboard(); },
       $nextTick() { return Promise.resolve(); },
       dashInitGrid() { initialized.push(this.dashWidgets[0].title); },

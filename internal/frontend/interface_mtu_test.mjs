@@ -10,6 +10,27 @@ async function methods(file, name) {
 const interfaces = await methods('interfaces.js', 'interfaceMethods');
 const settings = await methods('settings.js', 'settingsMethods');
 
+test('AWG 3.1 templates populate both flags in interface create and edit forms', () => {
+  const context = {
+    ...interfaces, ...settings,
+    interfaceCreate: { protocol: 'amneziawg-3.1', settings: {} },
+    interfaceEdit: { protocol: 'amneziawg-3.1', settings: {} },
+    templates: [
+      { id: 'enabled', protocolVersion: '3.1', randomTrailers: true, disableCookies: true },
+      { id: 'disabled', protocolVersion: '3.1', randomTrailers: false, disableCookies: false },
+    ],
+    showToast: message => assert.fail(message),
+  };
+  for (const template of context.templates) {
+    context.onInterfaceTemplateSelect(template.id);
+    context.onEditInterfaceTemplateSelect(template.id);
+    for (const form of [context.interfaceCreate, context.interfaceEdit]) {
+      assert.equal(form.settings.randomTrailers, template.randomTrailers);
+      assert.equal(form.settings.disableCookies, template.disableCookies);
+    }
+  }
+});
+
 for (const version of ['2.0', '3.1']) {
   for (const mtu of [0, 1380]) {
     test(`AWG ${version}: generation and template selection preserve interface MTU ${mtu}`, async () => {

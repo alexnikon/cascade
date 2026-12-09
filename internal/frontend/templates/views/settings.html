@@ -686,7 +686,7 @@
                 <button @click="openBackupModal()"
                   :disabled="backupDownloading"
                   class="btn system-backup-action font-medium text-sm rounded-lg text-white"
-                  style="background:#2563eb; padding:8px 20px; white-space:nowrap;">
+                  style="background:#2563eb; white-space:nowrap;">
                   <span v-if="backupDownloading">Creating…</span>
                   <span v-else>⬇ Create Backup</span>
                 </button>
@@ -703,7 +703,7 @@
                     </p>
                   </div>
                   <label class="btn system-backup-action bg-green-600 hover:bg-green-700 text-white font-medium text-sm rounded-lg cursor-pointer"
-                    style="padding:8px 20px; white-space:nowrap;"
+                    style="white-space:nowrap;"
                     :style="(systemRestoring || restorePreviewLoading) ? 'opacity:0.6; pointer-events:none;' : ''">
                     <span v-if="systemRestoring">Restoring…</span>
                     <span v-else-if="restorePreviewLoading">Analyzing…</span>
@@ -717,7 +717,7 @@
                 <div style="margin-top:14px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
                     <p class="text-xs font-medium text-gray-500 dark:text-neutral-400">Pre-restore backups (rollback points)</p>
-                    <button @click="loadPreRestoreBackups()" class="text-xs" style="color:#3b82f6; background:none; border:none; cursor:pointer; padding:0;">↺ Refresh</button>
+                    <button @click="loadPreRestoreBackups()" class="text-xs" style="color:#3b82f6; background:none; border:none; cursor:pointer;">↺ Refresh</button>
                   </div>
                   <div v-if="preRestoreBackupsLoading" class="text-xs text-gray-400 dark:text-neutral-500">Loading…</div>
                   <div v-else-if="preRestoreBackups.length === 0" class="text-xs text-gray-400 dark:text-neutral-500">No pre-restore backups yet.</div>

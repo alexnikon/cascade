@@ -9,14 +9,14 @@
             <img v-else src="[[ sidebarLogo false ]]" style="width:216px; height:auto; display:block;" alt="Cascade" />
           </div>
           <div class="app-nav-divider nav-server">
-            <div v-if="remotes.length" class="nav-server-picker">
+            <template v-if="remotes.length">
               <select class="nav-server-select" aria-label="Server" :title="activeServerLabel"
                 :value="activeRemoteId || '__local__'"
                 @change="$event.target.value === '__local__' ? switchToLocal() : switchToRemote(remotes.find(r => r.id === $event.target.value))">
-                <option value="__local__">{{ localServerName || (!activeRemoteId ? pageTitle : 'Local') }}</option>
-                <option v-for="r in remotes" :key="r.id" :value="r.id">{{ r.name }}</option>
+                <option value="__local__">🏠 {{ localServerName || (!activeRemoteId ? pageTitle : 'Local') }}</option>
+                <option v-for="r in remotes" :key="r.id" :value="r.id">🌎 {{ r.name }}</option>
               </select>
-            </div>
+            </template>
             <div v-else class="nav-server-name truncate" :title="activeServerLabel">{{ activeServerLabel }}</div>
 
             <div class="nav-server-meta">

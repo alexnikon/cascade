@@ -72,7 +72,7 @@
         <!-- Speed Test Modal                                               -->
         <!-- ============================================================== -->
         <div v-if="showSpeedtest" class="modal-overlay speedtest-overlay" @click.self="showSpeedtest = false">
-          <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel modal-panel-480">
+          <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel speedtest-panel">
 
             <div class="flex items-center justify-between" style="padding:20px 24px 0;">
               <h2 class="text-lg font-semibold dark:text-neutral-200">⚡ Speed Test</h2>
@@ -82,7 +82,7 @@
             <div style="padding:20px 24px;">
 
               <!-- From / To pickers -->
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+              <div class="speedtest-fields" style="margin-bottom:16px;">
                 <div>
                   <label class="text-xs font-medium text-gray-500 dark:text-neutral-400" style="display:block; margin-bottom:4px;">From (server)</label>
                   <select v-content-select v-model="speedtest.fromId" @change="onSpeedtestServersChange()" class="w-full border rounded text-sm dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200" style="padding:7px 10px;">
@@ -135,7 +135,7 @@
                 </div>
 
                 <!-- Manual: interface pickers -->
-                <div v-if="speedtest.via === 'manual'" style="margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div v-if="speedtest.via === 'manual'" class="speedtest-fields speedtest-manual-fields" style="margin-top:8px;">
                   <div>
                     <label class="text-xs text-gray-500 dark:text-neutral-400" style="display:block; margin-bottom:4px;">
                       Source interface (From) — iperf3 server IP
@@ -172,7 +172,7 @@
               </div>
 
               <!-- Duration / Streams -->
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;">
+              <div class="speedtest-fields" style="margin-bottom:20px;">
                 <div>
                   <label class="text-xs font-medium text-gray-500 dark:text-neutral-400" style="display:block; margin-bottom:4px;">Duration (sec)</label>
                   <select v-content-select v-model="speedtest.duration" class="w-full border rounded text-sm dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200" style="padding:7px 10px;">
@@ -199,18 +199,18 @@
               </div>
 
               <!-- Result -->
-              <div v-if="speedtestResult" style="background:#f0fdf4; border-radius:8px; padding:16px 20px; margin-bottom:16px;">
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; text-align:center;">
+              <div v-if="speedtestResult" class="speedtest-result">
+                <div class="speedtest-fields text-center">
                   <div>
-                    <div style="font-size:1.75rem; font-weight:700; color:#16a34a;">{{ formatBitRate(speedtestResult.sendMbps * 1e6) }}</div>
-                    <div style="font-size:0.75rem; color:#6b7280; margin-top:2px;">↑ Upload</div>
+                    <div class="speedtest-rate speedtest-upload">{{ formatBitRate(speedtestResult.sendMbps * 1e6) }}</div>
+                    <div style="font-size:0.75rem; margin-top:2px;">↑ Upload</div>
                   </div>
                   <div>
-                    <div style="font-size:1.75rem; font-weight:700; color:#2563eb;">{{ formatBitRate(speedtestResult.recvMbps * 1e6) }}</div>
-                    <div style="font-size:0.75rem; color:#6b7280; margin-top:2px;">↓ Download</div>
+                    <div class="speedtest-rate speedtest-download">{{ formatBitRate(speedtestResult.recvMbps * 1e6) }}</div>
+                    <div style="font-size:0.75rem; margin-top:2px;">↓ Download</div>
                   </div>
                 </div>
-                <div style="display:flex; justify-content:center; gap:24px; margin-top:12px; font-size:0.8rem; color:#6b7280;">
+                <div class="speedtest-result-details">
                   <span v-if="speedtestResult.latencyMs">⏱ {{ speedtestResult.latencyMs.toFixed(1) }} ms RTT</span>
                   <span v-if="speedtestResult.retransmits">↩ {{ speedtestResult.retransmits }} retransmits</span>
                 </div>
@@ -254,7 +254,7 @@
                   <span class="text-xs font-medium text-gray-500 dark:text-neutral-400">History</span>
                   <button @click="clearSpeedtestHistory()" class="text-xs" style="color:#dc2626;">Clear</button>
                 </div>
-                <div style="max-height:220px; overflow-y:auto;">
+                <div class="speedtest-history">
                   <table class="w-full text-xs">
                     <thead>
                       <tr :style="{ color: theme === 'dark' ? '#a3a3a3' : '#6b7280' }">
@@ -272,7 +272,7 @@
                           <div :style="{ color: theme === 'dark' ? '#737373' : '#9ca3af' }">
                             {{ r.startedAt ? new Date(r.startedAt).toLocaleString() : '' }}
                             · {{ r.duration }}s · {{ r.streams }}×
-                            · <span :style="{ color: r.via === 'tunnel' ? '#8b5cf6' : '#6b7280' }">{{ r.via === 'tunnel' ? '🔒 tunnel' : '🌐 internet' }}</span>
+                            · <span :style="{ color: r.via === 'tunnel' || r.via === 'manual' ? '#8b5cf6' : '#6b7280' }">{{ r.via === 'manual' ? '🔒 tunnel (manual)' : r.via === 'tunnel' ? '🔒 tunnel' : r.via === 'internet' ? '🌐 internet' : '—' }}</span>
                           </div>
                           <div v-if="r.status === 'error'" style="color:#dc2626;">{{ r.error }}</div>
                           <div v-if="r.status === 'running'" style="color:#f59e0b;">running…</div>

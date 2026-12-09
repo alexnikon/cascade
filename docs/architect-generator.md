@@ -1,7 +1,7 @@
 # Architect profile generator
 
-Cascade's Go generator is based on Any-Tech-ARCHITECT 4.5.1,
-commit `0b9d3b7aa6c1661daa29b92010f841a3c04ca9fb`. It runs without
+Cascade's Go generator is based on Any-Tech-ARCHITECT 4.5.2,
+commit `bb9ab55bcc48a474f02c092cd9e040c233f7d331`. It runs without
 Node, Bun, or calls to the Architect website. AWG 2.0 and 3.1 are supported.
 
 `GET /api/templates/generator-options` exposes the pinned catalogues and

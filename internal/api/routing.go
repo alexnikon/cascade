@@ -199,8 +199,7 @@ func updateRoute(c *fiber.Ctx) error {
 		return c.JSON(r)
 	}
 
-	// Full update — re-parse into Route struct.
-	var upd routing.Route
+	var upd routing.RouteUpdate
 	if err := c.BodyParser(&upd); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON body")
 	}

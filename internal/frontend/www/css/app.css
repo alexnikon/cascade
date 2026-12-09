@@ -2543,8 +2543,8 @@ button.interface-filter-button {
 .web-access-client input { display:block; width:100%; height:40px; box-sizing:border-box; margin-top:4px; padding:8px 12px; border:1px solid var(--border-color, var(--light-control-border, #d1d5db)); border-radius:4px; background:var(--input-bg, transparent); color:inherit; }
 .web-access-client .web-access-remove {
   display:inline-flex; align-items:center; justify-content:center; align-self:flex-end;
-  flex:0 0 auto; box-sizing:border-box; height:40px; padding:8px 12px;
-  font-size:14px; line-height:20px; text-align:center; white-space:nowrap;
+  flex:0 0 auto;
+  font-size:14px; text-align:center; white-space:nowrap;
 }
 
 /* Shared list dividers match the subdued separators used by Firewall Aliases. */
@@ -2580,6 +2580,28 @@ button.widget-remove-button { min-width: 20px; min-height: 20px; }
 /* Auto margins center the dialog and preserve its top edge on short screens. */
 .speedtest-overlay { display:flex; flex-direction:column; }
 .speedtest-overlay > .modal-panel { flex:0 0 auto; width:100%; margin:auto; }
+.speedtest-panel { max-width:640px; }
+.speedtest-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+.speedtest-fields select { box-sizing:border-box; width:100%; min-width:0; max-width:100%; }
+.speedtest-result {
+  background:var(--surface-inset, var(--badge-neutral-bg)); color:var(--badge-neutral-text);
+  border-radius:8px; padding:16px; margin-bottom:16px;
+}
+.speedtest-rate { font-size:clamp(1.125rem, 4vw, 1.75rem); font-weight:700; overflow-wrap:anywhere; }
+.speedtest-upload { color:var(--badge-green-text); }
+.speedtest-download { color:var(--badge-blue-text); }
+.speedtest-result-details {
+  display:flex; flex-wrap:wrap; justify-content:center;
+  gap:4px 16px; margin-top:12px; font-size:0.8rem;
+}
+.speedtest-history { max-height:220px; overflow:auto; }
+.speedtest-history :is(th, td):not(:first-child) { white-space:nowrap; }
+.speedtest-history td:first-child { overflow-wrap:anywhere; }
+
+@media (max-width:560px) {
+  .speedtest-manual-fields { grid-template-columns:minmax(0, 1fr); }
+}
+
 
 /* Error notices follow the same semantic palette as status badges. */
 .speedtest-error {
@@ -2611,6 +2633,22 @@ button.widget-remove-button { min-width: 20px; min-height: 20px; }
 .firewall-choice.is-selected { background:var(--choice-selected); color:#fff; }
 .firewall-choice:hover { filter:brightness(0.95); }
 .firewall-choice:focus-visible { outline:2px solid var(--accent-blue, #2563eb); outline-offset:2px; }
+.firewall-row-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  min-block-size: 24px;
+}
+.firewall-rule-toggle {
+  background: var(--badge-orange-bg);
+  color: var(--badge-orange-text);
+}
+.firewall-rule-toggle[aria-checked="true"] {
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+}
 
 /* Unframed actions share hover and keyboard behavior in both appearances. */
 .peer-action-group,
@@ -2883,11 +2921,14 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 }
 
 /* Shared surfaces and sizing for native controls. */
+#app .app-root {
+  --form-control-height: 25px;
+}
 #app :is(input:not([type]), input:is([type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="password"], [type="number"], [type="date"], [type="datetime-local"], [type="time"]), textarea, select) {
   box-sizing: border-box;
   max-inline-size: 100%;
   border: 1px solid var(--border-color);
-  border-radius: var(--control-radius);
+  border-radius: var(--form-field-radius);
   background-color: var(--input-bg);
   color: var(--control-text);
 }
@@ -2901,7 +2942,7 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   block-size: var(--control-select-height);
   padding-block: 0 !important;
   padding-inline: 8px;
-  border-radius: var(--badge-radius);
+  border-radius: var(--form-field-radius);
 }
 #app .auth-field input { min-block-size: 44px; }
 #app :is(input, select, textarea, button, .btn):focus-visible {
@@ -2929,6 +2970,17 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   border-color: var(--border-color) !important;
   color: var(--control-text) !important;
 }
+#app :is(.interfaces-toolbar-actions button, .settings-page button, .settings-page label.system-backup-action, button.ui-standard-action) {
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 0 12px;
+  line-height: 20px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  #app :is(.interfaces-toolbar-actions button, .settings-page button, .settings-page label.system-backup-action, button.ui-standard-action) {
+    min-block-size: var(--control-action-height);
+  }
+}
 #app :is(.ui-badge, .user-badge) {
   border-radius: var(--badge-radius);
   line-height: 1.4;
@@ -2945,9 +2997,6 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 }
 
 /* Keep form columns stable while values are edited. */
-#app .app-root:not(.dashboard-control-sizes) {
-  --form-control-height: 25px;
-}
 #app .app-root:not(.dashboard-control-sizes) .auth-screen {
   --form-control-height: 35px;
 }
@@ -2972,7 +3021,6 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   width: 100%;
   margin: 4px 0 0;
 }
-.settings-page .web-access-client .web-access-remove { height: 25px; padding-block: 0; }
 @media (max-width: 767px) {
   .settings-page .web-access-client { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .settings-page .web-access-client .web-access-remove { justify-self: start; }
@@ -3090,24 +3138,11 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   min-width: 0;
   padding: 0 16px 10px;
 }
-.nav-server-picker { position: relative; }
-.nav-server-picker::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 11px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border: solid var(--control-text);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
 #app .nav-server select.nav-server-select {
-  appearance: none;
   display: block;
-  width: 100%;
-  padding-inline: 8px 28px;
+  inline-size: 100%;
+  block-size: var(--form-control-height);
+  min-block-size: var(--form-control-height);
   text-overflow: ellipsis;
   cursor: pointer;
 }

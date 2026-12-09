@@ -167,6 +167,10 @@ After creating your account, enable **TOTP 2FA** in Settings → Users for an ex
 | Kernel module required | ❌ No | ✅ Yes |
 | Works on any VPS | ✅ Yes | Depends on kernel |
 | Reboot after install | ❌ No | Sometimes |
+The upstream userspace engine may only accept connections on the primary IP when
+the server has multiple external addresses. This build uses upstream amneziawg-go
+without Cascade's previous packet-info patch.
+
 The current mode is shown as a badge in the sidebar of the web UI (blue = userspace, green = kernel).
 The Docker network mode is shown as a separate badge (gray = HOST, amber = BRIDGE, red = NONE).
 ---
@@ -175,7 +179,7 @@ The Docker network mode is shown as a separate badge (gray = HOST, amber = BRIDG
 Configuration is collected interactively by `setup.sh` and saved to `/opt/cascade/.env`.
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CADDY_IMAGE` | `caddy:alpine` | Caddy image reference; may also be pinned to a digest |
+| `CADDY_IMAGE` | `caddy:2.11.9-alpine` (pinned by digest) | Caddy image reference; may also be pinned to a digest |
 | `WG_HOST` | auto-detected | Public IP or domain of the server |
 | `ADMIN_PATH` | random hex | Secret path for admin UI (e.g. `/a1b2c3d4.../`) |
 | `PORT` | `8888` | Internal port for Cascade (Caddy proxies to this) |

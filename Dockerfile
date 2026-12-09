@@ -2,7 +2,7 @@
 # Cascade — Go/Fiber build
 # ============================================================
 # Stage 1: Build Go binary
-FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
 
 WORKDIR /app
 
@@ -30,33 +30,12 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -mod=readonly \
     -o cascade \
     ./cmd/cascade
 
-# nftables 1.0.9 in the AWG base can crash while decoding sets created by
-# the host's nftables 1.1.3. Keep the newer tool and its ELF dependencies
-# together without replacing libraries used by WireGuard or iptables.
-FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS nft-runtime
-RUN apk add --no-cache nftables=1.1.3-r0 libnftnl=1.2.9-r0 libmnl=1.0.5-r2 && \
-    mkdir /nft-runtime && \
-    cp /usr/sbin/nft /nft-runtime/ && \
-    cp -L /lib/ld-musl-*.so.1 /nft-runtime/loader && \
-    ldd /usr/sbin/nft | awk '$2 == "=>" && $3 ~ /^\// {print $3}' | \
-    while IFS= read -r library; do cp -L "$library" /nft-runtime/ || exit 1; done && \
-    /nft-runtime/loader --list --library-path /nft-runtime /nft-runtime/nft
+# Use the upstream AWG binaries with a current Alpine runtime.
+FROM amneziavpn/amneziawg-go:3.1.20261116@sha256:e6ac67745f024e3e41a4897b8e72f090cd15c375e42c7e3e6f9c981e057edafd AS awg-runtime
 
-# ============================================================
-# Stage 2: Runtime image
-# Base: amneziawg-go (has awg-quick, awg, wg-quick, wg tools)
-# Intentionally unpinned. In Kernel module run mode, the `awg` CLI's netlink
-# wire format (H1-H4 as packed ranges, etc.) must match the amneziawg kernel
-# module's netlink policy, or `awg setconf` fails with
-# "Unable to modify interface: Invalid argument" (confirmed via bisection —
-# see issue: CLI v1.0.20210914 + kernel module 3.0.x = EINVAL on H1-H4;
-# CLI v3.0.20260730 + kernel module 3.0.x = works). deploy/setup.sh's
-# ppa:amnezia/ppa is also unpinned and currently only ships 3.0.x, so tracking
-# :latest here keeps both sides on the same major line automatically.
-# Keep both the tag and manifest digest pinned. A version bump requires
-# configuration compatibility review and an updated tools-version assertion.
-# ============================================================
-FROM amneziavpn/amneziawg-go:3.1.20260814@sha256:4450928744b051589bb3ba5cf6dd0cd8d7dc470b9432dc32d03d5ff5ede11b7a
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+COPY --from=awg-runtime /usr/bin/amneziawg-go /usr/bin/awg /usr/bin/awg-quick /usr/bin/
+RUN ln -s awg /usr/bin/wg && ln -s awg-quick /usr/bin/wg-quick
 
 # Reduce Go heap RSS on hosts with transparent huge pages enabled.
 ENV GODEBUG=disablethp=1
@@ -76,7 +55,11 @@ HEALTHCHECK --interval=1m --timeout=5s --retries=3 \
 # - ipset: alias ipsets for firewall rules
 # NOTE: no node, no libstdc++, no libgcc — Go binary is static
 RUN apk add --no-cache \
+    bash \
     dumb-init \
+    nftables=1.1.7-r1 \
+    libnftnl=1.3.2-r0 \
+    libmnl=1.0.5-r2 \
     iptables \
     iptables-legacy \
     iproute2 \
@@ -90,16 +73,13 @@ RUN apk add --no-cache \
     mtr \
     coreutils
 
-COPY --from=nft-runtime /nft-runtime /usr/local/lib/cascade-nft
-RUN printf '%s\n' '#!/bin/sh' \
-    'exec /usr/local/lib/cascade-nft/loader --library-path /usr/local/lib/cascade-nft /usr/local/lib/cascade-nft/nft "$@"' \
-    > /usr/sbin/nft && chmod 0755 /usr/sbin/nft
-
 # Use iptables-legacy as default iptables.
 # Alpine does not provide update-alternatives; that command belongs to dpkg/Debian.
-RUN ln -sf /sbin/iptables-legacy         /sbin/iptables && \
-    ln -sf /sbin/iptables-legacy-restore /sbin/iptables-restore && \
-    ln -sf /sbin/iptables-legacy-save    /sbin/iptables-save
+RUN mkdir -p /usr/local/sbin && \
+    for tool in iptables iptables-restore iptables-save; do \
+      legacy=iptables-legacy${tool#iptables}; \
+      target="$(command -v "$legacy")" && ln -sf "$target" "/usr/local/sbin/$tool" || exit 1; \
+    done && iptables --version | grep -F '(legacy)'
 
 # Copy the static Go binary and entrypoint from build stage
 COPY --from=builder /app/cascade /usr/local/bin/cascade

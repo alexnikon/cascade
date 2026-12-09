@@ -21,8 +21,8 @@ import (
 
 var ErrInvalidOptions = errors.New("invalid generator options")
 
-const ArchitectVersion = "4.5.1"
-const ArchitectRevision = "0b9d3b7aa6c1661daa29b92010f841a3c04ca9fb"
+const ArchitectVersion = "4.5.2"
+const ArchitectRevision = "bb9ab55bcc48a474f02c092cd9e040c233f7d331"
 const ChainBudget = 3200
 
 //go:embed architect-data.json
@@ -569,6 +569,22 @@ func generateProfile(o Options, reader io.Reader, clocks ...func() time.Time) (*
 	}
 	if e := Validate(protocol, p.settings()); e != nil {
 		return nil, fmt.Errorf("generated profile: %w", e)
+	}
+	for n, padding := range [3]int{p.S1, p.S2, p.S3} {
+		if padding > [3]int{1132, 1188, 1216}[n] {
+			g.warning(fmt.Sprintf("S%d padding can cause fragmentation on paths with a 1280-byte MTU.", n+1))
+		}
+	}
+	if p.S4 > 32 {
+		g.warning("S4 padding above 32 bytes reduces available space in every transport packet.")
+	}
+	paddedSizes := [4]int{148 + p.S1, 92 + p.S2, 64 + p.S3, 32 + p.S4}
+	for n, size := range paddedSizes {
+		for j, previous := range paddedSizes[:n] {
+			if size == previous {
+				g.warning(fmt.Sprintf("S%d and S%d produce packets of the same size.", j+1, n+1))
+			}
+		}
 	}
 	return &Result{Params: p, Profiles: Profiles, ProtocolVersion: i.ProtocolVersion, MTU: i.MTU, ResolvedProfile: p.Profile, Options: g.input, Warnings: g.warnings}, nil
 }

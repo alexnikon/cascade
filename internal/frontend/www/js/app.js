@@ -111,9 +111,8 @@ new Vue({
       { id: 'remotes',          label: 'Remotes' },
       { id: 'settings',         label: 'Settings' },
       { id: '_header_wizards',  label: 'Wizards', type: 'header' },
-      { id: 'wizard-simple-vpn', label: 'Simple Client VPN' },
-      { id: 'wizard-uplink-vpn', label: 'Cascade via WireGuard Uplink' },
       { id: 'wizard-cascade-s2s', label: 'Cascade ↔ Cascade S2S' },
+      { id: 'wizard-uplink-vpn', label: 'Add Cascade Uplink' },
     ],
 
     // ── Dashboard ──────────────────────────────────────────────────────────────
@@ -439,21 +438,6 @@ new Vue({
     speedtestError: '',
     speedtestHistory: [],
 
-    // ── Wizard: Simple Client VPN ─────────────────────────────────────────────
-    wizardVPN: {
-      step: 1,                // 1=protocol, 2=name, 3=dns+peer, 4=result
-	  protocol: 'amneziawg',  // 'wireguard' | 'amneziawg'
-      ifaceName: '',
-      dns: '',
-      peerName: 'My Device',
-      running: false,
-      error: '',
-      ifaceId: '',
-      peerId: '',
-      ifaceAddr: '',
-      ifacePort: 0,
-    },
-
     wizardUplink: {
       step: 1,          // 1=import conf, 2=source, 3=destination, 4=options, 5=apply
       // step 1
@@ -531,6 +515,8 @@ new Vue({
       // step 5 — apply
       applying: false,
       steps: [],
+      repairPairs: [],
+      repairKey: '',
       createdLocalIfaceId: '',
       createdRemoteIfaceId: '',
       createdSrcAliasId: '',

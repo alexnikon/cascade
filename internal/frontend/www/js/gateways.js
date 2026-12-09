@@ -305,6 +305,9 @@ async switchToRemote(remote) {
       this.api.setRemote(remote.id);
       this.settingsServerKey = null;
       this.activeRemoteId = remote.id;
+      this.clientGroups = [];
+      this.showPeerEditModal = false;
+      this.showQuickPeerCreate = false;
       this.peerRefreshSeq += 1;
       this.allPeerRefreshSeq += 1;
       // Reset current page data so stale local data isn't shown.
@@ -330,7 +333,7 @@ async switchToRemote(remote) {
       const selection = this._serverSelectionGeneration;
       this.switchPage('dashboard');
       try {
-        await Promise.all([this.loadTunnelInterfaces(), this.loadSettings()]);
+        await Promise.all([this.loadTunnelInterfaces(), this.loadSettings(), this.loadClientGroups()]);
       } catch (err) {
         if (selection !== this._serverSelectionGeneration) return;
         this.showToast(`Failed to connect to ${remote.name}: ${err.message}`, 'error');
@@ -349,6 +352,9 @@ switchToLocal() {
       this.api.clearRemote();
       this.settingsServerKey = null;
       this.activeRemoteId = null;
+      this.clientGroups = [];
+      this.showPeerEditModal = false;
+      this.showQuickPeerCreate = false;
       this.peerRefreshSeq += 1;
       this.allPeerRefreshSeq += 1;
       this.tunnelInterfaces = [];
@@ -374,6 +380,7 @@ switchToLocal() {
       // Reload interfaces explicitly so navigation can select the new item.
       this.loadTunnelInterfaces();
       this.loadSettings();
+      this.loadClientGroups();
     },
 
 async addRemote() {

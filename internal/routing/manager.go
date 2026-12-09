@@ -47,6 +47,12 @@ type Route struct {
 	CreatedAt      string `json:"createdAt"`
 }
 
+// RouteUpdate distinguishes an omitted description from an explicit empty string.
+type RouteUpdate struct {
+	Route
+	Description *string `json:"description"`
+}
+
 // RoutingTable is a kernel routing table discovered via ip rule show + rt_tables.
 type RoutingTable struct {
 	ID   *int   `json:"id"` // nil for the synthetic "all" entry
@@ -774,7 +780,7 @@ func (m *Manager) ToggleRoute(id string, enabled bool) (*Route, error) {
 // metric, table, gatewayId, gatewayGroupId) to a route.
 // Disabled routes are only updated in SQLite.
 // Enabled routes are re-applied to the kernel (del old → add new).
-func (m *Manager) UpdateRoute(id string, data Route) (*Route, error) {
+func (m *Manager) UpdateRoute(id string, data RouteUpdate) (*Route, error) {
 	r, err := m.getOrNotFound(id)
 	if err != nil {
 		return nil, err
@@ -783,8 +789,8 @@ func (m *Manager) UpdateRoute(id string, data Route) (*Route, error) {
 	// Save old values for kernel rollback.
 	old := *r
 
-	if data.Description != "" {
-		r.Description = data.Description
+	if data.Description != nil {
+		r.Description = *data.Description
 	}
 	if data.Destination != "" {
 		r.Destination = data.Destination

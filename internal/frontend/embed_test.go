@@ -936,7 +936,7 @@ func TestFrontendClientExpiryUsesLocalDateTime(t *testing.T) {
 	}
 	app := readFrontendJavaScript(t)
 	index := string(indexContent)
-	section := func(startMarker, endMarker string) string {
+	section := func(index, startMarker, endMarker string) string {
 		start := strings.Index(index, startMarker)
 		if start == -1 {
 			t.Fatalf("expiry form marker not found: %s", startMarker)
@@ -947,8 +947,8 @@ func TestFrontendClientExpiryUsesLocalDateTime(t *testing.T) {
 		}
 		return index[start : start+end]
 	}
-	quickCreate := section(`<div v-if="showQuickPeerCreate"`, `<div v-if="peerDelete"`)
-	peerEdit := section(`<div v-if="showPeerEditModal && peerEditForm._peer"`, `<div v-if="activePage === 'wizard-simple-vpn'"`)
+	quickCreate := section(index, `<div v-if="showQuickPeerCreate"`, `<div v-if="peerDelete"`)
+	peerEdit := section(readEmbedded(t, "templates/modals/peers.html"), `<div v-if="showPeerEditModal && peerEditForm._peer"`, `<!-- Delete Dialog -->`)
 
 	for name, form := range map[string]string{
 		"New Client":  quickCreate,
@@ -1590,8 +1590,8 @@ func TestNativeSelectsUseSharedContentSizing(t *testing.T) {
 		t.Fatal("rendered frontend has no selects")
 	}
 	for _, selectTag := range selects {
-		// The sidebar picker fills the server identity row.
 		if strings.Contains(selectTag, `class="nav-server-select" aria-label="Server"`) {
+			// The sidebar picker fills the available width.
 			continue
 		}
 		if !strings.Contains(selectTag, "v-content-select") {

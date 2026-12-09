@@ -76,8 +76,8 @@
               <!-- Action buttons -->
               <div class="diag-utility-actions" style="display:flex; gap:8px;">
                 <button @click="pingStart" :disabled="pingRunning || !pingHost.trim()"
-                  class="text-sm text-white rounded"
-                  style="padding:7px 20px; border:none; cursor:pointer; font-weight:500;"
+                  class="ui-standard-action text-sm text-white rounded"
+                  style="border:none; cursor:pointer; font-weight:500;"
                   :style="{ background: pingRunning || !pingHost.trim() ? '#6b7280' : '#2563eb', cursor: pingRunning || !pingHost.trim() ? 'not-allowed' : 'pointer' }">
                   {{ pingRunning ? 'Pinging…' : 'Ping' }}
                 </button>
@@ -137,8 +137,8 @@
               <!-- Action buttons -->
               <div class="diag-utility-actions" style="display:flex; gap:8px;">
                 <button @click="traceStart" :disabled="traceRunning || !traceHost.trim()"
-                  class="text-sm text-white rounded"
-                  style="padding:7px 20px; border:none; cursor:pointer; font-weight:500;"
+                  class="ui-standard-action text-sm text-white rounded"
+                  style="border:none; cursor:pointer; font-weight:500;"
                   :style="{ background: traceRunning || !traceHost.trim() ? '#6b7280' : '#2563eb', cursor: traceRunning || !traceHost.trim() ? 'not-allowed' : 'pointer' }">
                   {{ traceRunning ? 'Tracing…' : traceType === 'mtr' ? 'Run MTR' : 'Traceroute' }}
                 </button>

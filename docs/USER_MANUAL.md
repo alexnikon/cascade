@@ -1174,35 +1174,6 @@ Access wizards via the **Wizards** section in the sidebar (click to expand/colla
 
 ---
 
-### Wizard: Simple Client VPN
-
-Creates a ready-to-use WireGuard/AWG interface for client peers in a few clicks.
-
-**Steps:**
-1. Choose protocol (WireGuard or AmneziaWG)
-2. Name the interface and set DNS
-3. Add the first peer
-4. Done — QR code and config are ready to share
-
----
-
-### Wizard: Cascade via WireGuard Uplink
-
-Connects Cascade as a client to an upstream WireGuard server and routes selected client traffic through it using PBR.
-
-**Use case:** route specific clients or destinations through a rented VPN server, while keeping other traffic on the default gateway.
-
-**Steps:**
-1. **Import `.conf`** — paste or upload the upstream server's WireGuard config. The wizard parses the public key, endpoint, and allowed IPs automatically.
-2. **Source** — select which client interfaces (and their peers) should use this uplink. The wizard can create a source alias automatically.
-3. **Destination** — choose what traffic to route through the uplink: all traffic, specific countries (GeoIP), or an AS number.
-4. **Options** — set interface name, gateway name, MSS clamping, and fallback policy.
-5. **Apply** — the wizard creates the uplink interface, starts it, creates aliases, a gateway, a PBR firewall rule, and a masquerade NAT rule.
-
-> **Note:** The uplink interface is created with **Disable Routes** enabled — routing is handled entirely by the PBR rule, not by wg-quick.
-
----
-
 ### Wizard: Cascade ↔ Cascade S2S
 
 Interconnects two Cascade routers over a WireGuard or AWG site-to-site tunnel and sets up PBR so selected clients on the local server route through the remote server.
@@ -1222,6 +1193,18 @@ Interconnects two Cascade routers over a WireGuard or AWG site-to-site tunnel an
    - Creates a return route and NAT on the remote server
 
 > **PSK sync:** the wizard first imports local params into the remote (which generates the PSK), then re-exports remote params (PSK now included) and imports into local — both sides end up with the same PSK.
+
+#### Repair an existing S2S connection
+
+Run the wizard again for the same remote and review the existing pair when the
+wizard offers **Repair**. If several pairs match, select the tunnel you intend
+to repair. Use the original source, destination, and protocol settings.
+
+Repair reuses matching configuration and restores missing items when the existing
+tunnel and its routing can be verified. Review any discrepancies shown in the
+result. Repair preserves the current settings when it finds a mismatch. If it
+creates a missing PBR rule, review the pending changes under **Firewall → Rules**
+and apply the firewall draft there.
 
 The gateway monitors the remote transit IP by default. This checks tunnel peer
 reachability, not internet access. Changing Monitor IP to a public address makes
@@ -1243,3 +1226,20 @@ inspect them before retrying to avoid duplicate configuration. Remote NAT always
 uses an explicit client-subnet alias, including when the local alias option is off.
 Administrative gateway toggles update only `adminDown`. Monitor target changes
 are logged separately; an empty target means the gateway IP.
+
+---
+
+### Wizard: Add Cascade Uplink
+
+Connects Cascade as a client to an upstream WireGuard server and routes selected client traffic through it using PBR.
+
+**Use case:** route specific clients or destinations through a rented VPN server, while keeping other traffic on the default gateway.
+
+**Steps:**
+1. **Import `.conf`** — paste or upload the upstream server's WireGuard config. The wizard parses the public key, endpoint, and allowed IPs automatically.
+2. **Source** — select which client interfaces (and their peers) should use this uplink. The wizard can create a source alias automatically.
+3. **Destination** — choose what traffic to route through the uplink: all traffic, specific countries (GeoIP), or an AS number.
+4. **Options** — set interface name, gateway name, MSS clamping, and fallback policy.
+5. **Apply** — the wizard creates the uplink interface, starts it, creates aliases, a gateway, a PBR firewall rule, and a masquerade NAT rule.
+
+> **Note:** The uplink interface is created with **Disable Routes** enabled — routing is handled entirely by the PBR rule, not by wg-quick.

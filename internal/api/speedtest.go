@@ -87,7 +87,7 @@ type SpeedtestRecord struct {
 	Duration    int      `json:"duration"`
 	Streams     int      `json:"streams"`
 	Status      string   `json:"status"`
-	Via         string   `json:"via"` // "tunnel" | "internet"
+	Via         string   `json:"via"` // "tunnel" | "manual" | "internet"
 	SendMbps    *float64 `json:"sendMbps"`
 	RecvMbps    *float64 `json:"recvMbps"`
 	Retransmits *int     `json:"retransmits"`
@@ -191,7 +191,7 @@ type SpeedtestRunRequest struct {
 	ToRemoteId   string `json:"toRemoteId"`   // "" = local, else remote id
 	Host         string `json:"host"`         // IP/hostname for iperf3 client to connect to
 	BindAddr     string `json:"bindAddr"`     // optional: bind address for iperf3 client (to-interface IP)
-	Via          string `json:"via"`          // "tunnel" | "internet"
+	Via          string `json:"via"`          // "tunnel" | "manual" | "internet"
 	Duration     int    `json:"duration"`
 	Streams      int    `json:"streams"`
 }

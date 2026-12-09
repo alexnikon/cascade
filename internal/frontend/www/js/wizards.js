@@ -3,122 +3,7 @@
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const wizardMethods = {
-wizardVPNPickPort() {
-      const usedPorts = new Set((this.tunnelInterfaces || []).map(i => i.listenPort));
-      usedPorts.add(443); // always skip — Caddy QUIC
-      for (let attempts = 0; attempts < 200; attempts++) {
-        const p = Math.floor(Math.random() * 600) + 400; // 400–999
-        if (!usedPorts.has(p)) return p;
-      }
-      return 8443; // last-resort fallback
-    },
-
-wizardVPNInit() {
-      this.wizardVPN = {
-        step: 1,
-		protocol: 'amneziawg',
-        ifaceName: '',
-        dns: this.globalSettings.dns || '',
-        peerName: 'My Device',
-        running: false,
-        error: '',
-        ifaceId: '',
-        peerId: '',
-        ifaceAddr: '',
-        ifacePort: 0,
-        startWarning: '',
-      };
-    },
-
-async wizardVPNRun() {
-      this.wizardVPN.running = true;
-      this.wizardVPN.error = '';
-      try {
-        const proto = this.wizardVPN.protocol;
-        let awgParams = null;
-
-        // Generate AWG obfuscation params if needed
-        if (proto === 'amneziawg') {
-          const host = (this.globalSettings.resolvedPublicIP || '').trim();
-          const isIPv4 = /^\d+\.\d+\.\d+\.\d+$/.test(host);
-          const isIPv6 = host.includes(':');
-          const isDomain = host && !isIPv4 && !isIPv6;
-          const profile = isDomain ? 'quic_burst' : 'tls_client_hello';
-          const res = await this.api.call({
-            method: 'post',
-            path: '/templates/generate',
-			body: { profile, intensity: 'medium', host: isDomain ? host : '', protocolVersion: '3.1' },
-          });
-          awgParams = res.params;
-        }
-
-        // Pick a low port (443 preferred, fallback random 400–999)
-        const wizardPort = this.wizardVPNPickPort();
-
-        // Create + start interface via quick-create
-        const qcBody = {
-		  protocol: proto === 'amneziawg' ? 'amneziawg-3.1' : 'wireguard-1.0',
-        };
-        const trimmedName = (this.wizardVPN.ifaceName || '').trim();
-        if (trimmedName) qcBody.name = trimmedName;
-
-        const qcData = await this.api.call({ method: 'post', path: '/tunnel-interfaces/quick-create', body: qcBody });
-        const ifaceId = qcData.interface.id;
-        this.wizardVPN.ifaceId = ifaceId;
-        this.wizardVPN.ifaceAddr = qcData.interface.address || '';
-
-        // Apply port, DNS override and/or AWG params via PATCH (always needed for port)
-        const patch = { listenPort: wizardPort };
-        if (this.wizardVPN.dns) patch.dns = this.wizardVPN.dns;
-        if (awgParams) patch.settings = awgParams;
-        await this.api.call({ method: 'patch', path: `/tunnel-interfaces/${ifaceId}`, body: patch });
-        // PATCH with listenPort triggers restart automatically (wg-quick rebind)
-        this.wizardVPN.ifacePort = wizardPort;
-
-        // Create first peer
-        const peerRes = await this.api.call({
-          method: 'post',
-          path: `/tunnel-interfaces/${ifaceId}/peers`,
-          body: {
-            name: (this.wizardVPN.peerName || '').trim() || 'My Device',
-            peerType: 'client',
-            generateKeys: true,
-            autoAllocateIP: true,
-            persistentKeepalive: 25,
-          },
-        });
-        const peerId = peerRes.peer.id;
-        this.wizardVPN.peerId = peerId;
-        this.wizardVPN.step = 4;
-
-        // Wait for the async restart goroutine (PATCH with listenPort triggers
-        // restart in a goroutine — the API returns before wg-quick finishes).
-        await new Promise(r => setTimeout(r, 2500));
-        await this.loadTunnelInterfaces();
-        const created = this.tunnelInterfaces.find(i => i.id === ifaceId);
-        if (created && !created.enabled) {
-          this.wizardVPN.startWarning = `Interface ${ifaceId} was created but failed to start — UDP port ${wizardPort} may be in use. Go to Interfaces to start it manually or change the port.`;
-        }
-      } catch (err) {
-        this.wizardVPN.error = err.message || 'Unknown error';
-      } finally {
-        this.wizardVPN.running = false;
-      }
-    },
-
-wizardVPNReset() {
-      this.wizardVPNInit();
-    },
-
-wizardVPNDownload() {
-      this.downloadPeerConfig({
-        id: this.wizardVPN.peerId,
-        name: this.wizardVPN.peerName || 'My Device',
-        interfaceId: this.wizardVPN.ifaceId,
-      });
-    },
-
-    // ── Wizard: Cascade via WireGuard Uplink ─────────────────────────────────
+    // ── Wizard: Add Cascade Uplink ─────────────────────────────────
 
 wizardUplinkInit() {
       const w = this.wizardUplink;
@@ -479,7 +364,7 @@ async wizardS2SInit() {
       w.dstType = 'all'; w.dstCountries = []; w.dstASN = ''; w.dstNegate = false; w.dstAliasName = '';
 	  w.protocol = 'amneziawg-3.1'; w.mssClamp = true; w.fallback = 'drop';
       w.localIfaceName = ''; w.remoteIfaceName = ''; w.gatewayName = ''; w.fwRuleName = '';
-      w.applying = false; w.steps = [];
+      w.applying = false; w.steps = []; w.repairPairs = []; w.repairKey = '';
       w.createdLocalIfaceId = ''; w.createdRemoteIfaceId = '';
       w.createdSrcAliasId = ''; w.createdDstAliasId = '';
       w.createdGatewayId = ''; w.createdFwRuleId = '';
@@ -555,16 +440,20 @@ async wizardS2SAddRemote() {
     },
 
 wizardS2SClientIfaces() {
-      return (this.tunnelInterfaces || []).filter(i => !i.disableRoutes);
+      return (this.tunnelInterfaces || []).filter(i => !i.disableRoutes && this.wizardS2SIfaceSubnet(i));
     },
 
 wizardS2SIfaceSubnet(iface) {
-      if (!iface || !iface.address) return '';
-      const parts = iface.address.split('/');
-      if (parts.length < 2) return iface.address;
-      const ipParts = parts[0].split('.');
-      ipParts[3] = '0';
-      return ipParts.join('.') + '/' + parts[1];
+      const match = /^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/.exec(iface?.address || '');
+      if (!match) return '';
+      const octets = match[1].split('.').map(Number);
+      const prefix = Number(match[2]);
+      if (prefix < 1 || prefix > 32 || octets.some(octet => octet > 255)) return '';
+      const network = octets.map((octet, index) => {
+        const bits = Math.max(0, Math.min(8, prefix - index * 8));
+        return octet & (0xff << (8 - bits));
+      });
+      return network.join('.') + '/' + prefix;
     },
 
 wizardS2SToggleIface(id) {
@@ -575,7 +464,7 @@ wizardS2SToggleIface(id) {
 
 wizardS2SSelectedSubnets() {
       return this.wizardS2S.selectedIfaceIds.map(id => {
-        const iface = (this.tunnelInterfaces || []).find(i => i.id === id);
+        const iface = this.wizardS2SClientIfaces().find(i => i.id === id);
         return iface ? this.wizardS2SIfaceSubnet(iface) : '';
       }).filter(Boolean);
     },
@@ -609,10 +498,62 @@ wizardS2SStepSet(idx, status, detail) {
       });
     },
 
-async wizardS2SApply() {
+async wizardS2SFindPairs(remote, localInterfaces) {
+      const locals = localInterfaces.filter(i => i.disableRoutes && i.publicKey && i.address?.endsWith('/30'));
+      if (!locals.length) return [];
+      const { interfaces } = await remote('get', '/tunnel-interfaces');
+      const peers = async (request, iface) => (await request('get', '/tunnel-interfaces/' + iface.id + '/peers')).peers;
+      const localRequest = (method, path) => this.api.call({ method, path });
+      const pairs = [];
+      for (const local of locals) {
+        const candidates = interfaces.filter(i => i.disableRoutes &&
+          i.address !== local.address && this.wizardS2SIfaceSubnet(i) === this.wizardS2SIfaceSubnet(local));
+        if (!candidates.length) continue;
+        const localPeers = await peers(localRequest, local);
+        for (const target of candidates) {
+          if (!target.publicKey) continue;
+          const remotePeers = await peers(remote, target);
+          const findPeer = (list, iface) => list.find(p => p.peerType === 'interconnect' &&
+            p.publicKey === iface.publicKey && p.address?.split('/')[0] === iface.address.split('/')[0]);
+          const localPeer = findPeer(localPeers, target);
+          const remotePeer = findPeer(remotePeers, local);
+          // The wizard imports the remote peer first. That peer carries the PSK
+          // needed to finish the local import after an interrupted setup.
+          if (remotePeer && (localPeer || (!localPeers.length && remotePeers.length === 1))) {
+            pairs.push({ key: local.id + ':' + target.id, local, target,
+              missingLocalPeer: !localPeer, disabledPeer: !remotePeer.enabled || localPeer?.enabled === false });
+          }
+        }
+      }
+      return pairs;
+    },
+
+async wizardS2SEnsure(items, candidate, matches, create) {
+      const existing = items.filter(candidate);
+      if (existing.length === 0) return { object: await create(), status: 'Created' };
+      if (existing.length !== 1 || !matches(existing[0])) {
+        throw new Error('Existing configuration differs from the requested settings or is ambiguous. Kept unchanged.');
+      }
+      return { object: existing[0], status: 'Reused' };
+    },
+
+wizardS2SMatchesRoute(route, iface, nextHop) {
+      return route.dev === iface && route.gateway === nextHop && route.enabled &&
+        (!route.table || route.table === 'main' || route.table === '254') &&
+        !route.gatewayId && !route.gatewayGroupId;
+    },
+
+async wizardS2SApply(repairKey = '', createNew = false) {
       const w = this.wizardS2S;
       if (w.applying) return;
       w.applying = true; w.steps = []; w.done = false; w.fatalError = '';
+      w.createdSrcAliasId = ''; w.createdDstAliasId = ''; w.createdFwRuleId = '';
+      w.repairPairs = []; w.repairKey = '';
+      const sources = this.wizardS2SSelectedSubnets();
+      if (!sources.length || sources.length !== w.selectedIfaceIds.length) {
+        w.fatalError = 'Select at least one available client interface with an IPv4 subnet.';
+        w.applying = false; return;
+      }
       const rid = w.remoteId;
       if (w.monitorMode === 'internet') {
         const ip = (w.monitorIP || '').trim();
@@ -628,175 +569,285 @@ async wizardS2SApply() {
         } catch (e) { w.fatalError = e.message; w.applying = false; return; }
       }
 
-      // Step 0: Pre-flight — verify source subnets are not already routed/NATed on remote.
-      // Prevents partial execution when two servers share the same client subnets
-      // (e.g. two Cascade nodes routing to the same exit via the same remote).
-      if (w.selectedIfaceIds.length > 0) {
-        const sp = this.wizardS2SStepAdd('Checking source subnet availability on remote');
-        this.wizardS2SStepSet(sp, 'running');
-
-        const localSubnets = this.wizardS2SSelectedSubnets();
-        this.wizardS2SStepSet(sp, 'running', `Local subnets: ${localSubnets.join(', ')}`);
-
-        // Fetch NAT rules and static routes from remote independently so we can report
-        // which fetch failed; do NOT silently swallow errors as "no subnets".
-        let natRules = null, remoteRoutes = null, fetchErr = '';
-        try { natRules = (await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/nat/rules' })).rules || []; }
-        catch (e) { fetchErr += `NAT rules: ${e.message}; `; }
-        try { remoteRoutes = (await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/routing/routes' })).routes || []; }
-        catch (e) { fetchErr += `Routes: ${e.message}; `; }
-
-        if (natRules === null && remoteRoutes === null) {
-          // Both fetches failed — cannot verify, block the wizard.
-          const msg = `Cannot reach remote to verify subnet availability: ${fetchErr.trimEnd()}`;
-          this.wizardS2SStepSet(sp, 'error', msg);
-          w.fatalError = msg; w.applying = false; return;
-        }
-
-        // Collect all subnets already known on remote: NAT sources + static route destinations
-        const remoteSubnets = [];
-        for (const rule of (natRules || [])) {
-          if (rule.source) remoteSubnets.push(rule.source);
-        }
-        for (const route of (remoteRoutes || [])) {
-          if (route.destination) remoteSubnets.push(route.destination);
-        }
-
-        if (fetchErr) {
-          // Partial fetch — note it but continue with what we have
-          this.wizardS2SStepSet(sp, 'running', `Partial data (${fetchErr.trimEnd()}) — ${remoteSubnets.length} subnets found`);
-        }
-
-        const conflicts = localSubnets.filter(s => remoteSubnets.includes(s));
-        if (conflicts.length > 0) {
-          const msg = `Source subnet(s) already present on remote: ${conflicts.join(', ')}. Another server may already route these subnets through this exit.`;
-          this.wizardS2SStepSet(sp, 'error', msg);
-          w.fatalError = msg; w.applying = false; return;
-        }
-
-        this.wizardS2SStepSet(sp, 'ok', `No conflicts — remote has ${remoteSubnets.length} existing subnet entries${fetchErr ? ' (partial data)' : ''}`);
-      }
-
-      // Step 1: Find free /30 — check both local and remote interfaces
-      const s0 = this.wizardS2SStepAdd('Allocating S2S subnet');
-      this.wizardS2SStepSet(s0, 'running');
-      let remoteAddresses = [];
+      const remote = (method, path, body) => this.api.remoteCall({ remoteId: rid, method, path, body });
+      const local = (path) => this.api.call({ method: 'get', path });
+      let repair;
+      let snapshot;
       try {
-        const remoteIfaces = await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/tunnel-interfaces' });
-        remoteAddresses = ((remoteIfaces.interfaces || remoteIfaces || []).map(i => i.address)).filter(Boolean);
-        this.wizardS2SStepSet(s0, 'running', `Local: ${(this.tunnelInterfaces||[]).length} ifaces, remote: ${remoteAddresses.length} ifaces`);
+        const { interfaces } = await this.api.getTunnelInterfaces();
+        const pairs = await this.wizardS2SFindPairs(remote, interfaces);
+        if (pairs.length && !repairKey && !createNew) {
+          w.repairPairs = pairs;
+          w.repairKey = pairs.length === 1 ? pairs[0].key : '';
+          w.applying = false;
+          return;
+        }
+        if (repairKey) {
+          repair = pairs.find(pair => pair.key === repairKey);
+          if (!repair) throw new Error('The selected S2S pair could no longer be verified.');
+          w.repairPairs = [];
+          if (repair.local.protocol !== repair.target.protocol) {
+            throw new Error('The two interfaces use different protocols. Kept unchanged.');
+          }
+          if (repair.local.protocol !== w.protocol) throw new Error('The existing pair uses ' + repair.local.protocol + '. Select that protocol in Options.');
+          const [aliases, remoteAliases, gateways, routes, nat, rules, pending] = await Promise.all([
+            local('/aliases'), remote('get', '/aliases'), local('/gateways'),
+            remote('get', '/routing/routes'), remote('get', '/nat/rules'),
+            local('/firewall/rules'), local('/firewall/pending'),
+          ]);
+          snapshot = { aliases: aliases || [], remoteAliases: remoteAliases || [], gateways: gateways.gateways, routes: routes.routes,
+            nat: nat.rules, rules, pending: pending.hasPendingChanges };
+          if (Object.values(snapshot).some(value => value == null)) throw new Error('Could not verify existing configuration.');
+          for (const cidr of sources) {
+            const routes = snapshot.routes.filter(route => route.destination === cidr);
+            if (routes.length && (routes.length !== 1 || !this.wizardS2SMatchesRoute(routes[0], repair.target.id, repair.local.address.split('/')[0]))) {
+              const actual = routes.map(route => (route.gateway || 'no next hop') + ' via ' + (route.dev || 'unspecified interface') +
+                (route.enabled ? '' : ' (disabled)')).join(', ');
+              throw new Error(cidr + ': existing return route ' + actual + ' differs from the selected tunnel. Kept unchanged.');
+            }
+          }
+        } else if (interfaces.some(iface => iface.name === w.localIfaceName)) {
+          throw new Error('An interface with the requested name exists, but its S2S pair could not be verified. Kept unchanged.');
+        }
       } catch (e) {
-        this.wizardS2SStepSet(s0, 'running', 'Could not fetch remote interfaces — checking local only');
+        w.fatalError = e.message; w.applying = false; return;
       }
-      const subnet = this.wizardS2SFreeSubnet(remoteAddresses);
-      if (!subnet) {
-        this.wizardS2SStepSet(s0, 'error', '10.255.255.0/24 exhausted on local or remote');
-        w.fatalError = 'No free /30 in 10.255.255.0/24'; w.applying = false; return;
-      }
-      this.wizardS2SStepSet(s0, 'ok', `${subnet.localAddr} ↔ ${subnet.remoteAddr}`);
 
-      // Step 2: Create local S2S interface
-      const s1 = this.wizardS2SStepAdd('Creating local S2S interface');
-      this.wizardS2SStepSet(s1, 'running');
-      let localIfaceId = '';
-      let localSettings = null;
-      try {
-        const body = { name: w.localIfaceName, address: subnet.localAddr, disableRoutes: true, protocol: w.protocol };
-        const res = await this.api.createTunnelInterface(body);
-        const iface = res.interface || res;
-        localIfaceId = iface.id || '';
-        localSettings = iface.settings || null;
+      const ensure = async (items, candidate, matches, create) => {
+        if (!repair) return { object: await create(), status: 'Created' };
+        return this.wizardS2SEnsure(items, candidate, matches, create);
+      };
+      const sameEntries = (entries) => Array.isArray(entries) &&
+        new Set(entries).size === new Set(sources).size && sources.every(cidr => entries.includes(cidr));
+      const named = (name) => item => item.name === name;
+      let subnet, localIfaceId, remoteIfaceId;
+      if (repair) {
+        localIfaceId = repair.local.id;
+        remoteIfaceId = repair.target.id;
+        subnet = { localIP: repair.local.address.split('/')[0], remoteIP: repair.target.address.split('/')[0] };
         w.createdLocalIfaceId = localIfaceId;
-        await this.api.startTunnelInterface({ interfaceId: localIfaceId }).catch(() => {});
-        await this.loadTunnelInterfaces();
-        this.wizardS2SStepSet(s1, 'ok', w.localIfaceName);
-      } catch (e) {
-        this.wizardS2SStepSet(s1, 'error', e.message);
-        w.fatalError = e.message; w.applying = false; return;
-      }
-
-      // Step 3: Create remote S2S interface
-      const s2 = this.wizardS2SStepAdd('Creating remote S2S interface');
-      this.wizardS2SStepSet(s2, 'running');
-      let remoteIfaceId = '';
-      try {
-        const body = { name: w.remoteIfaceName, address: subnet.remoteAddr, disableRoutes: true, protocol: w.protocol };
-		// Copy the exact shared settings, including the AWG 3.1 header key.
-		if (w.protocol.startsWith('amneziawg-') && localSettings) body.settings = localSettings;
-        const res = await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/tunnel-interfaces', body });
-        const remoteIface = res.interface || res;
-        remoteIfaceId = remoteIface.id || '';
         w.createdRemoteIfaceId = remoteIfaceId;
-        await this.api.remoteCall({ remoteId: rid, method: 'post', path: `/tunnel-interfaces/${remoteIfaceId}/start`, body: {} }).catch(() => {});
-        this.wizardS2SStepSet(s2, 'ok', w.remoteIfaceName);
-      } catch (e) {
-        this.wizardS2SStepSet(s2, 'error', e.message);
-        w.fatalError = e.message; w.applying = false; return;
+        const step = this.wizardS2SStepAdd('Checking existing S2S pair');
+        if (!repair.local.enabled || !repair.target.enabled) {
+          w.fatalError = 'The existing S2S pair has a disabled interface. Kept unchanged.';
+          this.wizardS2SStepSet(step, 'error', w.fatalError);
+          w.applying = false; return;
+        }
+        try {
+          if (repair.disabledPeer) throw new Error('An interconnect peer is disabled. Kept unchanged.');
+          if (repair.local.protocol.startsWith('amneziawg')) {
+            const sharedFields = ['s1', 's2', 's3', 's4', 'h1', 'h2', 'h3', 'h4', 'headerProtectionKey'];
+            const differences = sharedFields.filter(field => repair.local.settings?.[field] !== repair.target.settings?.[field]);
+            if (differences.length) {
+              throw new Error('AmneziaWG settings differ between the endpoints: ' + differences.join(', ') + '. Kept unchanged.');
+            }
+          }
+          if (repair.missingLocalPeer) {
+            const params = await remote('get', '/tunnel-interfaces/' + remoteIfaceId + '/export-params');
+            if (params.publicKey !== repair.target.publicKey || !params.presharedKey) {
+              throw new Error('The existing remote peer could not be verified for key exchange.');
+            }
+            await this.api.call({ method: 'post', path: '/tunnel-interfaces/' + localIfaceId + '/peers/import-json', body: params });
+          }
+          this.wizardS2SStepSet(step, 'ok', repair.missingLocalPeer ? 'Restored missing local peer' : 'Reused tunnel interfaces and peers');
+        } catch (e) {
+          this.wizardS2SStepSet(step, 'error', e.message);
+          w.fatalError = e.message; w.applying = false; return;
+        }
+      } else {
+        // Step 0: Pre-flight — verify source subnets are not already routed/NATed on remote.
+        // Prevents partial execution when two servers share the same client subnets
+        // (e.g. two Cascade nodes routing to the same exit via the same remote).
+        {
+          const sp = this.wizardS2SStepAdd('Checking source subnet availability on remote');
+          this.wizardS2SStepSet(sp, 'running');
+
+          this.wizardS2SStepSet(sp, 'running', `Local subnets: ${sources.join(', ')}`);
+
+          // Fetch NAT rules and static routes from remote independently so we can report
+          // which fetch failed; do NOT silently swallow errors as "no subnets".
+          let natRules = null, remoteRoutes = null, fetchErr = '';
+          try { natRules = (await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/nat/rules' })).rules || []; }
+          catch (e) { fetchErr += `NAT rules: ${e.message}; `; }
+          try { remoteRoutes = (await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/routing/routes' })).routes || []; }
+          catch (e) { fetchErr += `Routes: ${e.message}; `; }
+
+          if (natRules === null && remoteRoutes === null) {
+            // Both fetches failed — cannot verify, block the wizard.
+            const msg = `Cannot reach remote to verify subnet availability: ${fetchErr.trimEnd()}`;
+            this.wizardS2SStepSet(sp, 'error', msg);
+            w.fatalError = msg; w.applying = false; return;
+          }
+
+          // Collect all subnets already known on remote: NAT sources + static route destinations
+          const remoteSubnets = [];
+          for (const rule of (natRules || [])) {
+            if (rule.source) remoteSubnets.push(rule.source);
+          }
+          for (const route of (remoteRoutes || [])) {
+            if (route.destination) remoteSubnets.push(route.destination);
+          }
+
+          if (fetchErr) {
+            // Partial fetch — note it but continue with what we have
+            this.wizardS2SStepSet(sp, 'running', `Partial data (${fetchErr.trimEnd()}) — ${remoteSubnets.length} subnets found`);
+          }
+
+          const conflicts = sources.filter(s => remoteSubnets.includes(s));
+          if (conflicts.length > 0) {
+            const msg = `Source subnet(s) already present on remote: ${conflicts.join(', ')}. Another server may already route these subnets through this exit.`;
+            this.wizardS2SStepSet(sp, 'error', msg);
+            w.fatalError = msg; w.applying = false; return;
+          }
+
+          this.wizardS2SStepSet(sp, 'ok', `No conflicts — remote has ${remoteSubnets.length} existing subnet entries${fetchErr ? ' (partial data)' : ''}`);
+        }
+
+        // Step 1: Find free /30 — check both local and remote interfaces
+        const s0 = this.wizardS2SStepAdd('Allocating S2S subnet');
+        this.wizardS2SStepSet(s0, 'running');
+        let remoteAddresses = [];
+        try {
+          const remoteIfaces = await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/tunnel-interfaces' });
+          remoteAddresses = ((remoteIfaces.interfaces || remoteIfaces || []).map(i => i.address)).filter(Boolean);
+          this.wizardS2SStepSet(s0, 'running', `Local: ${(this.tunnelInterfaces||[]).length} ifaces, remote: ${remoteAddresses.length} ifaces`);
+        } catch (e) {
+          this.wizardS2SStepSet(s0, 'running', 'Could not fetch remote interfaces — checking local only');
+        }
+        subnet = this.wizardS2SFreeSubnet(remoteAddresses);
+        if (!subnet) {
+          this.wizardS2SStepSet(s0, 'error', '10.255.255.0/24 exhausted on local or remote');
+          w.fatalError = 'No free /30 in 10.255.255.0/24'; w.applying = false; return;
+        }
+        this.wizardS2SStepSet(s0, 'ok', `${subnet.localAddr} ↔ ${subnet.remoteAddr}`);
+
+        // Step 2: Create local S2S interface
+        const s1 = this.wizardS2SStepAdd('Creating local S2S interface');
+        this.wizardS2SStepSet(s1, 'running');
+        let localSettings = null;
+        try {
+          const body = { name: w.localIfaceName, address: subnet.localAddr, disableRoutes: true, protocol: w.protocol };
+          const res = await this.api.createTunnelInterface(body);
+          const iface = res.interface || res;
+          localIfaceId = iface.id || '';
+          localSettings = iface.settings || null;
+          w.createdLocalIfaceId = localIfaceId;
+          await this.api.startTunnelInterface({ interfaceId: localIfaceId });
+          await this.loadTunnelInterfaces();
+          this.wizardS2SStepSet(s1, 'ok', w.localIfaceName);
+        } catch (e) {
+          this.wizardS2SStepSet(s1, 'error', e.message);
+          w.fatalError = e.message; w.applying = false; return;
+        }
+
+        // Step 3: Create remote S2S interface
+        const s2 = this.wizardS2SStepAdd('Creating remote S2S interface');
+        this.wizardS2SStepSet(s2, 'running');
+        try {
+          const body = { name: w.remoteIfaceName, address: subnet.remoteAddr, disableRoutes: true, protocol: w.protocol };
+          // Copy the exact shared settings, including the AWG 3.1 header key.
+          if (w.protocol.startsWith('amneziawg-') && localSettings) body.settings = localSettings;
+          const res = await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/tunnel-interfaces', body });
+          const remoteIface = res.interface || res;
+          remoteIfaceId = remoteIface.id || '';
+          w.createdRemoteIfaceId = remoteIfaceId;
+          await this.api.remoteCall({ remoteId: rid, method: 'post', path: `/tunnel-interfaces/${remoteIfaceId}/start`, body: {} });
+          this.wizardS2SStepSet(s2, 'ok', w.remoteIfaceName);
+        } catch (e) {
+          this.wizardS2SStepSet(s2, 'error', e.message);
+          w.fatalError = e.message; w.applying = false; return;
+        }
+
+        // Step 4: Exchange WireGuard params
+        // Order matters for PSK sync:
+        //   1. Export local (no PSK yet)  → import into remote  → remote generates PSK
+        //   2. Export remote (PSK present) → import into local   → local receives same PSK
+        // Reversing the export order causes both sides to generate independent PSKs → handshake failure.
+        const s3 = this.wizardS2SStepAdd('Exchanging WireGuard keys');
+        this.wizardS2SStepSet(s3, 'running');
+        try {
+          // export-params for disableRoutes=true already returns allowedIPs=0.0.0.0/0 — keep as-is.
+          const localParams = await this.api.call({ method: 'get', path: `/tunnel-interfaces/${localIfaceId}/export-params` });
+          await this.api.remoteCall({ remoteId: rid, method: 'post', path: `/tunnel-interfaces/${remoteIfaceId}/peers/import-json`, body: localParams });
+          // Remote now has an interconnect peer with a generated PSK — re-export to get it.
+          const remoteParams = await this.api.remoteCall({ remoteId: rid, method: 'get', path: `/tunnel-interfaces/${remoteIfaceId}/export-params` });
+          await this.api.call({ method: 'post', path: `/tunnel-interfaces/${localIfaceId}/peers/import-json`, body: remoteParams });
+          this.wizardS2SStepSet(s3, 'ok', 'Keys exchanged');
+        } catch (e) {
+          this.wizardS2SStepSet(s3, 'error', e.message);
+          w.fatalError = e.message; w.applying = false; return;
+        }
+
       }
 
-      // Step 4: Exchange WireGuard params
-      // Order matters for PSK sync:
-      //   1. Export local (no PSK yet)  → import into remote  → remote generates PSK
-      //   2. Export remote (PSK present) → import into local   → local receives same PSK
-      // Reversing the export order causes both sides to generate independent PSKs → handshake failure.
-      const s3 = this.wizardS2SStepAdd('Exchanging WireGuard keys');
-      this.wizardS2SStepSet(s3, 'running');
-      try {
-        // export-params for disableRoutes=true already returns allowedIPs=0.0.0.0/0 — keep as-is.
-        const localParams = await this.api.call({ method: 'get', path: `/tunnel-interfaces/${localIfaceId}/export-params` });
-        await this.api.remoteCall({ remoteId: rid, method: 'post', path: `/tunnel-interfaces/${remoteIfaceId}/peers/import-json`, body: localParams });
-        // Remote now has an interconnect peer with a generated PSK — re-export to get it.
-        const remoteParams = await this.api.remoteCall({ remoteId: rid, method: 'get', path: `/tunnel-interfaces/${remoteIfaceId}/export-params` });
-        await this.api.call({ method: 'post', path: `/tunnel-interfaces/${localIfaceId}/peers/import-json`, body: remoteParams });
-        this.wizardS2SStepSet(s3, 'ok', 'Keys exchanged');
-      } catch (e) {
-        this.wizardS2SStepSet(s3, 'error', e.message);
-        w.fatalError = e.message; w.applying = false; return;
-      }
-
-      // Step 6: Source alias
-      if (w.createSrcAlias && w.selectedIfaceIds.length > 0) {
+      // Source alias
+      if (w.createSrcAlias) {
         const s4 = this.wizardS2SStepAdd('Creating source alias');
         this.wizardS2SStepSet(s4, 'running');
         try {
-          const subnets = this.wizardS2SSelectedSubnets();
-          const res = await this.api.createAlias({ name: w.srcAliasName, type: 'network', entries: subnets });
-          w.createdSrcAliasId = (res.alias || res).id || '';
-          this.wizardS2SStepSet(s4, 'ok', subnets.join(', '));
+          const subnets = sources;
+          const { object, status } = await ensure(snapshot?.aliases, named(w.srcAliasName),
+            alias => alias.type === 'network' && sameEntries(alias.entries),
+            async () => { const res = await this.api.createAlias({ name: w.srcAliasName, type: 'network', entries: subnets }); return res.alias || res; });
+          w.createdSrcAliasId = object.id || '';
+          if (!w.createdSrcAliasId) throw new Error('Source alias was not created');
+          this.wizardS2SStepSet(s4, 'ok', status + ': ' + subnets.join(', '));
         } catch (e) {
           this.wizardS2SStepSet(s4, 'warn', e.message + ' — continuing');
         }
       }
 
-      // Step 6: Destination alias (GEO/AS)
+      // Destination alias (GEO/AS)
       if (w.dstType !== 'all') {
         const s5 = this.wizardS2SStepAdd('Creating destination alias');
         this.wizardS2SStepSet(s5, 'running');
         try {
-          const res = await this.api.createAlias({ name: w.dstAliasName, type: 'ipset', entries: [] });
-          const aliasId = (res.alias || res).id || '';
-          w.createdDstAliasId = aliasId;
-          const genBody = w.dstType === 'geo'
-            ? { country: w.dstCountries.join(','), asn: '', asnList: '' }
-            : { country: '', asn: w.dstASN.trim(), asnList: '' };
-          const genRes = await this.api.generateAlias({ id: aliasId, ...genBody });
-          const jobId = genRes.jobId;
-          let finished = false;
-          while (!finished) {
-            await new Promise(r => setTimeout(r, 1000));
-            const st = await this.api.getAliasJobStatus({ id: aliasId, jobId });
-            this.wizardS2SStepSet(s5, 'running', (st.progress || 0) + '% loaded…');
-            if (st.status === 'done') { finished = true; }
-            if (st.status === 'error') throw new Error(st.error || 'Generation failed');
+          const countries = w.dstType === 'geo' ? w.dstCountries.map(code => code.toUpperCase()).sort().join(',') : '';
+          const asn = w.dstType === 'as' ? w.dstASN.trim() : '';
+          const existing = snapshot?.aliases.filter(named(w.dstAliasName)) || [];
+          if (existing.length) {
+            const { object } = await this.wizardS2SEnsure(existing, () => true, alias => {
+              const opts = alias.generatorOpts || {};
+              return alias.type === 'ipset' && alias.entryCount > 0 &&
+                (opts.country || '').toUpperCase().split(',').sort().join(',') === countries &&
+                (opts.asn || '') === asn && !opts.asnList;
+            });
+            w.createdDstAliasId = object.id;
+            this.wizardS2SStepSet(s5, 'ok', 'Reused: ' + w.dstAliasName);
+          } else {
+            const res = await this.api.createAlias({ name: w.dstAliasName, type: 'ipset', entries: [] });
+            const aliasId = (res.alias || res).id || '';
+            if (!aliasId) throw new Error('Destination alias was not created');
+            const genBody = w.dstType === 'geo'
+              ? { country: w.dstCountries.join(','), asn: '', asnList: '' }
+              : { country: '', asn: w.dstASN.trim(), asnList: '' };
+            const genRes = await this.api.generateAlias({ id: aliasId, ...genBody });
+            const jobId = genRes.jobId;
+            let finished = false;
+            while (!finished) {
+              await new Promise(r => setTimeout(r, 1000));
+              const st = await this.api.getAliasJobStatus({ id: aliasId, jobId });
+              this.wizardS2SStepSet(s5, 'running', (st.progress || 0) + '% loaded…');
+              if (st.status === 'done') {
+                if (!(st.entryCount > 0)) throw new Error('Destination alias has no entries');
+                finished = true;
+              }
+              if (st.status === 'error' || st.status === 'unknown') throw new Error(st.error || 'Generation failed');
+            }
+            w.createdDstAliasId = aliasId;
+            this.wizardS2SStepSet(s5, 'ok', w.dstAliasName + ' created');
           }
-          this.wizardS2SStepSet(s5, 'ok', w.dstAliasName + ' created');
         } catch (e) {
           this.wizardS2SStepSet(s5, 'warn', e.message + ' — continuing');
         }
       }
 
       // Step 7: MSS clamping on local S2S interface
-      if (w.mssClamp && localIfaceId) {
+      if (repair && repair.local.mss !== (w.mssClamp ? -1 : 0)) {
+        const step = this.wizardS2SStepAdd('Checking MSS clamping');
+        this.wizardS2SStepSet(step, 'warn', 'Current MSS: ' + repair.local.mss + ', requested: ' + (w.mssClamp ? -1 : 0) + '. Kept unchanged.');
+      }
+      if (!repair && w.mssClamp && localIfaceId) {
         const s6 = this.wizardS2SStepAdd('Enabling MSS clamping');
         this.wizardS2SStepSet(s6, 'running');
         try {
@@ -812,7 +863,7 @@ async wizardS2SApply() {
       this.wizardS2SStepSet(s7, 'running');
       let gatewayId = '';
       try {
-        const res = await this.api.createGateway({
+        const body = {
           name: w.gatewayName,
           interface: localIfaceId,
           gatewayIP: subnet.remoteIP,
@@ -821,61 +872,47 @@ async wizardS2SApply() {
           monitorInterval: 5,
           latencyThreshold: 500,
           monitorRule: 'icmp_only',
-        });
-        gatewayId = (res.gateway || res).id || '';
+        };
+        const { object, status } = await ensure(snapshot?.gateways,
+          item => item.name === body.name || (item.interface === body.interface && item.gatewayIP === body.gatewayIP),
+          item => item.interface === body.interface && item.gatewayIP === body.gatewayIP &&
+            (item.monitorAddress || item.gatewayIP) === body.monitorAddress && item.monitor && item.enabled && !item.adminDown &&
+            item.monitorInterval === body.monitorInterval && item.monitorRule === body.monitorRule &&
+            item.latencyThreshold === body.latencyThreshold,
+          async () => { const res = await this.api.createGateway(body); return res.gateway || res; });
+        gatewayId = object.id || '';
+        if (!gatewayId) throw new Error('Gateway was not created');
         w.createdGatewayId = gatewayId;
-        this.wizardS2SStepSet(s7, 'ok', w.gatewayName);
+        this.wizardS2SStepSet(s7, 'ok', status + ': ' + object.name);
       } catch (e) {
         this.wizardS2SStepSet(s7, 'warn', e.message + ' — continuing');
       }
 
-      // Step 9: Local PBR firewall rule
-      const s8 = this.wizardS2SStepAdd('Creating firewall PBR rule');
-      this.wizardS2SStepSet(s8, 'running');
-      try {
-        const srcPart = w.createdSrcAliasId ? { type: 'alias', aliasId: w.createdSrcAliasId } : { type: 'any' };
-        const dstPart = w.dstType === 'all' ? { type: 'any' }
-          : w.createdDstAliasId ? { type: 'alias', aliasId: w.createdDstAliasId, invert: w.dstNegate } : { type: 'any' };
-        const res = await this.api.createFirewallRule({
-          name: w.fwRuleName,
-          interface: 'any',
-          protocol: 'any',
-          source: srcPart,
-          destination: dstPart,
-          action: 'accept',
-          gatewayId: gatewayId || undefined,
-          fallbackToDefault: w.fallback === 'allow',
-        });
-        w.createdFwRuleId = (res.rule || res).id || '';
-        await this.api.applyFirewallRules();
-        this.wizardS2SStepSet(s8, 'ok', w.fwRuleName);
-      } catch (e) {
-        this.wizardS2SStepSet(s8, 'warn', e.message + ' — continuing');
-      }
-
-      // Step 10: Remote return route (client subnets → local S2S IP)
+      // Remote return routes (client subnets → local S2S IP)
       const s9 = this.wizardS2SStepAdd('Adding return routes on remote');
       this.wizardS2SStepSet(s9, 'running');
       try {
-        const subnets = this.wizardS2SSelectedSubnets();
-        if (subnets.length > 0) {
-          await Promise.all(subnets.map(cidr =>
-            this.api.remoteCall({ remoteId: rid, method: 'post', path: '/routing/routes', body: {
-              destination: cidr,
-              gateway: subnet.localIP,
-              dev: remoteIfaceId,
-              enabled: true,
-            }})
-          ));
-          this.wizardS2SStepSet(s9, 'ok', subnets.join(', '));
-        } else {
-          this.wizardS2SStepSet(s9, 'warn', 'No subnets selected — skipped');
+        const results = [];
+        for (const cidr of new Set(sources)) {
+          const body = { destination: cidr, gateway: subnet.localIP, dev: remoteIfaceId, enabled: true };
+          try {
+            const { status } = await ensure(snapshot?.routes, route => route.destination === cidr,
+              route => this.wizardS2SMatchesRoute(route, body.dev, body.gateway),
+              () => remote('post', '/routing/routes', body));
+            results.push(status + ': ' + cidr);
+          } catch (e) { throw new Error(cidr + ': ' + e.message); }
         }
+        this.wizardS2SStepSet(s9, 'ok', results.join(', '));
       } catch (e) {
         this.wizardS2SStepSet(s9, 'error', e.message);
       }
 
-      // Step 11: Remote NAT MASQUERADE on system interface
+      if (repair && w.steps[s9].status === 'error') {
+        w.fatalError = w.steps[s9].detail;
+        w.applying = false; return;
+      }
+
+      // Remote NAT MASQUERADE on system interface
       const s10 = this.wizardS2SStepAdd('Adding NAT on remote');
       this.wizardS2SStepSet(s10, 'running');
       try {
@@ -885,20 +922,29 @@ async wizardS2SApply() {
           ? ifaces.find(i => i.name === w.remoteEgress)
           : ifaces.find(i => !i.name.startsWith('wg') && !i.name.startsWith('awg') && i.name !== 'lo');
         if (!sysIface) throw new Error('No system interface found on remote');
-        const srcSubnets = this.wizardS2SSelectedSubnets();
-        if (!srcSubnets.length) throw new Error('No client subnets selected; remote NAT was not created');
         const natBody = { name: 'nat-' + w.remoteIfaceName, outInterface: sysIface.name, type: 'MASQUERADE' };
-        {
-          // Create matching alias on remote too
-          const remoteAlias = await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/aliases', body: {
-            name: w.srcAliasName + '-remote', type: 'network', entries: srcSubnets,
-          }});
-          const remoteAliasId = (remoteAlias.alias || remoteAlias).id || '';
-          if (!remoteAliasId) throw new Error('Remote source alias was not created');
-          natBody.sourceAliasId = remoteAliasId;
+        if (repair) {
+          const candidates = snapshot.nat.filter(rule => rule.name === natBody.name ||
+            sources.includes(rule.source) ||
+            snapshot.remoteAliases.find(alias => alias.id === rule.sourceAliasId)?.entries?.some(cidr => sources.includes(cidr)));
+          if (candidates.length) {
+            const { status } = await this.wizardS2SEnsure(candidates, () => true, rule =>
+              !rule.auto && rule.enabled && rule.type === natBody.type && rule.outInterface === natBody.outInterface &&
+              (sameEntries(snapshot.remoteAliases.find(alias => alias.id === rule.sourceAliasId)?.entries) ||
+                (!rule.sourceAliasId && sameEntries([rule.source]))));
+            this.wizardS2SStepSet(s10, 'ok', status + ': ' + sysIface.name);
+          }
         }
-        await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/nat/rules', body: natBody });
-        this.wizardS2SStepSet(s10, 'ok', sysIface.name);
+        if (w.steps[s10].status !== 'ok') {
+          const name = w.srcAliasName + '-remote';
+          const { object: alias } = await ensure(snapshot?.remoteAliases, named(name),
+            alias => alias.type === 'network' && sameEntries(alias.entries),
+            async () => { const res = await remote('post', '/aliases', { name, type: 'network', entries: sources }); return res.alias || res; });
+          if (!alias.id) throw new Error('Remote source alias was not created');
+          natBody.sourceAliasId = alias.id;
+          await remote('post', '/nat/rules', natBody);
+          this.wizardS2SStepSet(s10, 'ok', 'Created: ' + sysIface.name);
+        }
       } catch (e) {
         this.wizardS2SStepSet(s10, 'error', e.message);
       }
@@ -907,11 +953,13 @@ async wizardS2SApply() {
         const monitorStep = this.wizardS2SStepAdd('Preparing internet monitor NAT');
         this.wizardS2SStepSet(monitorStep, 'running');
         try {
-          await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/nat/rules', body: {
-            name: 'monitor-' + w.remoteIfaceName, source: subnet.localIP + '/32',
-            outInterface: w.remoteEgress, type: 'MASQUERADE',
-          }});
-          this.wizardS2SStepSet(monitorStep, 'ok', subnet.localIP + '/32 via ' + w.remoteEgress);
+          const body = { name: 'monitor-' + w.remoteIfaceName, source: subnet.localIP + '/32',
+            outInterface: w.remoteEgress, type: 'MASQUERADE' };
+          const { status } = await ensure(snapshot?.nat, rule => rule.name === body.name || rule.source === body.source,
+            rule => rule.enabled && rule.source === body.source && !rule.sourceAliasId &&
+              rule.type === body.type && rule.outInterface === body.outInterface,
+            () => remote('post', '/nat/rules', body));
+          this.wizardS2SStepSet(monitorStep, 'ok', status + ': ' + body.source + ' via ' + w.remoteEgress);
           const probeStep = this.wizardS2SStepAdd('Checking internet through S2S');
           this.wizardS2SStepSet(probeStep, 'running', w.monitorIP);
           try {
@@ -921,6 +969,61 @@ async wizardS2SApply() {
           } catch (e) { this.wizardS2SStepSet(probeStep, 'error', e.message); }
         } catch (e) { this.wizardS2SStepSet(monitorStep, 'error', e.message); }
       }
+      // Apply PBR after the remote return path and NAT are ready.
+      const pbrStep = this.wizardS2SStepAdd('Creating firewall PBR rules');
+      const prerequisitesReady = gatewayId
+        && (!w.createSrcAlias || w.createdSrcAliasId)
+        && (w.dstType === 'all' || w.createdDstAliasId)
+        && !w.steps.some(step => step.status === 'error');
+      if (!prerequisitesReady) {
+        this.wizardS2SStepSet(pbrStep, 'error', 'Skipped because routing prerequisites failed');
+      } else {
+        this.wizardS2SStepSet(pbrStep, 'running');
+        try {
+          const sourceEndpoints = w.createdSrcAliasId
+            ? [{ type: 'alias', aliasId: w.createdSrcAliasId }]
+            : [...new Set(sources)].map(value => ({ type: 'cidr', value }));
+          const destination = w.dstType === 'all' ? { type: 'any' }
+            : { type: 'alias', aliasId: w.createdDstAliasId, invert: w.dstNegate };
+          const sameEndpoint = (actual, expected) => actual?.type === expected.type &&
+            (actual.value || '') === (expected.value || '') && (actual.aliasId || '') === (expected.aliasId || '') &&
+            Boolean(actual.invert) === Boolean(expected.invert) && !actual.port && !actual.portAliasId;
+          const results = [];
+          for (const source of sourceEndpoints) {
+            const name = sourceEndpoints.length === 1 ? w.fwRuleName : w.fwRuleName + ' (' + source.value + ')';
+            const sameTraffic = rule => rule.interface === 'any' && rule.protocol === 'any' &&
+              sameEndpoint(rule.source, source) && sameEndpoint(rule.destination, destination);
+            const candidate = rule => rule.name === name || sameTraffic(rule);
+            const previous = snapshot?.rules.find(candidate);
+            if (previous && previous.gatewayId !== gatewayId) {
+              const actual = snapshot.gateways.find(gateway => gateway.id === previous.gatewayId)?.name || 'another gateway or gateway group';
+              throw new Error(previous.name + ' uses ' + actual + ', expected ' + w.gatewayName + '. Kept unchanged.');
+            }
+            const { object, status } = await ensure(snapshot?.rules, candidate,
+              rule => rule.enabled && sameTraffic(rule) && rule.action === 'accept' && rule.gatewayId === gatewayId &&
+                !rule.gatewayGroupId && !rule.applyToLocal && rule.fallbackToDefault === (w.fallback === 'allow'),
+              async () => {
+                const res = await this.api.createFirewallRule({
+                  name, interface: 'any', protocol: 'any', source, destination,
+                  action: 'accept', gatewayId, fallbackToDefault: w.fallback === 'allow',
+                });
+                return res.rule || res;
+              });
+            if (!object.id) throw new Error('Firewall rule was not created');
+            w.createdFwRuleId = object.id;
+            results.push(status);
+          }
+          if (!repair) await this.api.applyFirewallRules();
+          // Applying promotes the entire firewall draft, including unrelated edits.
+          const needsApply = repair && (snapshot.pending || results.includes('Created'));
+          this.wizardS2SStepSet(pbrStep, needsApply ? 'warn' : 'ok', needsApply
+            ? results.join(', ') + '. Review and apply pending changes in Firewall → Rules.'
+            : results.join(', ') + ': ' + w.fwRuleName);
+        } catch (e) {
+          this.wizardS2SStepSet(pbrStep, 'error', e.message);
+        }
+      }
+
       w.applying = false;
       const incomplete = w.steps.filter(step => step.status !== 'ok');
       w.done = incomplete.length === 0;

@@ -77,14 +77,14 @@
                   </td>
                   <td class="tc">
                     <div class="flex gap-2 justify-end">
-                      <button @click="openAliasEdit(alias)"
-                        class="text-xs bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200 rounded px-2 py-1 transition">
-                        Edit
+                      <button type="button" @click="openAliasEdit(alias)" title="Edit alias" aria-label="Edit alias"
+                        class="firewall-row-action bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200">
+                        [[ template "firewall-edit-icon" . ]]
                       </button>
                       <button v-if="!(alias.type === 'client-group' && alias.name === 'default')"
-                        @click="deleteAlias(alias)"
-                        class="button-danger text-xs rounded px-2 py-1 transition">
-                        Delete
+                        type="button" @click="deleteAlias(alias)" title="Delete alias" aria-label="Delete alias"
+                        class="firewall-row-action button-danger">
+                        [[ template "firewall-delete-icon" . ]]
                       </button>
                     </div>
                   </td>

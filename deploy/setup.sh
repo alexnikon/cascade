@@ -95,7 +95,7 @@ mkdir -p "$(dirname "$LOG_FILE")"
 exec > >(tee -a "$LOG_FILE") 2>&1
 echo "=== cascade setup started at $(date -u '+%Y-%m-%dT%H:%M:%SZ') ==="
 
-CADDY_IMAGE="${CADDY_IMAGE:-caddy:alpine}"
+CADDY_IMAGE="${CADDY_IMAGE:-caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}"
 export CADDY_IMAGE
 
 # ── Helpers ──────────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 // Package awgparams generates version-aware AmneziaWG transport parameters.
-// Go port of Any-Tech-ARCHITECT v4.5.1; see THIRD_PARTY_NOTICES.md.
+// Go port of Any-Tech-ARCHITECT v4.5.2; see THIRD_PARTY_NOTICES.md.
 //
 // Supported CPS profiles for I1 packet:
 //

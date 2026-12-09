@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Packet builders follow Architect v4.5.1. Length fields include dynamic CPS tags.
+// Packet builders follow Architect v4.5.2. Length fields include dynamic CPS tags.
 func (g *generator) chain(profile string, iv int, compact bool) []string {
 	out := make([]string, 5)
 	for n := range out {

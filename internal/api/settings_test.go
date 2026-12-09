@@ -304,7 +304,7 @@ func TestGetSettingsIncludesAWG31RuntimeCapability(t *testing.T) {
 	if body["awg3Supported"] != true || body["awgMaxProtocol"] != "3.1" {
 		t.Fatalf("unexpected capability: %v", body)
 	}
-	if body["awgEngineVersion"] != "3.1.20260814" || body["awgToolsVersion"] != "3.1.20260812" {
+	if body["awgEngineVersion"] != "3.1.20261116" || body["awgToolsVersion"] != "3.1.20260812" {
 		t.Fatalf("unexpected versions: %v", body)
 	}
 }
@@ -430,11 +430,25 @@ func TestArchitectGenerateSaveReadAndApply(t *testing.T) {
 	sta := newSettingsTestApp(t)
 	ta := &testApp{app: sta.app, adminToken: sta.token}
 	for _, version := range []string{"2.0", "3.1"} {
-		payload := map[string]any{"protocolVersion": version, "profile": "stun", "mtu": 1400, "junkLevel": 0, "useHeaderProtection": false, "useContentPadding": false, "useRandomTimings": false, "useRandomTrailers": false, "useDisableCookies": false, "saveName": "reference-" + version}
+		payload := map[string]any{"protocolVersion": version, "profile": "stun", "mtu": 1400, "junkLevel": 0, "useHeaderProtection": false, "useContentPadding": false, "useRandomTimings": false, "useRandomTrailers": true, "useDisableCookies": true, "saveName": "reference-" + version}
 		resp := ta.do("POST", "/api/templates/generate", sta.token, payload)
 		body := decodeBody(resp)
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("generate: %d %v", resp.StatusCode, body)
+		}
+		generated := body["template"].(map[string]any)
+		if generated["protocolVersion"] != version || generated["mtu"] != float64(1400) || generated["jc"] != float64(0) {
+			t.Fatalf("generated fields lost: %v", generated)
+		}
+		// The browser saves the generated parameters through POST /api/templates.
+		params := body["params"].(map[string]any)
+		params["name"] = "browser-" + version
+		params["protocolVersion"] = version
+		params["mtu"] = body["mtu"]
+		resp = ta.do("POST", "/api/templates", sta.token, params)
+		body = decodeBody(resp)
+		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+			t.Fatalf("save template: %d %v", resp.StatusCode, body)
 		}
 		template := body["template"].(map[string]any)
 		id := template["id"].(string)
@@ -457,6 +471,12 @@ func TestArchitectGenerateSaveReadAndApply(t *testing.T) {
 			if value["mtu"] != float64(1400) || value["protocolVersion"] != version || value["jc"] != float64(0) {
 				t.Fatalf("roundtrip lost values: %v", value)
 			}
+			for _, flag := range []string{"randomTrailers", "disableCookies"} {
+				got, exists := value[flag]
+				if (version == "3.1" && got != true) || (version == "2.0" && exists) {
+					t.Errorf("AWG %s %s returned %s = %v (present: %t)", version, path, flag, got, exists)
+				}
+			}
 		}
 		resp = ta.do("PUT", "/api/templates/"+id, sta.token, map[string]any{"mtu": 1280})
 		if resp.StatusCode != http.StatusOK {
@@ -470,7 +490,7 @@ func TestArchitectGenerateSaveReadAndApply(t *testing.T) {
 	}
 	resp := ta.do("GET", "/api/templates/generator-options", sta.token, nil)
 	body := decodeBody(resp)
-	if resp.StatusCode != http.StatusOK || body["version"] != "4.5.1" || len(body["clients"].([]any)) != 14 {
+	if resp.StatusCode != http.StatusOK || body["version"] != "4.5.2" || len(body["clients"].([]any)) != 14 {
 		t.Fatalf("catalogue missing: %v", body)
 	}
 }

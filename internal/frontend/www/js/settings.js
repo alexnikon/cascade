@@ -772,10 +772,4 @@ async confirmTOTPDisable() {
         this.showToast(err.message || 'Failed to disable 2FA', 'error');
       }
     },
-    // ========================================================================
-    // Wizard: Simple Client VPN
-    // ========================================================================
-
-    // Returns a random low port (400–999) not used by any existing interface.
-    // 443 is excluded — Caddy binds UDP 443 for QUIC/HTTP3 in the standard deploy.
 };

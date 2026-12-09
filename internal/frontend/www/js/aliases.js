@@ -4,10 +4,13 @@
  */
 export const aliasMethods = {
 async loadClientGroups() {
+      const sequence = this._clientGroupsSequence = (this._clientGroupsSequence || 0) + 1;
+      const isCurrent = () => sequence === this._clientGroupsSequence;
       try {
         const res = await this.api.getClientGroups();
-        this.clientGroups = res.groups || [];
+        if (isCurrent()) this.clientGroups = res.groups || [];
       } catch (err) {
+        if (!isCurrent()) return;
         console.error('loadClientGroups error:', err);
         this.clientGroups = [];
       }
@@ -156,13 +159,7 @@ async createAlias() {
         // Preserve ipsetEntries, file, and genOpts before resetting the form.
         const ipsetText = this.aliasCreate.ipsetEntries.trim();
         const uploadFile = this.aliasCreate.file;
-        const genOpts = this.aliasCreate.type === 'ipset' ? {
-          source:  this.aliasCreate.genSource,
-          country: this.aliasCreate.genCountry,
-          asn:     this.aliasCreate.genAsn,
-          asnList: this.aliasCreate.genAsnList,
-          autoRefresh: this._aliasRefreshConfig(this.aliasCreate),
-        } : null;
+        const genOpts = data.type === 'ipset' ? this._aliasGenerationOptions(this.aliasCreate) : null;
 
         const res = await this.api.createAlias(data);
         const created = res.alias || res; // The server returns { alias: {...} }.
@@ -196,8 +193,7 @@ async createAlias() {
         }
 
         // Auto-generate when the alias is an ipset with a configured source.
-        if (created.type === 'ipset' && !ipsetText && !uploadFile &&
-            ({ country: genOpts.country, asn: genOpts.asn, 'asn-list': genOpts.asnList }[genOpts.source] || '').trim()) {
+        if (created.type === 'ipset' && !ipsetText && !uploadFile && genOpts) {
           await this._startAliasGenerate(created.id, genOpts);
         }
       } catch (err) {
@@ -279,7 +275,8 @@ async openAliasEdit(alias) {
 
 async saveAliasEdit() {
       try {
-        const data = { id: this.aliasEdit.id, name: this.aliasEdit.name, description: this.aliasEdit.description };
+        const form = this.aliasEdit;
+        const data = { id: form.id, name: form.name, description: form.description };
         if (this.aliasEdit.type === 'host' || this.aliasEdit.type === 'network') {
           data.entries = this.aliasEdit.entries.split('\n').map(l => l.trim()).filter(Boolean);
         }
@@ -293,12 +290,15 @@ async saveAliasEdit() {
           data.rateDown = this.aliasEdit.rateDown || 0;
           data.rateUp = this.aliasEdit.rateUp || 0;
         }
-        if (this.aliasEdit.generatorOpts) data.autoRefresh = this._aliasRefreshConfig(this.aliasEdit);
+        const ipsetText = form.ipsetEntries.trim();
+        const generation = form.type === 'ipset' && !ipsetText ? this._aliasGenerationOptions(form) : null;
+        const regenerate = generation && ['country', 'asn', 'asnList'].some(key =>
+          (generation[key] || '').trim() !== (form.generatorOpts?.[key] || '').trim());
+        if (form.generatorOpts && !regenerate) data.autoRefresh = this._aliasRefreshConfig(form);
         await this.api.updateAlias(data);
 
         // For ipset: if user edited entries in textarea — upload new content
-        const ipsetText = this.aliasEdit.ipsetEntries.trim();
-        if (this.aliasEdit.type === 'ipset' && ipsetText) {
+        if (form.type === 'ipset' && ipsetText) {
           try {
             const result = await this.api.uploadAliasFile({ id: this.aliasEdit.id, text: ipsetText });
             const count = result && result.entryCount ? result.entryCount : '?';
@@ -306,6 +306,8 @@ async saveAliasEdit() {
           } catch (err) {
             this.showToast(`Alias saved, but entries upload failed: ${err.message}`, 'error');
           }
+        } else if (regenerate) {
+          if (!await this._startAliasGenerate(form.id, generation)) return;
         } else {
           this.showToast('Alias updated', 'success');
         }
@@ -361,14 +363,19 @@ _hasAliasGenerationSource(form) {
       return Boolean(({ country: form.genCountry, asn: form.genAsn, 'asn-list': form.genAsnList }[form.genSource] || '').trim());
     },
 
-async startAliasGenerate(alias) {
-      await this._startAliasGenerate(alias.id, {
-        source: this.aliasEdit.genSource,
-        country: this.aliasEdit.genCountry,
-        asn: this.aliasEdit.genAsn,
-        asnList: this.aliasEdit.genAsnList,
-        autoRefresh: this._aliasRefreshConfig(this.aliasEdit),
-      });
+_aliasGenerationOptions(form) {
+      if (!this._hasAliasGenerationSource(form)) return null;
+      return {
+        source: form.genSource,
+        country: form.genSource === 'country' ? form.genCountry : '',
+        asn: form.genSource === 'asn' ? form.genAsn : '',
+        asnList: form.genSource === 'asn-list' ? form.genAsnList : '',
+        autoRefresh: this._aliasRefreshConfig(form),
+      };
+    },
+
+async startAliasGenerate(form) {
+      await this._startAliasGenerate(form.id, this._aliasGenerationOptions(form));
     },
 
 async _startAliasGenerate(aliasId, opts) {
@@ -380,15 +387,17 @@ async _startAliasGenerate(aliasId, opts) {
         else if (src === 'asn-list' && opts?.asnList) genOpts.asnList = opts.asnList;
         else {
           this.showToast('Please specify a generation source (country, ASN, or ASN list)', 'error');
-          return;
+          return false;
         }
         const { jobId } = await this.api.generateAlias({ id: aliasId, ...genOpts, autoRefresh: opts.autoRefresh });
         this.aliasGeneratingId = aliasId;
         this.aliasGenerateJobStatus = { status: 'running' };
         this.showToast('Generation started...', 'success');
         this._pollAliasJob(aliasId, jobId);
+        return true;
       } catch (err) {
         this.showToast(err.message || 'Failed to start generation', 'error');
+        return false;
       }
     },
 

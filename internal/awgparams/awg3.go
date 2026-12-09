@@ -37,16 +37,17 @@ func Validate(protocol string, s *peer.AWGSettings) error {
 	if s.Jc < 0 || s.Jc > 128 || s.Jmin < 0 || s.Jmax > 65535 || s.Jmin > s.Jmax {
 		return fmt.Errorf("invalid junk count or size range")
 	}
-	sizes := []int{s.S1, s.S2, s.S3, s.S4}
+	sizes := [4]int{s.S1, s.S2, s.S3, s.S4}
+	baseSizes := [4]int{148, 92, 64, 32}
 	for n, v := range sizes {
-		if v < 0 || v > 65535 {
-			return fmt.Errorf("S%d must be 0–65535", n+1)
+		if v < 0 || v > 65535-baseSizes[n] {
+			return fmt.Errorf("S%d must be 0–%d", n+1, 65535-baseSizes[n])
 		}
 		if protocol == ProtocolAWG3 && s.HeaderProtectionKey != "" && v < 12 {
 			return fmt.Errorf("S%d must be at least 12 with header protection", n+1)
 		}
 	}
-	if s.S2 == s.S1+56 || (protocol != ProtocolAWG1 && (s.S3 == s.S1+84 || s.S3 == s.S2+28)) {
+	if protocol == ProtocolAWG1 && s.S2 == s.S1+56 {
 		return fmt.Errorf("padded handshake and cookie packet sizes must not collide")
 	}
 	headers := []string{s.H1, s.H2, s.H3, s.H4}

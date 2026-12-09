@@ -1,6 +1,6 @@
 {
-  "version": "4.5.1",
-  "revision": "0b9d3b7aa6c1661daa29b92010f841a3c04ca9fb",
+  "version": "4.5.2",
+  "revision": "bb9ab55bcc48a474f02c092cd9e040c233f7d331",
   "clients": [
     {
       "id": "amneziawg-android",

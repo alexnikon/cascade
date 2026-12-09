@@ -278,17 +278,29 @@ func TestValidationOptionalFieldsAndCollisions(t *testing.T) {
 		t.Fatal(e)
 	}
 	s.S2 = s.S1 + 56
-	if Validate(ProtocolAWG3, s) == nil {
-		t.Fatal("S2 collision accepted")
+	if err := Validate(ProtocolAWG3, s); err != nil {
+		t.Fatalf("AWG 3.1 permits this size collision: %v", err)
 	}
 	s.S2 = 2
 	s.S3 = s.S1 + 84
-	if Validate(ProtocolAWG3, s) == nil {
-		t.Fatal("S3 initiation collision accepted")
+	if err := Validate(ProtocolAWG3, s); err != nil {
+		t.Fatalf("AWG 3.1 permits this size collision: %v", err)
 	}
 	s.S3 = s.S2 + 28
-	if Validate(ProtocolAWG3, s) == nil {
-		t.Fatal("S3 response collision accepted")
+	if err := Validate(ProtocolAWG3, s); err != nil {
+		t.Fatalf("AWG 3.1 permits this size collision: %v", err)
+	}
+	for n, field := range []*int{&s.S1, &s.S2, &s.S3, &s.S4} {
+		original := *field
+		*field = 65535 - [4]int{148, 92, 64, 32}[n]
+		if err := Validate(ProtocolAWG3, s); err != nil {
+			t.Fatalf("S%d packet at the size limit: %v", n+1, err)
+		}
+		*field++
+		if err := Validate(ProtocolAWG3, s); err == nil {
+			t.Fatalf("S%d packet above the size limit was accepted", n+1)
+		}
+		*field = original
 	}
 	for _, chain := range []string{"<r 1001>", "<b 0x1>", "<d>", "garbage", "<rc -1>"} {
 		if _, e := PacketSize(chain); e == nil {

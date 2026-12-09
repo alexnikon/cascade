@@ -1,3 +1,13 @@
+[[ define "firewall-edit-icon" ]]
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+</svg>
+[[ end ]]
+[[ define "firewall-delete-icon" ]]
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+</svg>
+[[ end ]]
 [[ define "firewall" ]]
         <!-- Firewall Rules Page                                             -->
         <!-- ============================================================== -->
@@ -63,12 +73,14 @@
                       <button @click="moveFirewallRule(rule, 'down')" title="Move down"
                         class="text-xs rounded"
                         :style="theme === 'dark' ? 'background:#525252;color:#d4d4d4;padding:2px 6px;' : 'background:var(--light-divider, #e5e7eb);color:#374151;padding:2px 6px;'">↓</button>
-                      <button @click="openEditSeparator(rule)" title="Edit separator"
-                        class="text-xs rounded"
-                        :style="theme === 'dark' ? 'background:#525252;color:#d4d4d4;padding:2px 6px;' : 'background:var(--light-divider, #e5e7eb);color:#374151;padding:2px 6px;'">✎</button>
-                      <button @click="deleteFirewallRule(rule)"
-                        class="button-danger text-xs rounded"
-                        style="padding:2px 6px;">✕</button>
+                      <button type="button" @click="openEditSeparator(rule)" title="Edit separator" aria-label="Edit separator"
+                        class="firewall-row-action bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200">
+                        [[ template "firewall-edit-icon" . ]]
+                      </button>
+                      <button type="button" @click="deleteFirewallRule(rule)" title="Delete separator" aria-label="Delete separator"
+                        class="firewall-row-action button-danger">
+                        [[ template "firewall-delete-icon" . ]]
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -156,17 +168,22 @@
                       <button @click="moveFirewallRule(rule, 'down')" title="Move down"
                         class="text-xs bg-gray-100 dark:bg-neutral-600 text-gray-600 dark:text-neutral-300 rounded"
                         style="padding:3px 7px;">↓</button>
-                      <button @click="toggleFirewallRule(rule)"
-                        class="text-xs rounded"
-                        :style="rule.enabled ? 'background:var(--badge-orange-bg);color:var(--badge-orange-text);padding:3px 7px;' : 'background:var(--badge-green-bg);color:var(--badge-green-text);padding:3px 7px;'">
-                        {{ rule.enabled ? 'Off' : 'On' }}
+                      <button type="button" @click="openFirewallEdit(rule)" title="Edit rule" aria-label="Edit rule"
+                        class="firewall-row-action bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200">
+                        [[ template "firewall-edit-icon" . ]]
                       </button>
-                      <button @click="openFirewallEdit(rule)"
-                        class="text-xs bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200 rounded"
-                        style="padding:3px 7px;">Edit</button>
-                      <button @click="deleteFirewallRule(rule)"
-                        class="button-danger text-xs rounded"
-                        style="padding:3px 7px;">Del</button>
+                      <button type="button" @click="deleteFirewallRule(rule)" title="Delete rule" aria-label="Delete rule"
+                        class="firewall-row-action button-danger">
+                        [[ template "firewall-delete-icon" . ]]
+                      </button>
+                      <button type="button" role="switch" aria-label="Rule enabled" :aria-checked="String(rule.enabled)"
+                        @click="toggleFirewallRule(rule)" :title="rule.enabled ? 'Disable rule' : 'Enable rule'"
+                        class="firewall-row-action firewall-rule-toggle">
+                        <svg width="20" height="16" viewBox="0 0 24 18" fill="none" aria-hidden="true">
+                          <rect x="1" y="2" width="22" height="14" rx="7" stroke="currentColor" stroke-width="2"/>
+                          <circle :cx="rule.enabled ? 16 : 8" cy="9" r="4" fill="currentColor"/>
+                        </svg>
+                      </button>
                     </div>
                   </td>
                 </tr>

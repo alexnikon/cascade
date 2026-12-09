@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	EngineVersion = "3.1.20260814"
+	EngineVersion = "3.1.20261116"
 	ToolsVersion  = "3.1.20260812"
 )
 

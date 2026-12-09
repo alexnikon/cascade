@@ -137,6 +137,8 @@ clearAuthentication() {
       this.stopResourcePoller?.();
       this.api.clearRemote();
       this.activeRemoteId = null;
+      this.clientGroups = [];
+      this._clientGroupsSequence = (this._clientGroupsSequence || 0) + 1;
       this.authenticated = false;
       this.totpRequired = false;
       this.totpCode = '';
