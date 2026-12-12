@@ -1,4 +1,5 @@
 <script setup>
+import RowAction from '../components/RowAction.vue';
 import AliasDialog from './firewall/AliasDialog.vue';
 
 defineProps({
@@ -102,20 +103,9 @@ const showAliasEdit = defineModel('showAliasEdit', { type: Boolean });
               {{ alias.lastUpdated ? new Date(alias.lastUpdated).toLocaleDateString() : '—' }}
             </td>
             <td class="tc">
-              <div class="flex gap-2 justify-end">
-                <button type="button" @click="$emit('edit-alias', alias)" title="Edit alias" aria-label="Edit alias"
-                  class="firewall-row-action bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                </button>
-                <button v-if="!(alias.type === 'client-group' && alias.name === 'default')"
-                  type="button" @click="$emit('delete-alias', alias)" title="Delete alias" aria-label="Delete alias"
-                  class="firewall-row-action button-danger">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                  </svg>
-                </button>
+              <div class="row-actions">
+                <RowAction action="edit" label="Edit alias" @click="$emit('edit-alias', alias)" />
+                <RowAction v-if="!(alias.type === 'client-group' && alias.name === 'default')" action="delete" label="Delete alias" @click="$emit('delete-alias', alias)" />
               </div>
             </td>
           </tr>

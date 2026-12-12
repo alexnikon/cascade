@@ -1,4 +1,5 @@
 <script setup>
+import RowAction from '../components/RowAction.vue';
 
 defineProps({
   activeNatTab: { type: String, required: true },
@@ -73,7 +74,7 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
         <span style="flex:1.5;">Out Interface</span>
         <span style="flex:2;">NAT Type</span>
         <span style="flex:2;" class="text-gray-400 dark:text-neutral-500">Comment</span>
-        <span style="width:72px; flex-shrink:0;"></span>
+        <span class="nat-action-space"></span>
       </div>
 
       <!-- Rule rows -->
@@ -151,7 +152,7 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
         </div>
 
         <!-- Actions -->
-        <div style="width:80px; flex-shrink:0; display:flex; gap:4px; justify-content:flex-end;">
+        <div class="row-actions nat-action-space">
           <!-- Auto rule: link to interface -->
           <template v-if="rule.auto">
             <button @click="$emit('open-interface', rule.interfaceId)"
@@ -161,18 +162,8 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
           </template>
           <!-- Manual rule: edit + delete -->
           <template v-else>
-            <button @click="$emit('edit-outbound', rule)"
-              class="text-blue-600 dark:text-blue-400"
-              style="background:none; border:none; cursor:pointer; padding:4px 6px; font-size:14px;"
-              title="Edit rule">✎</button>
-            <button @click="$emit('delete-outbound', rule)"
-              class="button-danger icon-delete rounded transition"
-              style="border:none; cursor:pointer; padding:6px;"
-              title="Delete rule">
-              <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
+            <RowAction action="edit" label="Edit rule" @click="$emit('edit-outbound', rule)" />
+            <RowAction action="delete" label="Delete rule" @click="$emit('delete-outbound', rule)" />
           </template>
         </div>
       </div>
@@ -261,22 +252,14 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
               </span>
             </td>
             <td class="px-4 py-3">
-              <div class="flex gap-2 justify-end">
-                <button @click="$emit('toggle-forwarding', rule)"
-                  class="text-xs text-gray-500 dark:text-neutral-400 hover:text-blue-600"
-                  style="padding:4px 8px; border:1px solid var(--light-control-border, #d1d5db); border-radius:6px;">
-                  {{ rule.enabled ? 'Disable' : 'Enable' }}
+              <div class="row-actions">
+                <button type="button" @click="$emit('toggle-forwarding', rule)"
+                  role="switch" aria-label="Forwarding enabled" :aria-checked="String(rule.enabled)"
+                  :title="rule.enabled ? 'Disable' : 'Enable'" class="rule-switch rounded-full w-10 h-6 bg-gray-200 dark:bg-neutral-400">
+                  <span class="block rounded-full w-4 h-4 m-1 bg-white"></span>
                 </button>
-                <button @click="$emit('edit-forwarding', rule)"
-                  class="text-xs text-gray-500 dark:text-neutral-400 hover:text-blue-600"
-                  style="padding:4px 8px; border:1px solid var(--light-control-border, #d1d5db); border-radius:6px;">
-                  Edit
-                </button>
-                <button @click="$emit('delete-forwarding', rule)"
-                  class="button-danger text-xs"
-                  style="padding:4px 8px; border:1px solid #fca5a5; border-radius:6px;">
-                  Delete
-                </button>
+                <RowAction action="edit" label="Edit rule" @click="$emit('edit-forwarding', rule)" />
+                <RowAction action="delete" label="Delete rule" @click="$emit('delete-forwarding', rule)" />
               </div>
             </td>
           </tr>

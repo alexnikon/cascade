@@ -167,11 +167,6 @@
               class="rounded-lg font-medium transition text-sm">
               Static
             </button>
-            <button @click="switchRoutingTab('ospf')"
-              class="rounded-lg font-medium transition text-sm bg-gray-200 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200"
-              style="opacity:0.5; cursor:not-allowed;" disabled>
-              OSPF
-            </button>
           </div>
 <div class="section-toolbar-tabs" :inert="mobileNavOpen" v-if="activePage === 'nat'">
             <button @click="switchNatTab('outbound')"

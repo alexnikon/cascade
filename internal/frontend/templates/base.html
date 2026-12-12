@@ -209,8 +209,6 @@
     padding: 40px 24px;
   }
 
-  /* Keep the delete dialog and its backdrop above navigation and page toolbars. */
-  .interface-delete-modal { z-index: 50; }
 
   /* Modal panel — use together with bg-white dark:bg-neutral-700 rounded-lg */
   .modal-panel     { margin: 0 auto; border-radius: 0.5rem; }
@@ -230,8 +228,6 @@
   /* Dark mode borders for modal sections */
   .dark .modal-header { border-bottom-color: rgba(255,255,255,0.08); }
   .dark .modal-footer { border-top-color: rgba(255,255,255,0.08); }
-  .modal-section        { padding: 16px 24px 24px; border-top: 1px solid var(--light-divider, #e5e7eb); }
-  .dark .modal-section  { border-top-color: rgba(255,255,255,0.08); }
   .modal-footer-compact { padding: 12px 24px 20px; border-top: 1px solid var(--light-divider, #e5e7eb); display: flex; gap: 8px; justify-content: flex-end; }
   .dark .modal-footer-compact { border-top-color: rgba(255,255,255,0.08); }
 
@@ -818,6 +814,7 @@
     background: transparent;
   }
   .awg-generator-actions {
+    margin-bottom: 8px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -848,7 +845,6 @@
     .awg-generator-body { padding: 14px 16px; }
     .awg-generator-footer { padding: 12px 16px 14px; }
     .awg-generator-grid { grid-template-columns: 1fr; gap: 12px; }
-    .awg-generator-actions { grid-template-columns: 1fr; }
   }
 
   /* ── Compact layout: phones and portrait tablets ─────────────────── */
@@ -1062,16 +1058,13 @@
       overscroll-behavior: contain;
     }
     .modal-header,
-    .modal-body,
-    .modal-section {
+    .modal-body {
       padding-left: 16px;
       padding-right: 16px;
     }
     .modal-footer,
     .modal-footer-compact {
-      position: sticky;
-      bottom: 0;
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      padding: 12px 16px;
       flex-wrap: wrap;
       background: #fff;
     }
@@ -1079,11 +1072,7 @@
     .dark .modal-footer-compact {
       background: inherit;
     }
-    .modal-footer > button,
-    .modal-footer-compact > button {
-      min-height: 44px;
-      flex: 1 1 140px;
-    }
+
     [style*="position:fixed"][style*="max-width:320px"] {
       max-width: calc(100vw - 24px) !important;
     }
@@ -1106,7 +1095,6 @@
     .app-main-content.dashboard-main-content { padding-inline: 0; }
     .modal-header { padding-top: 18px; }
     .empty-state { padding: 28px 16px; }
-    .awg-generator-segmented { grid-auto-flow: row; grid-template-columns: 1fr; }
   }
 
   /* ── Light mode: subtle glass panels ── */
@@ -1126,6 +1114,40 @@
     backdrop-filter: blur(10px);
     border: 1px solid rgba(0,0,0,0.06);
     box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  /* The fixed overlay reserves viewport and safe-area padding. */
+  .modal-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  .modal-panel > * { flex-shrink: 0; }
+  .modal-panel :is(.modal-footer, .modal-footer-compact) > button {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+  .modal-panel > :is(.modal-body, .modal-content, .awg-generator-body) {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .modal-body > *, .awg-generator-body > * { flex-shrink: 0; }
+  .modal-content { padding: 16px 24px 24px; }
+  .modal-header :is(h2, h3), h2.modal-header, h3.modal-header {
+    font-size: 1.125rem;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  @media (max-width: 1023px) {
+    .modal-content { padding-inline: 16px; }
+    .modal-panel :is(.modal-footer, .modal-footer-compact) > button {
+      min-height: 44px;
+      flex: 1 1 auto;
+    }
   }
 
   /* Light mode modals */
@@ -1162,7 +1184,7 @@
     backdrop-filter: blur(18px);
     border: 1px solid rgba(255,255,255,0.10);
   }
-  /* Opaque compact modal surfaces keep sticky footers aligned with the body. */
+  /* Opaque compact modal surfaces. */
   @media (max-width: 1023px) {
     html:not(.dark) .modal-panel:has(> .modal-footer),
     html:not(.dark) .modal-panel:has(> .modal-footer-compact) {
@@ -1224,6 +1246,7 @@
     gap: 12px;
     padding: 12px 16px;
   }
+  .gateway-group-details { flex: 1; flex-wrap: wrap; }
   .gateway-row-header { display: contents; }
   .gateway-row + .gateway-row { border-top: 1px solid var(--light-divider, #e5e7eb); }
   .dark .gateway-row + .gateway-row { border-top-color: rgba(255,255,255,0.07); }
@@ -1231,26 +1254,10 @@
   .gateway-name, .gateway-interface, .gateway-addresses { display: flex; flex-direction: column; gap: 2px; }
   .gateway-row-header .gateway-actions { grid-area: 1 / 9; }
   .gateway-actions {
-    --gateway-action-size: 36px;
-    --gateway-action-icon-size: 18px;
     display: flex;
     flex: none;
     align-items: center;
-    gap: 4px;
   }
-  .gateway-row .gateway-actions {
-    --gateway-action-size: var(--row-action-size);
-    --gateway-action-icon-size: var(--row-action-icon-size);
-  }
-  .gateway-actions > button {
-    display: inline-flex;
-    width: var(--gateway-action-size);
-    height: var(--gateway-action-size);
-    padding: 0;
-    align-items: center;
-    justify-content: center;
-  }
-  .gateway-actions svg { width: var(--gateway-action-icon-size); height: var(--gateway-action-icon-size); }
   .gateway-http-result { display: flex; align-items: center; gap: 5px; }
   .gateway-field-label, .gateway-http-empty { display: none; }
   @media (max-width: 1023px) {
@@ -1270,7 +1277,7 @@
     .gateway-toggle { margin-top: 17px; }
     .gateway-name { padding-top: 12px; line-height: 24px; }
     .gateway-row-header .gateway-actions { grid-area: auto; }
-    .gateway-actions { --gateway-action-size: 44px; }
+    .gateway-group-details { padding-top: 12px; }
     .gateway-group-header { align-items: flex-start; }
     .gateway-group-details { flex-wrap: wrap; gap: 4px 8px; }
     .gateway-interface, .gateway-addresses { grid-column: span 2; }
@@ -1295,7 +1302,7 @@
     background: var(--light-panel) !important;
     border-color: var(--light-divider) !important;
   }
-  html:not(.dark) :is(.modal-header, .modal-footer, .modal-footer-compact, .modal-section, .dash-card-header, .app-nav-divider, .app-nav-footer, .section-toolbar) {
+  html:not(.dark) :is(.modal-header, .modal-footer, .modal-footer-compact, .dash-card-header, .app-nav-divider, .app-nav-footer, .section-toolbar) {
     border-color: var(--light-divider);
   }
   html:not(.dark) :is(.bg-gray-50, .bg-gray-100, thead tr) { background-color: var(--light-inset); }

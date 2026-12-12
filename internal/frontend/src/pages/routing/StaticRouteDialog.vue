@@ -136,18 +136,17 @@ const staticRouteTables = computed(() => props.routingTables.filter(table => tab
           class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm mt-1" />
       </div>
 
-      <!-- Buttons -->
-      <div class="flex gap-2" style="justify-content:flex-end;">
-        <button @click="$emit('cancel')"
-          class="px-4 py-2 bg-gray-200 dark:bg-neutral-600 dark:text-neutral-200 rounded text-sm font-medium transition modal-action modal-action-cancel">
-          Cancel
-        </button>
-        <button @click="$emit('save')"
-          class="px-4 py-2 text-white rounded text-sm font-medium transition"
-          :class="editMode ? 'bg-blue-600 modal-action modal-action-save' : 'bg-green-600'">
-          {{ editMode ? 'Save Changes' : 'Add Route' }}
-        </button>
-      </div>
+    </div>
+    <div class="modal-footer">
+      <button @click="$emit('cancel')"
+        class="px-4 py-2 bg-gray-200 dark:bg-neutral-600 dark:text-neutral-200 rounded text-sm font-medium transition modal-action modal-action-cancel">
+        Cancel
+      </button>
+      <button @click="$emit('save')"
+        class="px-4 py-2 text-white rounded text-sm font-medium transition"
+        :class="editMode ? 'bg-blue-600 modal-action modal-action-save' : 'bg-green-600'">
+        {{ editMode ? 'Save Changes' : 'Add Route' }}
+      </button>
     </div>
   </div>
 </div>

@@ -29,7 +29,7 @@ const showInterfaceEdit = defineModel('showInterfaceEdit');
             </div>
 
             <!-- Body -->
-            <div style="padding:16px 24px 24px;">
+            <div class="modal-content">
 
               <!-- Name -->
               <div class="mb-4">
@@ -336,17 +336,15 @@ const showInterfaceEdit = defineModel('showInterfaceEdit');
             </div><!-- /Body -->
 
             <!-- Footer -->
-            <div class="modal-section dark:border-neutral-600">
-              <div class="flex gap-3 justify-end">
-                <button @click="showInterfaceEdit = false"
-                  class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition modal-action modal-action-cancel">
-                  Cancel
-                </button>
-                <button @click="saveInterfaceEdit" :disabled="interfaceMutationInFlight"
-                  class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded transition modal-action modal-action-save">
-                  Save
-                </button>
-              </div>
+            <div class="modal-footer dark:border-neutral-600">
+              <button @click="showInterfaceEdit = false"
+                class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition modal-action modal-action-cancel">
+                Cancel
+              </button>
+              <button @click="saveInterfaceEdit" :disabled="interfaceMutationInFlight"
+                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded transition modal-action modal-action-save">
+                Save
+              </button>
             </div>
 
           </div>

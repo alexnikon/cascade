@@ -27,12 +27,12 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
 <div class="modal-overlay speedtest-overlay" @click.self="$emit('close')">
   <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel speedtest-panel">
 
-    <div class="flex items-center justify-between" style="padding:20px 24px 0;">
+    <div class="modal-header flex items-center justify-between">
       <h2 class="text-lg font-semibold dark:text-neutral-200">⚡ Speed Test</h2>
       <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200" style="font-size:1.25rem; line-height:1;">✕</button>
     </div>
 
-    <div style="padding:20px 24px;">
+    <div class="modal-content">
 
       <!-- From / To pickers -->
       <div class="speedtest-fields" style="margin-bottom:16px;">
@@ -174,33 +174,6 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
         <span>Running iperf3 ({{ speedtest.duration }}s)…</span>
       </div>
 
-      <!-- Ping confirmation -->
-      <div v-if="speedtestPingConfirm" style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
-        <div style="font-size:0.85rem; color:#92400e; margin-bottom:10px;">⚠️ {{ speedtestPingConfirmMsg }}</div>
-        <div style="display:flex; gap:8px;">
-          <button @click="$emit('confirm-test')"
-            class="text-sm font-medium rounded"
-            style="padding:6px 14px; background:#2563eb; color:#fff;">
-            Run anyway
-          </button>
-          <button @click="speedtestPingConfirm = false"
-            class="text-sm font-medium rounded modal-action modal-action-cancel"
-            style="padding:6px 14px; background:var(--badge-neutral-bg); color:var(--badge-neutral-text);">
-            Cancel
-          </button>
-        </div>
-      </div>
-
-      <!-- Run button -->
-      <button @click="$emit('run-test')"
-        :disabled="speedtestRunning || speedtest.fromId === speedtest.toId"
-        class="w-full text-white rounded-lg font-medium text-sm"
-        :style="(speedtestRunning || speedtest.fromId === speedtest.toId)
-          ? 'background:#9ca3af; cursor:not-allowed; padding:10px;'
-          : 'background:#2563eb; cursor:pointer; padding:10px;'">
-        {{ speedtestRunning ? 'Running…' : 'Run Speed Test' }}
-      </button>
-
       <!-- History -->
       <div v-if="speedtestHistory.length" style="margin-top:20px;">
         <div class="flex items-center justify-between" style="margin-bottom:8px;">
@@ -244,6 +217,34 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
           </table>
         </div>
       </div>
+    </div>
+    <div class="modal-footer">
+      <!-- Ping confirmation -->
+      <div v-if="speedtestPingConfirm" style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-size:0.85rem; color:#92400e; margin-bottom:10px;">⚠️ {{ speedtestPingConfirmMsg }}</div>
+        <div style="display:flex; gap:8px;">
+          <button @click="$emit('confirm-test')"
+            class="text-sm font-medium rounded"
+            style="padding:6px 14px; background:#2563eb; color:#fff;">
+            Run anyway
+          </button>
+          <button @click="speedtestPingConfirm = false"
+            class="text-sm font-medium rounded modal-action modal-action-cancel"
+            style="padding:6px 14px; background:var(--badge-neutral-bg); color:var(--badge-neutral-text);">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Run button -->
+      <button v-else @click="$emit('run-test')"
+        :disabled="speedtestRunning || speedtest.fromId === speedtest.toId"
+        class="w-full text-white rounded-lg font-medium text-sm"
+        :style="(speedtestRunning || speedtest.fromId === speedtest.toId)
+          ? 'background:#9ca3af; cursor:not-allowed; padding:10px;'
+          : 'background:#2563eb; cursor:pointer; padding:10px;'">
+        {{ speedtestRunning ? 'Running…' : 'Run Speed Test' }}
+      </button>
     </div>
   </div>
 </div>

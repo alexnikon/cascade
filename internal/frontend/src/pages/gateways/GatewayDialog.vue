@@ -181,31 +181,30 @@ defineEmits(['cancel', 'save']);
         <input v-model="form.description" type="text" placeholder="Optional note"
           class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200 text-sm">
       </div>
-    </div>
 
-    <!-- Admin Down -->
-    <div v-if="editMode" class="mt-4 flex items-center gap-3 rounded-lg"
-      style="padding:10px 14px; background: rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25);">
-      <input type="checkbox" id="gatewayAdminDown" v-model="form.adminDown" class="w-4 h-4">
-      <label for="gatewayAdminDown" class="text-sm font-medium cursor-pointer select-none"
-        style="color:#ef4444;">
-        Admin Down — disable this gateway (monitoring continues, traffic stops)
-      </label>
+      <!-- Admin Down -->
+      <div v-if="editMode" class="flex items-center gap-3 rounded-lg"
+        style="padding:10px 14px; background: rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25);">
+        <input type="checkbox" id="gatewayAdminDown" v-model="form.adminDown" class="w-4 h-4">
+        <label for="gatewayAdminDown" class="text-sm font-medium cursor-pointer select-none"
+          style="color:#ef4444;">
+          Admin Down — disable this gateway (monitoring continues, traffic stops)
+        </label>
+      </div>
+
     </div>
 
     <!-- Footer -->
-    <div class="modal-section dark:border-neutral-600">
-      <div class="flex gap-3 justify-end">
-        <button @click="$emit('cancel')"
-          class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded dark:text-neutral-200 text-sm transition modal-action modal-action-cancel">
-          Cancel
-        </button>
-        <button @click="$emit('save')" :disabled="saving"
-          class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm font-medium transition"
-          :class="{ 'modal-action modal-action-save': editMode }">
-          {{ editMode ? 'Save Changes' : 'Create Gateway' }}
-        </button>
-      </div>
+    <div class="modal-footer dark:border-neutral-600">
+      <button @click="$emit('cancel')"
+        class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded dark:text-neutral-200 text-sm transition modal-action modal-action-cancel">
+        Cancel
+      </button>
+      <button @click="$emit('save')" :disabled="saving"
+        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm font-medium transition"
+        :class="{ 'modal-action modal-action-save': editMode }">
+        {{ editMode ? 'Save Changes' : 'Create Gateway' }}
+      </button>
     </div>
   </div>
 </div>

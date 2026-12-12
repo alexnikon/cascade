@@ -151,18 +151,16 @@ const showTemplateModal = defineModel('showTemplateModal');
 
             </div><!-- /content area -->
 
-            <div class="modal-section dark:border-neutral-600">
-              <div class="flex gap-3 justify-end">
-                <button @click="showTemplateModal = false"
-                  class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition text-sm modal-action modal-action-cancel">
-                  Cancel
-                </button>
-                <button @click="saveTemplate()" :class="{ 'modal-action': !!templateEditTarget, 'modal-action-save': !!templateEditTarget }"
-                  :disabled="!templateForm.name"
-                  class="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded transition text-sm font-medium">
-                  {{ templateEditTarget ? 'Save Changes' : 'Create Template' }}
-                </button>
-              </div>
+            <div class="modal-footer dark:border-neutral-600">
+              <button @click="showTemplateModal = false"
+                class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition text-sm modal-action modal-action-cancel">
+                Cancel
+              </button>
+              <button @click="saveTemplate()" :class="{ 'modal-action': !!templateEditTarget, 'modal-action-save': !!templateEditTarget }"
+                :disabled="!templateForm.name"
+                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded transition text-sm font-medium">
+                {{ templateEditTarget ? 'Save Changes' : 'Create Template' }}
+              </button>
             </div>
           </div>
         </div>

@@ -24,7 +24,7 @@ const showQuickPeerCreate = defineModel('showQuickPeerCreate');
         IP will be assigned automatically. Keys will be generated on server.
       </p>
     </div>
-    <div style="padding:16px 24px 24px;">
+    <div class="modal-content">
       <div class="mb-4">
         <label class="block text-sm font-medium dark:text-neutral-300 mb-1">Name</label>
         <input v-model="peerCreateName" type="text" placeholder="e.g., Phone, Laptop"
@@ -83,20 +83,15 @@ const showQuickPeerCreate = defineModel('showQuickPeerCreate');
         </select>
       </div>
     </div>
-    <div class="modal-section dark:border-neutral-600">
-      <div class="flex items-center justify-between">
-        <div></div>
-        <div class="flex gap-3">
-          <button @click="showQuickPeerCreate = false"
-            class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition text-sm modal-action modal-action-cancel">
-            Cancel
-          </button>
-          <button @click="createQuickPeer" :disabled="!peerCreateName || peerMutationInFlight"
-            class="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded transition text-sm font-medium">
-            Create
-          </button>
-        </div>
-      </div>
+    <div class="modal-footer dark:border-neutral-600">
+      <button @click="showQuickPeerCreate = false"
+        class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition text-sm modal-action modal-action-cancel">
+        Cancel
+      </button>
+      <button @click="createQuickPeer" :disabled="!peerCreateName || peerMutationInFlight"
+        class="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded transition text-sm font-medium">
+        Create
+      </button>
     </div>
   </div>
 </div>

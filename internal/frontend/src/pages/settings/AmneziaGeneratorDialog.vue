@@ -14,29 +14,12 @@ const showGenerateModal = defineModel('showGenerateModal');
          >
           <div class="bg-white dark:bg-neutral-700 modal-panel awg-generator-panel">
             <div class="awg-generator-header dark:border-neutral-600">
-              <div class="flex items-start justify-between" style="gap:16px;">
-				<div>
-				  <div class="flex items-center" style="gap:9px;">
-				    <span aria-hidden="true" style="font-size:1.2rem; line-height:1;">⚡</span>
-				    <h2 class="text-lg font-semibold dark:text-neutral-100">Generate AmneziaWG Profile</h2>
-				  </div>
-				  <p class="text-sm text-gray-500 dark:text-neutral-400" style="margin-top:5px; line-height:1.45;">
-				    Generate obfuscation parameters with Architect 4.5.2 profiles and client limits.
-				  </p>
-                  <a href="https://architect.vai-rice.space/amneziawg" target="_blank" rel="noopener noreferrer"
-                    class="inline-flex items-center border border-gray-300 dark:border-neutral-500 rounded px-3 py-2 text-sm text-gray-700 dark:text-neutral-100 hover:bg-gray-100 dark:hover:bg-neutral-600"
-                    style="margin-top:10px; gap:6px;">
-                    Open Architect <span aria-hidden="true">↗</span>
-                  </a>
-				</div>
-                <button type="button" @click="showGenerateModal = false" :disabled="generatingParams || savingGeneratedTemplate" aria-label="Close profile generator"
-                  class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200"
-                  style="padding:4px; flex-shrink:0;">
-                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
+              <h2 class="text-lg font-semibold dark:text-neutral-100">Generate AmneziaWG Profile</h2>
+              <p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">
+                Generate obfuscation parameters with
+                <a href="https://architect.vai-rice.space/amneziawg" target="_blank" rel="noopener noreferrer" class="underline">Architect</a>
+                4.5.2 profiles and client limits.
+              </p>
             </div>
             <div class="awg-generator-body dark:text-neutral-200">
               <fieldset class="awg-generator-settings" :disabled="generatingParams || savingGeneratedTemplate">
@@ -233,25 +216,29 @@ const showGenerateModal = defineModel('showGenerateModal');
               <div v-if="generatedParams" class="awg-generator-save">
                 <label for="generated-template-name" class="text-sm font-medium">Template name</label>
                 <input v-model="generateForm.saveName" :disabled="generatingParams || savingGeneratedTemplate" id="generated-template-name" type="text" placeholder="Template name..." autocomplete="off" class="w-full border border-gray-300 dark:border-neutral-500 dark:bg-neutral-600 dark:text-neutral-100 rounded px-3 py-2 text-sm">
-                <div class="awg-generator-actions">
-                  <button type="button" @click="useGeneratedInForm()" :disabled="generatingParams || savingGeneratedTemplate" class="py-2 border border-purple-400 text-purple-600 dark:text-purple-400 dark:border-purple-500 rounded text-sm transition">Edit details</button>
-                  <button type="button" @click="saveGeneratedTemplate()" :disabled="!generateForm.saveName.trim() || generatingParams || savingGeneratedTemplate" class="py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded text-sm font-medium transition modal-action modal-action-save">{{ savingGeneratedTemplate ? 'Saving...' : 'Save & Close' }}</button>
-                </div>
               </div>
             </div>
             <div class="awg-generator-footer">
-              <button type="button" @click="generateParams()" :disabled="generatingParams || savingGeneratedTemplate"
-                class="w-full py-2 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-60 text-white rounded font-medium text-sm transition flex items-center justify-center gap-2"
-                style="min-height:42px;">
-                <svg v-if="generatingParams" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                </svg>
-                <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                </svg>
-                {{ generatingParams ? 'Generating...' : (generatedParams ? 'Regenerate profile' : 'Generate profile') }}
-              </button>
+              <div v-if="generatedParams" class="awg-generator-actions">
+                <button type="button" @click="useGeneratedInForm()" :disabled="generatingParams || savingGeneratedTemplate" class="py-2 border border-purple-400 text-purple-600 dark:text-purple-400 dark:border-purple-500 rounded text-sm transition">Edit details</button>
+                <button type="button" @click="saveGeneratedTemplate()" :disabled="!generateForm.saveName.trim() || generatingParams || savingGeneratedTemplate" class="py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded text-sm font-medium transition modal-action modal-action-save">{{ savingGeneratedTemplate ? 'Saving...' : 'Save & Close' }}</button>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" @click="showGenerateModal = false" :disabled="generatingParams || savingGeneratedTemplate"
+                  class="modal-action modal-action-cancel">Cancel</button>
+                <button type="button" @click="generateParams()" :disabled="generatingParams || savingGeneratedTemplate"
+                  class="w-full py-2 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-60 text-white rounded font-medium text-sm transition flex items-center justify-center gap-2"
+                  style="min-height:42px;">
+                  <svg v-if="generatingParams" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                  </svg>
+                  <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                  </svg>
+                  {{ generatingParams ? 'Generating...' : (generatedParams ? 'Regenerate profile' : 'Generate profile') }}
+                </button>
+              </div>
             </div>
           </div>
         </div>

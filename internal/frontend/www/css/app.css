@@ -530,22 +530,21 @@ button.widget-remove-button { min-width: 20px; min-height: 20px; }
 .firewall-choice.is-selected { background:var(--choice-selected); color:#fff; }
 .firewall-choice:hover { filter:brightness(0.95); }
 .firewall-choice:focus-visible { outline:2px solid var(--accent-blue, #2563eb); outline-offset:2px; }
-.firewall-row-action {
-  display: inline-flex;
-  flex: 0 0 auto;
+.row-actions {
+  display: flex;
+  flex: none;
   align-items: center;
-  justify-content: center;
-  inline-size: 28px;
-  min-block-size: 24px;
+  justify-content: flex-end;
 }
-.firewall-rule-toggle {
-  background: var(--badge-orange-bg);
-  color: var(--badge-orange-text);
+.nat-action-space { flex: 0 0 calc(2 * var(--row-action-size)); }
+.rule-switch {
+  flex: none;
+  padding: 0;
+  border: 0;
+  margin-inline: 6px;
 }
-.firewall-rule-toggle[aria-checked="true"] {
-  background: var(--badge-green-bg);
-  color: var(--badge-green-text);
-}
+button.rule-switch[aria-checked="true"] { background: #16a34a; }
+.rule-switch[aria-checked="true"] > span { transform: translateX(1rem); }
 
 /* Unframed actions share hover and keyboard behavior in both appearances. */
 .peer-action-group,

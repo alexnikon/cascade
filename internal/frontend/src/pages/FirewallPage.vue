@@ -1,4 +1,5 @@
 <script setup>
+import RowAction from '../components/RowAction.vue';
 import { useTemplateRef, watch } from 'vue';
 import Sortable from 'sortablejs';
 import FirewallRuleDialog from './firewall/FirewallRuleDialog.vue';
@@ -119,24 +120,10 @@ watch(rulesBody, (tbody, _, onCleanup) => {
                   style="font-weight:600; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; flex:1;">
                   {{ rule.name }}
                 </span>
-                <button @click="$emit('move-rule', rule, 'up')" title="Move up"
-                  class="text-xs rounded"
-                  :style="theme === 'dark' ? 'background:#525252;color:#d4d4d4;padding:2px 6px;' : 'background:var(--light-divider, #e5e7eb);color:#374151;padding:2px 6px;'">↑</button>
-                <button @click="$emit('move-rule', rule, 'down')" title="Move down"
-                  class="text-xs rounded"
-                  :style="theme === 'dark' ? 'background:#525252;color:#d4d4d4;padding:2px 6px;' : 'background:var(--light-divider, #e5e7eb);color:#374151;padding:2px 6px;'">↓</button>
-                <button type="button" @click="$emit('edit-separator', rule)" title="Edit separator" aria-label="Edit separator"
-                  class="firewall-row-action bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                </button>
-                <button type="button" @click="$emit('delete-rule', rule)" title="Delete separator" aria-label="Delete separator"
-                  class="firewall-row-action button-danger">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                  </svg>
-                </button>
+                <RowAction action="up" label="Move up" @click="$emit('move-rule', rule, 'up')" />
+                <RowAction action="down" label="Move down" @click="$emit('move-rule', rule, 'down')" />
+                <RowAction action="edit" label="Edit separator" @click="$emit('edit-separator', rule)" />
+                <RowAction action="delete" label="Delete separator" @click="$emit('delete-rule', rule)" />
               </div>
             </td>
           </tr>
@@ -217,32 +204,15 @@ watch(rulesBody, (tbody, _, onCleanup) => {
             </td>
             <!-- Actions -->
             <td style="padding:10px 8px;">
-              <div class="flex gap-1 justify-end">
-                <button @click="$emit('move-rule', rule, 'up')" title="Move up"
-                  class="text-xs bg-gray-100 dark:bg-neutral-600 text-gray-600 dark:text-neutral-300 rounded"
-                  style="padding:3px 7px;">↑</button>
-                <button @click="$emit('move-rule', rule, 'down')" title="Move down"
-                  class="text-xs bg-gray-100 dark:bg-neutral-600 text-gray-600 dark:text-neutral-300 rounded"
-                  style="padding:3px 7px;">↓</button>
-                <button type="button" @click="$emit('edit-rule', rule)" title="Edit rule" aria-label="Edit rule"
-                  class="firewall-row-action bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-200">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                </button>
-                <button type="button" @click="$emit('delete-rule', rule)" title="Delete rule" aria-label="Delete rule"
-                  class="firewall-row-action button-danger">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                  </svg>
-                </button>
+              <div class="row-actions">
+                <RowAction action="up" label="Move up" @click="$emit('move-rule', rule, 'up')" />
+                <RowAction action="down" label="Move down" @click="$emit('move-rule', rule, 'down')" />
+                <RowAction action="edit" label="Edit rule" @click="$emit('edit-rule', rule)" />
+                <RowAction action="delete" label="Delete rule" @click="$emit('delete-rule', rule)" />
                 <button type="button" role="switch" aria-label="Rule enabled" :aria-checked="String(rule.enabled)"
                   @click="$emit('toggle-rule', rule)" :title="rule.enabled ? 'Disable rule' : 'Enable rule'"
-                  class="firewall-row-action firewall-rule-toggle">
-                  <svg width="20" height="16" viewBox="0 0 24 18" fill="none" aria-hidden="true">
-                    <rect x="1" y="2" width="22" height="14" rx="7" stroke="currentColor" stroke-width="2"/>
-                    <circle :cx="rule.enabled ? 16 : 8" cy="9" r="4" fill="currentColor"/>
-                  </svg>
+                  class="rule-switch rounded-full w-10 h-6 bg-gray-200 dark:bg-neutral-400">
+                  <span class="block rounded-full w-4 h-4 m-1 bg-white"></span>
                 </button>
               </div>
             </td>

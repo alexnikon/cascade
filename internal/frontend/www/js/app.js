@@ -553,7 +553,7 @@ export const appOptions = {
     groupEdit:   { id: null, name: '', trigger: 'packetloss', description: '', gateways: [] },
 
     // Routing page
-    activeRoutingTab: 'status',   // 'status' | 'static' | 'policy' | 'ospf'
+    activeRoutingTab: 'status',   // 'status' | 'static'
     routingTable: 'main',         // Table for the Status tab
     routingTables: [],            // Tables from /etc/iproute2/rt_tables
     kernelRoutes: [],

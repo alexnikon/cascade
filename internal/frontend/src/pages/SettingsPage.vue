@@ -250,19 +250,6 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                 <p class="text-xs text-gray-400 dark:text-neutral-500 mt-2">ICMP packet loss above the degraded limit gives ICMP status Down. HTTP checks, when enabled, use the same probe success thresholds.</p>
               </div>
 
-              <!-- Language -->
-              <div style="border-top-width:1px; padding-top:12px;" class="dark:border-neutral-600">
-                <p class="text-sm font-semibold dark:text-neutral-300 mb-3">Language</p>
-                <div class="flex gap-2">
-                  <button v-for="l in [{code:'en',label:'English'}]" :key="l.code"
-                    @click="globalSettings.lang = l.code"
-                    :class="(globalSettings.lang === l.code ? 'bg-purple-600 text-white' : 'bg-gray-100 dark:bg-neutral-600 text-gray-700 dark:text-neutral-300') + ' px-3 py-1 rounded text-sm font-medium transition'">
-                    {{ l.label }}
-                  </button>
-                </div>
-                <p class="text-xs text-gray-400 dark:text-neutral-500 mt-2">UI language. Applied after saving.</p>
-              </div>
-
               <!-- Expired Peer Policy -->
               <div style="border-top-width:1px; padding-top:12px;" class="dark:border-neutral-600">
                 <p class="text-sm font-semibold dark:text-neutral-300 mb-1">Expired Peer Policy</p>
@@ -762,7 +749,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
           <div v-if="showBackupModal"
             class="settings-backup-modal fixed inset-0 bg-black/50 z-50 overflow-y-auto"
             style="padding:40px 24px;">
-            <div class="bg-white dark:bg-neutral-700 rounded-lg" style="max-width:420px; margin:0 auto;">
+            <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel" style="max-width:420px; margin:0 auto;">
               <div class="modal-header dark:border-neutral-600">
                 <p class="text-lg font-semibold dark:text-neutral-100">Create Backup</p>
               </div>
@@ -817,7 +804,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
           <div v-if="showImportClientConfigsResult"
             class="fixed inset-0 bg-black/50 z-50 overflow-y-auto"
             style="padding:40px 24px;" @click.self="showImportClientConfigsResult = false">
-            <div class="bg-white dark:bg-neutral-700 rounded-lg" style="max-width:480px; margin:0 auto;">
+            <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel" style="max-width:480px; margin:0 auto;">
               <div class="modal-header dark:border-neutral-600">
                 <p class="text-lg font-semibold dark:text-neutral-100">Import Client Configs</p>
               </div>

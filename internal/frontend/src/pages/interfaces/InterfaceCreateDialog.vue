@@ -20,7 +20,7 @@ const showInterfaceCreate = defineModel('showInterfaceCreate');
               <h2 class="text-2xl font-medium dark:text-neutral-200">Create Interface</h2>
             </div>
 
-            <div style="padding:16px 24px 24px; overflow-y:auto;">
+            <div class="modal-content">
 
               <!-- Quick / Manual mode toggle -->
               <div class="mb-4" style="display:flex; justify-content:center;">
@@ -306,21 +306,19 @@ const showInterfaceCreate = defineModel('showInterfaceCreate');
 
             </div>
 
-            <div class="modal-section dark:border-neutral-600">
-              <div class="flex gap-3 justify-end">
-                <button @click="showInterfaceCreate = false"
-                  class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition modal-action modal-action-cancel">
-                  Cancel
-                </button>
-                <!-- Create button calls the appropriate method based on createMode -->
-                <button @click="createMode==='quick' ? quickCreateTunnelInterface() : createTunnelInterface()"
-                  :disabled="interfaceMutationInFlight || (createMode === 'manual' && interfaceDefaultsLoading)"
-                  :class="createMode==='quick'
-                    ? 'px-4 py-2 bg-purple-600 text-white rounded transition'
-                    : 'px-4 py-2 bg-green-600 text-white rounded transition'">
-                  {{ createMode === 'quick' ? 'Create &amp; Start' : 'Create' }}
-                </button>
-              </div>
+            <div class="modal-footer dark:border-neutral-600">
+              <button @click="showInterfaceCreate = false"
+                class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded hover:bg-gray-50 dark:hover:bg-neutral-600 dark:text-neutral-200 transition modal-action modal-action-cancel">
+                Cancel
+              </button>
+              <!-- Create button calls the appropriate method based on createMode -->
+              <button @click="createMode==='quick' ? quickCreateTunnelInterface() : createTunnelInterface()"
+                :disabled="interfaceMutationInFlight || (createMode === 'manual' && interfaceDefaultsLoading)"
+                :class="createMode==='quick'
+                  ? 'px-4 py-2 bg-purple-600 text-white rounded transition'
+                  : 'px-4 py-2 bg-green-600 text-white rounded transition'">
+                {{ createMode === 'quick' ? 'Create &amp; Start' : 'Create' }}
+              </button>
             </div>
           </div>
         </div>

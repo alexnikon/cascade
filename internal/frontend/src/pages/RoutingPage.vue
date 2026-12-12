@@ -1,4 +1,5 @@
 <script setup>
+import RowAction from '../components/RowAction.vue';
 import StaticRouteDialog from './routing/StaticRouteDialog.vue';
 
 defineProps({
@@ -155,7 +156,6 @@ function selectRoutingTable(event) {
                   style="padding:2px 8px; display:inline-block;"
                   :style="r.protocol === 'kernel' ? 'background:var(--badge-blue-bg); color:var(--badge-blue-text);' :
                           r.protocol === 'static' ? 'background:var(--badge-green-bg); color:var(--badge-green-text);' :
-                          r.protocol === 'ospf'   ? 'background:var(--badge-orange-bg); color:var(--badge-orange-text);' :
                           r.protocol === 'bgp'    ? 'background:var(--badge-pink-bg); color:var(--badge-pink-text);' :
                                                     'background:var(--badge-neutral-bg); color:var(--badge-neutral-text);'">
                   {{ r.protocol || '—' }}
@@ -246,33 +246,14 @@ function selectRoutingTable(event) {
           {{ route.table || 'main' }}
         </span>
 
-        <!-- Edit button -->
-        <button @click="$emit('edit-route', route)"
-          class="route-edit-button shrink-0 text-gray-400 dark:text-neutral-500 rounded transition"
-          style="background:none;border:none;cursor:pointer;padding:6px;"
-          title="Edit route">
-          <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-        </button>
-        <!-- Delete button -->
-        <button @click="$emit('delete-route', route.id)"
-          class="button-danger icon-delete shrink-0 rounded transition"
-          style="border:none; cursor:pointer; padding:6px;"
-          title="Delete route">
-          <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-        </button>
+        <div class="row-actions">
+          <RowAction action="edit" label="Edit route" @click="$emit('edit-route', route)" />
+          <RowAction action="delete" label="Delete route" @click="$emit('delete-route', route.id)" />
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ── OSPF TAB ───────────────────────────────────────────────── -->
-  <div v-if="activeRoutingTab === 'ospf'" class="text-center text-gray-500 dark:text-neutral-400" style="padding:60px 0;">
-    <h2 class="text-2xl font-medium dark:text-neutral-200 mb-4">OSPF</h2>
-    <p class="text-lg">Coming soon</p>
-  </div>
 
 </div>
 <static-route-dialog v-if="showRouteCreate" :form="routeCreate" :interfaces="natInterfaces"
@@ -282,9 +263,3 @@ function selectRoutingTable(event) {
   :routing-tables="routingTables" :gateways="gateways" :gateway-groups="gatewayGroups"
   @cancel="showRouteEdit = false" @save="$emit('save-route')" />
 </template>
-
-<style scoped>
-.route-edit-button:hover {
-  color: #2563eb;
-}
-</style>

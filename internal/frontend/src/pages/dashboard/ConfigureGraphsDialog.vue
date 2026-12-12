@@ -71,7 +71,16 @@ onBeforeUnmount(() => dialog.value.close());
   padding: 0;
   border: 0;
   border-radius: 8px;
+  overflow: hidden;
+}
+.monitoring-config form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.monitoring-config-content {
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .monitoring-config::backdrop { background: rgb(0 0 0 / 50%); }
 .monitoring-config-header,

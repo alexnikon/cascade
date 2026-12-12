@@ -76,18 +76,16 @@ defineEmits(['cancel', 'save', 'add-gateway', 'remove-gateway']);
     </div>
 
     <!-- Footer -->
-    <div class="modal-section dark:border-neutral-600">
-      <div class="flex gap-3 justify-end">
-        <button @click="$emit('cancel')"
-          class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded dark:text-neutral-200 text-sm transition modal-action modal-action-cancel">
-          Cancel
-        </button>
-        <button @click="$emit('save')"
-          class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm font-medium transition"
-          :class="{ 'modal-action modal-action-save': editMode }">
-          {{ editMode ? 'Save Changes' : 'Create Group' }}
-        </button>
-      </div>
+    <div class="modal-footer dark:border-neutral-600">
+      <button @click="$emit('cancel')"
+        class="px-4 py-2 border border-gray-300 dark:border-neutral-500 rounded dark:text-neutral-200 text-sm transition modal-action modal-action-cancel">
+        Cancel
+      </button>
+      <button @click="$emit('save')"
+        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm font-medium transition"
+        :class="{ 'modal-action modal-action-save': editMode }">
+        {{ editMode ? 'Save Changes' : 'Create Group' }}
+      </button>
     </div>
   </div>
 </div>
