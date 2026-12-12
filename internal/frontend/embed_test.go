@@ -149,8 +149,8 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`<cascade-s2-s-wizard-page v-if="activePage === 'wizard-cascade-s2s'"`,
 		`<firewall-page v-if="activePage === 'firewall'"`,
 		`<firewall-aliases-page v-if="activePage === 'firewall-aliases'"`,
-		`href="/build/assets/main-b2.css"`,
-		`src="/build/assets/main-a1.js"`,
+		`href="./build/assets/main-b2.css"`,
+		`src="./build/assets/main-a1.js"`,
 	} {
 		if !bytes.Contains(page, []byte(want)) {
 			t.Errorf("compiled frontend does not contain %s", want)
@@ -246,7 +246,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 		`v-if="showTOTPSetupModal"`,
 		`v-if="showNewTokenModal"`,
 		`src="./js/pwa.js"`,
-		`<script type="module" src="/build/assets/main-test.js"></script>`,
+		`<script type="module" src="./build/assets/main-test.js"></script>`,
 	} {
 		if !strings.Contains(index, expected) {
 			t.Errorf("rendered frontend does not contain %q", expected)
@@ -254,7 +254,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 	}
 	if pwa := strings.Index(index, `src="./js/pwa.js"`); pwa < 0 {
 		t.Fatal("rendered frontend does not contain the PWA helper")
-	} else if app := strings.Index(index, `<script type="module" src="/build/assets/main-test.js"></script>`); app < pwa {
+	} else if app := strings.Index(index, `<script type="module" src="./build/assets/main-test.js"></script>`); app < pwa {
 		t.Fatal("application module is loaded before the PWA helper")
 	}
 }
@@ -1501,6 +1501,7 @@ func TestFrontendPWAIntegration(t *testing.T) {
 		`<meta name="theme-color" content="#2c2c2e">`,
 		`<link rel="apple-touch-icon" sizes="180x180" href="./img/apple-touch-icon.png">`,
 		`<script src="./js/pwa.js"></script>`,
+		`<aside id="pwa-update" aria-label="Web app update" hidden>`,
 	} {
 		if !strings.Contains(string(index), expected) {
 			t.Errorf("rendered frontend does not contain PWA integration %q", expected)
@@ -1540,29 +1541,31 @@ func TestFrontendPWAIntegration(t *testing.T) {
 		_ = file.Close()
 	}
 
-	sw, err := assets.ReadFile("www/sw.js")
+}
+
+func TestServiceWorkerChangesWithEmbeddedFrontend(t *testing.T) {
+	fsys := fstest.MapFS{
+		"templates/base.html":        {Data: []byte("first index")},
+		"www/sw.js":                  {Data: []byte("// worker")},
+		"www/css/app.css":            {Data: []byte("first CSS")},
+		"www/build/assets/main-a.js": {Data: []byte("first build")},
+	}
+	first, err := renderServiceWorker(fsys)
 	if err != nil {
-		t.Fatalf("read sw.js: %v", err)
+		t.Fatal(err)
 	}
-	swSource := string(sw)
-	for _, expected := range []string{
-		"const CACHE_VERSION = 'cascade-static-v3';",
-		"request.mode === 'navigate'",
-		"isDynamicPath(url.pathname)",
-		"caches.delete(key)",
-	} {
-		if !strings.Contains(swSource, expected) {
-			t.Errorf("Service Worker does not contain expected behavior %q", expected)
-		}
+	again, err := renderServiceWorker(fsys)
+	if err != nil || !bytes.Equal(first, again) {
+		t.Fatalf("unchanged frontend must render identical worker bytes: %v", err)
 	}
-	for _, forbidden := range []string{
-		"cache.put(event.request",
-		"cache.put(request) // API",
-		"caches.match(event.request) // API",
-	} {
-		if strings.Contains(swSource, forbidden) {
-			t.Errorf("Service Worker contains a potentially dynamic-cache pattern %q", forbidden)
+	for _, path := range []string{"templates/base.html", "www/css/app.css", "www/build/assets/main-a.js"} {
+		original := fsys[path]
+		fsys[path] = &fstest.MapFile{Data: []byte("updated")}
+		updated, err := renderServiceWorker(fsys)
+		if err != nil || bytes.Equal(first, updated) {
+			t.Errorf("changing %s must change the worker bytes: %v", path, err)
 		}
+		fsys[path] = original
 	}
 }
 

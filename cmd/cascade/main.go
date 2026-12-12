@@ -58,6 +58,7 @@ func serveFrontendIndex(c fiber.Ctx) error {
 		return fmt.Errorf("render frontend index: %w", err)
 	}
 	c.Set(fiber.HeaderContentType, "text/html; charset=utf-8")
+	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.Send(page)
 }
 
@@ -330,7 +331,13 @@ func main() {
 		if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
 			return c.Next()
 		}
-		return serveFrontendAsset(c, "/sw.js", "application/javascript; charset=utf-8")
+		script, err := frontend.ServiceWorker()
+		if err != nil {
+			return fmt.Errorf("render service worker: %w", err)
+		}
+		c.Set(fiber.HeaderContentType, "application/javascript; charset=utf-8")
+		c.Set(fiber.HeaderCacheControl, "no-cache, must-revalidate")
+		return c.Send(script)
 	})
 	app.Use("/", embeddedStaticMiddleware())
 

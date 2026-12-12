@@ -2,82 +2,102 @@
 
 'use strict';
 
-// Bump this value when the set or behavior of cached frontend assets changes.
-// The service worker script itself is served with no-cache so new workers are
-// discovered without relying on a long-lived browser cache entry.
-const CACHE_VERSION = 'cascade-static-v3';
-const STATIC_CACHE = CACHE_VERSION;
+const scope = new URL(self.registration.scope);
+const cachePrefix = 'cascade-pwa:' + encodeURIComponent(scope.pathname) + ':';
+const stableCache = cachePrefix + 'static-v1';
+const buildCache = cachePrefix + 'build-v1';
+const maxBuildAssets = 192;
+const hashedAsset = /^build\/assets\/[\w.-]+-[\w-]{8,}\.(?:js|css)$/;
+const stablePrefixes = ['css/', 'js/', 'img/', 'docs/'];
 
-const STATIC_PATHS = [
-  '/css/',
-  '/js/',
-  '/build/assets/',
-  '/img/',
-  '/docs/',
-];
-
-function isDynamicPath(pathname) {
-  // Cascade API and authentication/session endpoints are always network-only.
-  return /^\/(?:api(?:\/|$)|auth(?:\/|$)|login(?:\/|$)|logout(?:\/|$)|session(?:\/|$))/.test(pathname);
+async function openCache(name) {
+  try {
+    return await caches.open(name);
+  } catch {
+    // Storage can be unavailable in private browsing or under quota pressure.
+  }
 }
 
-function isStaticPath(pathname) {
-  return pathname === '/manifest.json'
-    || STATIC_PATHS.some((prefix) => pathname.startsWith(prefix));
+async function readCached(cache, request) {
+  try {
+    return await cache?.match(request);
+  } catch {
+    // The network remains usable if Cache Storage fails.
+  }
 }
 
-async function networkFirstStatic(request) {
-  const cache = await caches.open(STATIC_CACHE);
+async function store(cache, request, response, path, limit) {
+  if (!cache || response.status !== 200 || response.redirected
+      || /\b(?:no-store|private)\b/i.test(response.headers.get('Cache-Control') || '')) return;
+
+  const type = response.headers.get('Content-Type') || '';
+  const html = /^text\/html\b/i.test(type);
+  if (html !== (path === 'docs/api-viewer.html')) return;
+
+  try {
+    await cache.put(request, response.clone());
+    if (limit) {
+      // Share recent hashed assets across releases so open tabs can still use them.
+      const entries = await cache.keys();
+      await Promise.all(entries.slice(0, Math.max(0, entries.length - limit)).map(key => cache.delete(key)));
+    }
+  } catch {
+    // A storage failure must never prevent the fresh response.
+  }
+}
+
+async function serveBuildAsset(request, path) {
+  const cache = await openCache(buildCache);
+  const cached = await readCached(cache, request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  await store(cache, request, response, path, maxBuildAssets);
+  return response;
+}
+
+async function serveStableAsset(request, path) {
+  const cache = await openCache(stableCache);
   try {
     const response = await fetch(request, { cache: 'no-cache' });
-    if (response.ok) {
-      try {
-        await cache.put(request, response.clone());
-      } catch (_) {
-        // A cache write failure must never prevent the fresh response.
-      }
-    }
+    await store(cache, request, response, path);
     return response;
   } catch (error) {
-    // Only static assets may use this fallback. HTML and backend state never
-    // reach this function, so they cannot silently become stale here.
-    const cached = await cache.match(request);
+    const cached = await readCached(cache, request);
     if (cached) return cached;
     throw error;
   }
 }
 
-self.addEventListener('install', () => {
-  // Activate a replacement naturally after controlled tabs close.
-  // Do not interrupt an open administration workflow.
+self.addEventListener('message', event => {
+  if (event.data === 'CASCADE_ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys
-          .filter((key) => key.startsWith('cascade-static-') && key !== STATIC_CACHE)
-          .map((key) => caches.delete(key)),
-      ))
-      .then(() => clients.claim()),
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      const old = keys.filter(key =>
+        (key.startsWith(cachePrefix) && key !== stableCache && key !== buildCache)
+        || (scope.pathname === '/' && key === 'cascade-static-v3'));
+      await Promise.all(old.map(key => caches.delete(key)));
+    } finally {
+      await clients.claim();
+    }
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || request.mode === 'navigate' || request.cache === 'no-store'
+      || request.headers.has('Range')) return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin
-      || request.mode === 'navigate'
-      || url.pathname === '/sw.js'
-      || isDynamicPath(url.pathname)
-      || !isStaticPath(url.pathname)) {
-    // Network-only includes API, auth/session, navigation, and third-party
-    // requests. There is deliberately no cached fallback for these paths.
-    return;
-  }
+  if (url.origin !== scope.origin || url.search || !url.pathname.startsWith(scope.pathname)) return;
+  const path = url.pathname.slice(scope.pathname.length);
 
-  event.respondWith(networkFirstStatic(request));
+  if (hashedAsset.test(path)) {
+    event.respondWith(serveBuildAsset(request, path));
+  } else if (path === 'manifest.json' || stablePrefixes.some(prefix => path.startsWith(prefix))) {
+    event.respondWith(serveStableAsset(request, path));
+  }
 });

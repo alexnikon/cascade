@@ -7,7 +7,7 @@
   <meta charset="utf-8"/>
   <link href="./css/app.css" rel="stylesheet">
 [[ range .CSS ]]
-  <link rel="stylesheet" href="/build/[[ . ]]">
+  <link rel="stylesheet" href="./build/[[ . ]]">
 [[ end ]]
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./img/favicon.ico" sizes="any">
@@ -372,6 +372,26 @@
   .fw-drag-ghost { opacity: 0.4; background: #a5b4fc !important; }
 
   /* ── Splash screen ── */
+  #pwa-update:not([hidden]) {
+    position: fixed;
+    z-index: 1100;
+    inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: min(360px, calc(100% - 24px));
+    padding: 8px 12px;
+    border: 1px solid var(--light-control-border, #d1d5db);
+    border-radius: 8px;
+    background: var(--surface-panel, #fff);
+    color: var(--text-primary, #111827);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 15%);
+    font-size: 0.875rem;
+  }
+  .dark #pwa-update { border-color: #525252; }
+  #pwa-update button { min-height: 32px; padding-inline: 8px; }
+
   #app-splash {
     position: fixed;
     inset: 0;
@@ -1746,8 +1766,13 @@
   <script src="./js/vendor/sortable.min.js"></script>
   <script src="./js/vendor/sha256.min.js"></script>
   <script src="./js/vendor/timeago.full.min.js"></script>
+  <aside id="pwa-update" aria-label="Web app update" hidden>
+    <span id="pwa-update-message" role="status">Web app update ready.</span>
+    <button id="pwa-update-reload" type="button" class="rounded border">Reload</button>
+    <button id="pwa-update-later" type="button">Later</button>
+  </aside>
   <script src="./js/pwa.js"></script>
-  <script type="module" src="/build/[[ .Entry ]]"></script>
+  <script type="module" src="./build/[[ .Entry ]]"></script>
 </body>
 
 </html>
