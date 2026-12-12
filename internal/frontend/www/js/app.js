@@ -29,11 +29,12 @@ export const appOptions = {
   data() { return {
     authenticated: null,
     authenticating: false,
+    sessionError: '',
     versionInfo: null,       // populated by loadVersionInfo() — version + update status
     updateBannerDismissed: false, // hides update banner until next loadVersionInfo() call
     updateChecking: false,        // spinner state for "Check for updates" button
     username: '',          // login form username field
-    password: null,
+    password: '',
     requiresPassword: null,
 
     // TOTP login step 2
@@ -912,44 +913,12 @@ export const appOptions = {
       this.showToast(`${remoteName} disconnected (${reason}). Switched back to local.`, 'error');
     };
 
-    this.api.getSession()
-      .then((session) => {
-        this.authenticated = session.authenticated;
-        this.requiresPassword = session.requiresPassword;
-        // First run: no users → show setup modal (non-dismissible)
-        if (!session.requiresPassword) this.showFirstRunSetup = true;
-        // Do not call protected endpoints while the login screen is visible.
-        // Apart from unnecessary 401 responses, dashboard preload used to turn
-        // a port-forwarding error into a misleading green "error" toast.
-        if (!session.authenticated) return;
-        // Load tunnel interfaces at startup (default page); then populate dashboard immediately
-        this.loadTunnelInterfaces().then(() => {
-          if (!this.activeInterfaceId) this.refreshAllPeers();
-        }).catch(console.error);
-        // Load settings + templates at startup so they are available
-        // on any page (e.g. "Obfuscation Profile" dropdown in Create Interface modal).
-        this.loadSettings();
-        // Load client groups at startup — needed for peer create/edit dropdowns.
-        this.loadClientGroups();
-        // Load users and current user for the Users section in Settings.
-        this.loadUsers();
-        this.loadCurrentUser();
-        // Load registered remote servers.
-        this.loadRemotes();
-        // Load dashboard layout + start metrics poller.
-        this.loadDashboard();
-        this.metricsStartPoller();
-      })
-      .catch((err) => {
-        this.showToast(err.message || err.toString(), 'error');
-      });
+    this.restoreSession();
 
     // Version info — fetch immediately (unauthenticated endpoint) and refresh
     // every 24 h so the update badge appears without a page reload.
     this.loadVersionInfo();
     setInterval(() => this.loadVersionInfo(), 24 * 60 * 60 * 1000);
-
-    this.startResourcePoller();
 
     // System info polling every 30s (dashboard only)
     setInterval(() => {

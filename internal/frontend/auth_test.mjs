@@ -137,6 +137,54 @@ test('password login keeps autofill DOM values and supports both auth paths', as
   }
 });
 
+test('session restore starts app data only for an authenticated account', async () => {
+  const cases = [
+    [{ authenticated: true, requiresPassword: false }, [true, true, false, '', 0]],
+    [{ authenticated: false, requiresPassword: true }, [false, false, false, '', 0]],
+    [{ authenticated: false, requiresPassword: true, totp_pending: true, username: 'owner' }, [false, false, true, 'owner', 0]],
+    [{ authenticated: true, requiresPassword: true }, [true, false, false, '', 1]],
+  ];
+  for (const [session, expected] of cases) {
+    let starts = 0;
+    const app = {
+      ...authMethods,
+      authenticated: null,
+      username: '',
+      api: { async getSession() { return session; } },
+      startSessionData() { starts++; },
+    };
+    await app.restoreSession();
+    assert.deepEqual([app.authenticated, app.showFirstRunSetup, app.totpRequired, app.username, starts], expected);
+  }
+});
+
+test('session restore exposes a failure and retries without overlapping requests', async () => {
+  let requests = 0;
+  let fail;
+  const app = {
+    ...authMethods,
+    authenticated: null,
+    api: {
+      getSession() {
+        requests++;
+        if (requests === 1) return new Promise((_, reject) => { fail = reject; });
+        return Promise.resolve({ authenticated: false, requiresPassword: true });
+      },
+    },
+  };
+  const pending = app.restoreSession();
+  await app.restoreSession();
+  assert.equal(requests, 1);
+  fail(new Error('Offline'));
+  await pending;
+  assert.equal(app.authenticated, null);
+  assert.equal(app.sessionError, 'Offline');
+  await app.restoreSession();
+  assert.equal(requests, 2);
+  assert.equal(app.authenticated, false);
+  assert.equal(app.sessionError, '');
+});
+
 test('background version load updates the sidebar state without a toast', async () => {
   const source = await readFile(new URL('www/js/interfaces.js', import.meta.url), 'utf8');
   const { interfaceMethods } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);

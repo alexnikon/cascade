@@ -1,5 +1,5 @@
 /**
- * Auth feature methods for the Vue 2 application.
+ * Shared session and authentication methods for both frontend entries.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const authMethods = {
@@ -9,6 +9,7 @@ export const authMethods = {
       if (input && ['login-username', 'login-password', 'totp-code'].includes(input.id)) input.blur();
     },
     focusLoginField() {
+      if (this.$options?.componentAuth) return;
       const step = this.totpRequired;
       const sequence = this._authFocusSequence = (this._authFocusSequence || 0) + 1;
       this.$nextTick(() => {
@@ -99,24 +100,11 @@ async _onLoginSuccess() {
       this.api._authGeneration = (this.api._authGeneration || 0) + 1;
       this.blurAuthField();
       this.authenticated = true;
-      this.startResourcePoller?.();
       this.totpRequired = false;
       this.totpCode = '';
       this.lastAutoTOTP = '';
       this.requiresPassword = session.requiresPassword;
-      // Re-load data that may have got 401 before login.
-      this.loadTunnelInterfaces().then(() => {
-        if (!this.activeInterfaceId) this.refreshAllPeers();
-      }).catch(console.error);
-      this.loadSettings();
-      this.loadClientGroups();
-      this.loadUsers();
-      this.loadCurrentUser();
-      this.loadRemotes();
-      // Initialize the dashboard now; authenticated-only startup was skipped
-      // while the login form was visible.
-      this.loadDashboard();
-      this.metricsStartPoller();
+      this.startSessionData();
       if (this.activePage === 'gateways') {
         this.loadGateways();
         this.loadGatewayGroups();
@@ -125,8 +113,40 @@ async _onLoginSuccess() {
       if (this.activePage === 'settings') {
         this.loadActiveSessions();
         this.loadDomainAliasDNS();
-        this.loadUsers();
       }
+    },
+
+async restoreSession() {
+      if (this.authenticated !== null || this._sessionRestorePending) return;
+      this._sessionRestorePending = true;
+      this.sessionError = '';
+      try {
+        const session = await this.api.getSession();
+        this.requiresPassword = session.requiresPassword;
+        this.showFirstRunSetup = !session.requiresPassword;
+        this.totpRequired = !session.authenticated && session.totp_pending === true;
+        if (this.totpRequired) this.username = session.username || '';
+        this.authenticated = session.authenticated;
+        if (session.authenticated && !this.showFirstRunSetup) this.startSessionData();
+      } catch (err) {
+        this.sessionError = err.message || String(err);
+      } finally {
+        this._sessionRestorePending = false;
+      }
+    },
+
+startSessionData() {
+      this.startResourcePoller?.();
+      this.loadTunnelInterfaces().then(() => {
+        if (!this.activeInterfaceId) this.refreshAllPeers();
+      }).catch(console.error);
+      this.loadSettings();
+      this.loadClientGroups();
+      this.loadUsers();
+      this.loadCurrentUser();
+      this.loadRemotes();
+      this.loadDashboard();
+      this.metricsStartPoller();
     },
 
 clearAuthentication() {

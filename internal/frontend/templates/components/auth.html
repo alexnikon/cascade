@@ -135,7 +135,15 @@
         </form>
       </div>
 
-      <div v-if="authenticated === null" class="text-gray-300 dark:text-red-300 pt-24 pb-12">
+      <div v-if="authenticated === null && sessionError" class="auth-screen">
+        <div class="shadow-xl bg-white dark:bg-neutral-800 auth-card">
+          <h1 class="auth-title">Unable to load session</h1>
+          <p class="auth-subtitle mb-4" role="alert">{{ sessionError }}</p>
+          <button type="button" class="auth-primary" @click="restoreSession">Retry</button>
+        </div>
+      </div>
+
+      <div v-if="authenticated === null && !sessionError" class="text-gray-300 dark:text-red-300 pt-24 pb-12">
 
         <svg class="w-5 animate-spin mx-auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
           fill="currentColor">

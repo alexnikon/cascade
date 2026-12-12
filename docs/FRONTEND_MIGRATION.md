@@ -68,6 +68,10 @@ Dashboard cancels its metrics requests when the tab becomes hidden, the page cha
 
 Dashboard rebuilds the grid from the current layout when crossing the compact breakpoint, without reloading the saved layout. Reset restores the default chart period and peer view immediately, and an earlier layout read cannot undo the reset. Removing a widget releases its cached state and stops observing its size.
 
+## Stage 10 authentication
+
+The Vite entry renders first-run setup, password sign-in, and verification in Vue 3 components. The forms keep the existing field names, autocomplete hints, and backup restore entry. Both frontend entries share session startup. The app also resumes a pending verification step after a reload and offers a retry if the initial session request fails. Dashboard and other section data load after the server confirms an authenticated account.
+
 ## Remote Servers implementation
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.

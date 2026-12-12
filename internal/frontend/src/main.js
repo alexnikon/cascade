@@ -2,6 +2,8 @@ import { configureCompat, createApp, defineAsyncComponent } from 'vue';
 import { retryPageLoad } from './page-loading.mjs';
 import AppShell from './AppShell.vue';
 import AppSidebar from './components/AppSidebar.vue';
+import AuthScreen from './components/auth/AuthScreen.vue';
+import FirstRunSetup from './components/auth/FirstRunSetup.vue';
 import PageLoadError from './components/PageLoadError.vue';
 import SectionToolbar from './components/SectionToolbar.vue';
 import { appOptions } from '../www/js/app.js';
@@ -9,10 +11,13 @@ import { appOptions } from '../www/js/app.js';
 // The remaining page markup still uses Vue 2 template and instance APIs.
 // Keep compatibility scoped to this transitional entry point.
 configureCompat({ MODE: 2 });
+appOptions.componentAuth = true;
 appOptions.componentDashboard = true;
 const app = createApp(appOptions);
 app.component('app-shell', AppShell);
 app.component('app-sidebar', AppSidebar);
+app.component('auth-screen', AuthScreen);
+app.component('first-run-setup', FirstRunSetup);
 app.component('section-toolbar', SectionToolbar);
 function loadPage(loader) {
   return defineAsyncComponent({ loader, errorComponent: PageLoadError, onError: retryPageLoad });

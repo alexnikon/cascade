@@ -89,6 +89,10 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
+		`<first-run-setup v-if="authenticated === true && showFirstRunSetup"`,
+		`@select-backup="pickRestoreFile"`,
+		`<auth-screen v-if="authenticated !== true"`,
+		`@verify="loginStep2"`,
 		`<app-shell v-else-if="authenticated === true"`,
 		`v-slot:sidebar`,
 		`<app-sidebar ref="sidebar"`,
@@ -119,6 +123,9 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		}
 	}
 	for _, old := range []string{
+		`id="first-run-form"`,
+		`id="login-form"`,
+		`id="totp-form"`,
 		`<nav id="app-navigation"`,
 		`<header v-if="!isWizardPage" class="section-toolbar"`,
 		`<template v-if="w.type === 'server-info'">`,
@@ -1241,7 +1248,7 @@ func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
 		t.Error("root layout styles still target every direct child of #app")
 	}
 	for _, expected := range []string{
-		`if (!session.authenticated) return;`,
+		`if (session.authenticated && !this.showFirstRunSetup) this.startSessionData();`,
 		`this.showToast(e.message || 'Failed to load port forwarding rules', 'error')`,
 		`username: '',          // login form username field`,
 		`if (usernameInput) this.username = usernameInput.value.trim();`,

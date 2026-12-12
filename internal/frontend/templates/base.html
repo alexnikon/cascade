@@ -1392,7 +1392,17 @@
   </div>
   <div id="app">
     <div v-cloak class="app-root" :class="{ 'dashboard-control-sizes': authenticated === true && activePage === 'dashboard' }">
+[[ if .Entry ]]
+      <first-run-setup v-if="authenticated === true && showFirstRunSetup"
+        v-model:username="firstRunForm.username" v-model:password="firstRunForm.password"
+        v-model:password-confirm="firstRunForm.passwordConfirm"
+        :first-run-saving="firstRunSaving" :restore-preview-loading="restorePreviewLoading"
+        :system-restoring="systemRestoring"
+        @create-account="createFirstUser" @select-backup="pickRestoreFile">
+      </first-run-setup>
+[[ else ]]
 [[ template "first-run" . ]]
+[[ end ]]
 
       <!-- ==================== Main App ==================== -->
 [[ if .Entry ]]
@@ -1756,7 +1766,15 @@
         </div><!-- /app-layout -->
       </div><!-- /authenticated === true && !showFirstRunSetup (flex h-screen) -->
 [[ end ]]
+[[ if .Entry ]]
+<auth-screen v-if="authenticated !== true" v-model:username="username" v-model:password="password"
+  :authenticated="authenticated" :authenticating="authenticating" :totp-required="totpRequired"
+  :totp-code="totpCode" :session-error="sessionError"
+  @login="login" @verify="loginStep2" @code-input="onTOTPInput" @back="backToLogin" @retry="restoreSession">
+</auth-screen>
+[[ else ]]
 [[ template "login" . ]]
+[[ end ]]
 [[ if .Entry ]]
 <totp-setup-dialog v-if="showTOTPSetupModal" key="totp-setup-dialog"
   v-model:show-t-o-t-p-setup-modal="showTOTPSetupModal" v-model:totp-setup-code="totpSetupCode"
