@@ -54,6 +54,10 @@ Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 comp
 
 The Interfaces list and create, edit, import, and export dialogs load as Vue 3 components. Shared peer row controls serve the all-peers and per-interface views. The direct Go entry retains the legacy markup, and both entries use the same interface and peer APIs.
 
+## Settings implementation
+
+The Settings page and the shared user, token, and backup restore dialogs are Vue 3 components. Settings keeps the existing cards, ordering, forms, and server-side permission checks.
+
 ## Component map
 
 | Current files under `internal/frontend` | Destination and behavior to preserve |

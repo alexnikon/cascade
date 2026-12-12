@@ -1502,7 +1502,40 @@
 [[ else ]]
 [[ template "interfaces" . ]]
 [[ end ]]
+[[ if .Entry ]]
+<settings-page v-if="activePage === 'settings'" key="settings-page"
+  v-model:backup-include-metrics="backupIncludeMetrics" v-model:backup-password="backupPassword"
+  v-model:backup-password-confirm="backupPasswordConfirm" v-model:show-add-user-modal="showAddUserModal"
+  v-model:show-backup-modal="showBackupModal" v-model:show-create-token-modal="showCreateTokenModal"
+  v-model:show-import-client-configs-result="showImportClientConfigsResult"
+  :active-remote="activeRemote" :active-sessions="activeSessions"
+  :active-sessions-error="activeSessionsError" :active-sessions-loading="activeSessionsLoading"
+  :api-tokens="apiTokens" :backup-downloading="backupDownloading" :change-web-access="changeWebAccess"
+  :client-groups="clientGroups" :confirm-download-backup="confirmDownloadBackup"
+  :copy-metrics-token="copyMetricsToken" :current-user="currentUser" :delete-api-token="deleteApiToken"
+  :delete-template="deleteTemplate" :delete-user="deleteUser" :domain-alias-d-n-s="domainAliasDNS"
+  :export-template-j-s-o-n="exportTemplateJSON" :gateway-packet-loss-limit="gatewayPacketLossLimit"
+  :generate-metrics-token="generateMetricsToken" :global-settings="globalSettings"
+  :import-client-configs-result="importClientConfigsResult" :import-template-j-s-o-n="importTemplateJSON"
+  :load-active-sessions="loadActiveSessions" :load-domain-alias-d-n-s="loadDomainAliasDNS"
+  :load-pre-restore-backups="loadPreRestoreBackups" :load-web-access="loadWebAccess"
+  :metrics-endpoint-u-r-l="metricsEndpointURL" :metrics-settings="metricsSettings"
+  :metrics-settings-saved="metricsSettingsSaved" :open-backup-modal="openBackupModal"
+  :open-generate-modal="openGenerateModal" :open-t-o-t-p-disable="openTOTPDisable"
+  :open-t-o-t-p-setup="openTOTPSetup" :open-template-create="openTemplateCreate"
+  :open-template-edit="openTemplateEdit" :pick-restore-file="pickRestoreFile"
+  :pre-restore-backups="preRestoreBackups" :pre-restore-backups-loading="preRestoreBackupsLoading"
+  :remove-metrics-token="removeMetricsToken" :restore-preview-loading="restorePreviewLoading"
+  :revoke-active-session="revokeActiveSession" :revoking-session-i-d="revokingSessionID"
+  :save-domain-alias-d-n-s="saveDomainAliasDNS" :save-metrics-settings="saveMetricsSettings"
+  :save-settings="saveSettings" :set-default-template="setDefaultTemplate" :set-user-admin="setUserAdmin"
+  :settings-saved="settingsSaved" :system-restoring="systemRestoring" :templates="templates" :theme="theme"
+  :users="users" :web-access="webAccess" :web-access-busy="webAccessBusy"
+  :web-access-draft="webAccessDraft">
+</settings-page>
+[[ else ]]
 [[ template "settings" . ]]
+[[ end ]]
 [[ if .Entry ]]
 <gateways-page v-if="activePage === 'gateways'" key="page-gateways"
   v-model:show-gateway-create="showGatewayCreate" v-model:show-gateway-edit="showGatewayEdit"
@@ -1674,7 +1707,44 @@
       </div><!-- /authenticated === true && !showFirstRunSetup (flex h-screen) -->
 [[ end ]]
 [[ template "login" . ]]
+[[ if .Entry ]]
+<totp-setup-dialog v-if="showTOTPSetupModal" key="totp-setup-dialog"
+  v-model:show-t-o-t-p-setup-modal="showTOTPSetupModal" v-model:totp-setup-code="totpSetupCode"
+  :confirm-t-o-t-p-enable="confirmTOTPEnable" :totp-setup-qr-png="totpSetupQrPng"
+  :totp-setup-saving="totpSetupSaving" :totp-setup-secret="totpSetupSecret">
+</totp-setup-dialog>
+<restore-password-dialog v-if="showRestorePasswordModal" key="restore-password-dialog"
+  v-model:restore-password="restorePassword"
+  :cancel-restore-flow="cancelRestoreFlow" :confirm-restore-with-password="confirmRestoreWithPassword"
+  :restore-file="restoreFile" :restore-preview-loading="restorePreviewLoading">
+</restore-password-dialog>
+<restore-preview-dialog v-if="showRestorePreviewModal" key="restore-preview-dialog"
+  :cancel-restore-flow="cancelRestoreFlow" :confirm-restore-apply="confirmRestoreApply"
+  :restore-iface-map="restoreIfaceMap" :restore-preview="restorePreview"
+  :show-first-run-setup="showFirstRunSetup" :system-restoring="systemRestoring" :theme="theme">
+</restore-preview-dialog>
+<totp-disable-dialog v-if="showTOTPDisableModal" key="totp-disable-dialog"
+  v-model:show-t-o-t-p-disable-modal="showTOTPDisableModal" v-model:totp-disable-code="totpDisableCode"
+  :confirm-t-o-t-p-disable="confirmTOTPDisable">
+</totp-disable-dialog>
+<add-user-dialog v-if="showAddUserModal" key="add-user-dialog"
+  v-model:show-add-user-modal="showAddUserModal"
+  :add-user-form="addUserForm" :create-user="createUser">
+</add-user-dialog>
+<create-token-dialog v-if="showCreateTokenModal" key="create-token-dialog"
+  v-model:show-create-token-modal="showCreateTokenModal"
+  :create-api-token="createApiToken" :create-token-form="createTokenForm">
+</create-token-dialog>
+<new-token-dialog v-if="showNewTokenModal" key="new-token-dialog"
+  v-model:new-token-value="newTokenValue" v-model:show-new-token-modal="showNewTokenModal"
+  :copy-token-to-clipboard="copyTokenToClipboard">
+</new-token-dialog>
+<alias-tooltip v-if="aliasTooltip" key="alias-tooltip"
+  :alias-label="aliasLabel" :alias-tooltip="aliasTooltip" :hide-alias-tooltip="hideAliasTooltip">
+</alias-tooltip>
+[[ else ]]
 [[ template "global-modals" . ]]
+[[ end ]]
 [[ template "monitoring-modal" . ]]
 [[ template "notifications" . ]]
 [[ if not .Entry ]]

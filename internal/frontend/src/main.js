@@ -42,4 +42,13 @@ app.component('quick-peer-dialog', loadPage(() => import('./pages/interfaces/Qui
 app.component('peer-delete-dialog', loadPage(() => import('./pages/interfaces/PeerDeleteDialog.vue')));
 app.component('interface-delete-dialog', loadPage(() => import('./pages/interfaces/InterfaceDeleteDialog.vue')));
 app.component('peer-edit-dialog', loadPage(() => import('./pages/interfaces/PeerEditDialog.vue')));
+app.component('settings-page', loadPage(() => import('./pages/SettingsPage.vue')));
+app.component('totp-setup-dialog', loadPage(() => import('./pages/settings/TotpSetupDialog.vue')));
+app.component('restore-password-dialog', loadPage(() => import('./pages/settings/RestorePasswordDialog.vue')));
+app.component('restore-preview-dialog', loadPage(() => import('./pages/settings/RestorePreviewDialog.vue')));
+app.component('totp-disable-dialog', loadPage(() => import('./pages/settings/TotpDisableDialog.vue')));
+app.component('add-user-dialog', loadPage(() => import('./pages/settings/AddUserDialog.vue')));
+app.component('create-token-dialog', loadPage(() => import('./pages/settings/CreateTokenDialog.vue')));
+app.component('new-token-dialog', loadPage(() => import('./pages/settings/NewTokenDialog.vue')));
+app.component('alias-tooltip', loadPage(() => import('./pages/firewall/AliasTooltip.vue')));
 app.mount('#app');

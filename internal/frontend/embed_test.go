@@ -7,6 +7,7 @@ import (
 	"html"
 	"image/png"
 	"io"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -96,6 +97,9 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`<nat-page v-if="activePage === 'nat'"`,
 		`<routing-page v-if="activePage === 'routing'"`,
 		`<gateways-page v-if="activePage === 'gateways'"`,
+		`<remotes-page v-if="activePage === 'remotes'"`,
+		`<interfaces-page v-if="activePage === 'interfaces'"`,
+		`<settings-page v-if="activePage === 'settings'"`,
 		`<firewall-page v-if="activePage === 'firewall'"`,
 		`<firewall-aliases-page v-if="activePage === 'firewall-aliases'"`,
 		`href="/build/assets/main-b2.css"`,
@@ -810,33 +814,47 @@ func TestFrontendBackupModalDimsLaterSettingsPanels(t *testing.T) {
 }
 
 func TestFrontendMetricsSettingsCardAndBindings(t *testing.T) {
-	index := readEmbedded(t, "www/index.html")
-	users := strings.Index(index, `<p class="text-xl font-medium dark:text-neutral-200">Users</p>`)
-	metrics := strings.Index(index, `<p class="text-xl font-medium dark:text-neutral-200">Metrics</p>`)
-	backup := strings.Index(index, `<p class="text-xl font-medium dark:text-neutral-200">System Backup</p>`)
-	if users < 0 || metrics < 0 || backup < 0 || !(users < metrics && metrics < backup) {
-		t.Fatalf("Metrics card must be located after Users and before System Backup")
+	vite, err := os.ReadFile("src/pages/SettingsPage.vue")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, expected := range []string{
-		`v-model="metricsSettings.enabled"`,
-		`v-model.number="metricsSettings.port"`,
-		`v-model="metricsSettings.mode"`,
-		`v-model="metricsSettings.interfaceId"`,
-		`v-model="metricsSettings.token"`,
-		`v-model="metricsSettings.historyEnabled"`,
-		`@click="saveMetricsSettings"`,
-		`:disabled="!metricsSettings.canManage"`,
+	for _, entry := range []struct {
+		name   string
+		markup string
+	}{
+		{"legacy", readEmbedded(t, "templates/views/settings.html")},
+		{"vite", string(vite)},
 	} {
-		if !strings.Contains(index, expected) {
-			t.Fatalf("Metrics card missing %q", expected)
-		}
+		t.Run(entry.name, func(t *testing.T) {
+			users := strings.Index(entry.markup, `<p class="text-xl font-medium dark:text-neutral-200">Users</p>`)
+			metrics := strings.Index(entry.markup, `<p class="text-xl font-medium dark:text-neutral-200">Metrics</p>`)
+			backup := strings.Index(entry.markup, `<p class="text-xl font-medium dark:text-neutral-200">System Backup</p>`)
+			if users < 0 || metrics < 0 || backup < 0 || !(users < metrics && metrics < backup) {
+				t.Fatalf("Metrics card must be located after Users and before System Backup")
+			}
+			for _, expected := range []string{
+				`v-model="metricsSettings.enabled"`,
+				`v-model.number="metricsSettings.port"`,
+				`v-model="metricsSettings.mode"`,
+				`v-model="metricsSettings.interfaceId"`,
+				`v-model="metricsSettings.token"`,
+				`v-model="metricsSettings.historyEnabled"`,
+				`@click="saveMetricsSettings"`,
+				`:disabled="!metricsSettings.canManage"`,
+			} {
+				if !strings.Contains(entry.markup, expected) {
+					t.Fatalf("Metrics card missing %q", expected)
+				}
+			}
+			if strings.Contains(entry.markup, `Connected peer threshold (seconds)`) {
+				t.Fatal("connected peer threshold must be fixed")
+			}
+			if strings.Contains(entry.markup, `v-model.trim="metricsSettings.path"`) {
+				t.Fatal("Metrics path must not be editable")
+			}
+		})
 	}
-	if strings.Contains(index, `Connected peer threshold (seconds)`) {
-		t.Fatal("connected peer threshold must be fixed")
-	}
-	if strings.Contains(index, `v-model.trim="metricsSettings.path"`) {
-		t.Fatal("Metrics path must not be editable")
-	}
+
 	app := readEmbedded(t, "www/js/app.js")
 	api := readEmbedded(t, "www/js/api.js")
 	for _, expected := range []string{"loadMetricsSettings", "saveMetricsSettings", "clearToken"} {
