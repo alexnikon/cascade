@@ -1,7 +1,5 @@
 <script setup>
-import { contentSelectDirective } from '../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   activeNatTab: { type: String, required: true },
   natRules: { type: Array, required: true },
@@ -29,11 +27,6 @@ const natRuleCreate = defineModel('natRuleCreate', { type: Object, required: tru
 const natRuleEdit = defineModel('natRuleEdit', { type: Object, required: true });
 const dnatForm = defineModel('dnatForm', { type: Object, required: true });
 
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 </script>
 
 <template>

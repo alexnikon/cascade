@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'globalSettings', 'interfaceEdit', 'interfaceMutationInFlight', 'mssMode',
   'onEditInterfaceTemplateSelect', 'onMssSelectChange', 'saveInterfaceEdit', 'templates',

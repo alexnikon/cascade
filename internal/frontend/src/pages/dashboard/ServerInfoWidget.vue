@@ -1,7 +1,6 @@
 <script setup>
 defineProps({ info: Object, formatBytes: Function });
 
-defineOptions({ compatConfig: { MODE: 3 } });
 </script>
 
 <template>

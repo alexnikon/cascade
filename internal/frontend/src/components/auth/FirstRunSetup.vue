@@ -1,7 +1,6 @@
 <script setup>
 import { computed, useTemplateRef } from 'vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   firstRunSaving: Boolean,
   restorePreviewLoading: Boolean,

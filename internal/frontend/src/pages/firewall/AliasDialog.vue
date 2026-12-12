@@ -1,8 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { contentSelectDirective } from '../../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   form: { type: Object, required: true },
   editMode: Boolean,
@@ -16,11 +14,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['cancel', 'save', 'generate', 'upload']);
 
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 const entryPlaceholder = computed(() => {
   if (props.editMode) return undefined;
   return props.form.type === 'host' ? '192.168.1.1\n10.0.0.5' : '10.0.0.0/8\n192.168.0.0/16';

@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted, useTemplateRef, watch } from 'vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   authenticated: { type: Boolean, default: null },
   authenticating: Boolean,

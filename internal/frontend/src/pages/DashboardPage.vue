@@ -13,9 +13,7 @@ import NatWidget from './dashboard/NatWidget.vue';
 import PeersWidget from './dashboard/PeersWidget.vue';
 import MonitoringWidget from './dashboard/MonitoringWidget.vue';
 import ConfigureGraphsDialog from './dashboard/ConfigureGraphsDialog.vue';
-import { contentSelectDirective } from '../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   widgets: { type: Array, required: true },
   state: String,
@@ -63,11 +61,6 @@ const emit = defineEmits([
 ]);
 const grid = useTemplateRef('grid');
 const periods = ['5m', '1h', '6h', '24h', '7d', '30d'];
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 
 // GridStack retains DOM references and compares instances by identity.
 function createGrid(options, element) {

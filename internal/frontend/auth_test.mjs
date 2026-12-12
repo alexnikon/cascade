@@ -1,46 +1,33 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { reactive, nextTick as tick } from 'vue';
 import test from 'node:test';
 
-const Vue = createRequire(import.meta.url)('./www/js/vendor/vue.min.js');
 const source = await readFile(new URL('www/js/auth.js', import.meta.url), 'utf8');
 const { authMethods } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-const tick = () => new Promise(resolve => Vue.nextTick(resolve));
 
 function fixture() {
-  const focus = [];
   const messages = [];
   let blurred = 0;
   globalThis.document = {
     activeElement: { id: 'totp-code', blur() { blurred++; } },
     getElementById: () => null,
   };
-  const app = new Vue({
-    data: {
-      authenticated: false, totpRequired: true, totpCode: '', lastAutoTOTP: '',
-      authenticating: false, username: 'owner', password: 'secret', remember: false,
-    },
-    methods: {
-      ...authMethods,
-      _loginRequestWithDelay: request => request(),
-      showToast: message => messages.push(message),
-      refresh: async () => {}, loadTunnelInterfaces: async () => {}, refreshAllPeers() {},
-      loadSettings() {}, loadClientGroups() {}, loadUsers() {}, loadCurrentUser() {},
-      loadRemotes() {}, loadDashboard() {}, metricsStartPoller() {},
-    },
-    watch: {
-      authenticated(value) { if (value === false) this.focusLoginField(); },
-      totpRequired() { this.focusLoginField(); },
-    },
+  const app = reactive({
+    authenticated: false, totpRequired: true, totpCode: '', lastAutoTOTP: '',
+    authenticating: false, username: 'owner', password: 'secret', remember: false,
+    ...authMethods,
+    _loginRequestWithDelay: request => request(),
+    showToast: message => messages.push(message),
+    refresh: async () => {}, loadTunnelInterfaces: async () => {}, refreshAllPeers() {},
+    loadSettings() {}, loadClientGroups() {}, loadUsers() {}, loadCurrentUser() {},
+    loadRemotes() {}, loadDashboard() {}, metricsStartPoller() {},
   });
-  app.$refs.loginUsername = { focus: () => focus.push('username') };
-  app.$refs.loginTOTP = { focus: () => focus.push('totp') };
   app.api = { getSession: async () => ({ authenticated: true, requiresPassword: true }) };
-  return { app, focus, messages, blurred: () => blurred };
+  return { app, messages, blurred: () => blurred };
 }
 
-test('TOTP success never focuses username while session confirmation is pending', async () => {
+test('TOTP leaves the password form hidden until session confirmation', async () => {
   const f = fixture();
   f.app.totpCode = '123456';
   f.app.api.verifyTOTP = async () => {};
@@ -50,14 +37,12 @@ test('TOTP success never focuses username while session confirmation is pending'
   await tick();
   assert.equal(f.app.totpRequired, true);
   assert.equal(f.app.authenticated, false);
-  assert.deepEqual(f.focus, []);
   confirm({ authenticated: true, requiresPassword: true });
   await pending;
   await tick();
   assert.equal(f.app.authenticated, true);
   assert.equal(f.app.totpRequired, false);
   assert.equal(f.app.totpCode, '');
-  assert.deepEqual(f.focus, []);
   assert.equal(f.blurred(), 1);
 });
 
@@ -89,7 +74,7 @@ test('complete input submits once, failed unchanged input does not loop, manual 
   assert.equal(calls, 4);
 });
 
-test('failed session confirmation keeps TOTP visible without focusing username', async () => {
+test('failed session confirmation keeps TOTP visible', async () => {
   const f = fixture();
   f.app.totpCode = '123456';
   f.app.api.verifyTOTP = async () => {};
@@ -99,21 +84,16 @@ test('failed session confirmation keeps TOTP visible without focusing username',
   assert.equal(f.app.authenticated, false);
   assert.equal(f.app.totpRequired, true);
   assert.equal(f.app.totpCode, '123456');
-  assert.deepEqual(f.focus, []);
 });
 
-test('stale scheduled focus cannot cross auth steps or restore focus after login', async () => {
+test('returning to password login clears the TOTP fields', () => {
   const f = fixture();
-  f.app.focusLoginField();
-  f.app.authenticated = true;
-  await tick();
-  assert.deepEqual(f.focus, []);
-  f.app.authenticated = false;
-  f.app.focusLoginField();
+  f.app.totpCode = '123456';
+  f.app.lastAutoTOTP = '123456';
   f.app.backToLogin();
-  await tick();
-  assert.deepEqual(f.focus, ['username']);
+  assert.equal(f.app.totpRequired, false);
   assert.equal(f.app.totpCode, '');
+  assert.equal(f.app.lastAutoTOTP, '');
 });
 
 test('password login keeps autofill DOM values and supports both auth paths', async () => {
@@ -121,7 +101,6 @@ test('password login keeps autofill DOM values and supports both auth paths', as
     const f = fixture();
     f.app.totpRequired = false;
     await tick();
-    f.focus.length = 0;
     globalThis.document.getElementById = id => ({ value: id === 'login-username' ? ' autofilled ' : 'password' });
     f.app.api.createSession = async credentials => {
       assert.equal(credentials.username, 'autofilled');
@@ -133,7 +112,6 @@ test('password login keeps autofill DOM values and supports both auth paths', as
     assert.equal(f.app.authenticated, !totp);
     assert.equal(f.app.totpRequired, totp);
     assert.equal(f.app.password, '');
-    assert.deepEqual(f.focus, totp ? ['totp'] : []);
   }
 });
 

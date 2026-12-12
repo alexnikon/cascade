@@ -1,8 +1,6 @@
 <script setup>
-import { contentSelectDirective } from '../../www/js/select-width.js';
 import StaticRouteDialog from './routing/StaticRouteDialog.vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   activeRoutingTab: { type: String, required: true },
   routingTables: { type: Array, required: true },
@@ -36,11 +34,6 @@ function selectRoutingTable(event) {
   emit('load-kernel-routes');
 }
 
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 </script>
 
 <template>

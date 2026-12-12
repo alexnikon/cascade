@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -25,7 +26,7 @@ func readEmbedded(t *testing.T, name string) string {
 		err     error
 	)
 	if name == "www/index.html" {
-		content, err = RenderIndex()
+		content, err = renderedIndex(t)
 	} else {
 		content, err = assets.ReadFile(name)
 	}
@@ -71,10 +72,48 @@ func readFrontendJavaScript(t *testing.T) string {
 
 func renderedIndex(t *testing.T) ([]byte, error) {
 	t.Helper()
-	return renderIndex(buildAssets{})
+	return renderIndex(buildAssets{Entry: "assets/main-test.js"})
+}
+
+// Combine the rendered shell with component templates for cross-section markup checks.
+func frontendMarkup(t *testing.T) ([]byte, error) {
+	t.Helper()
+	shell, err := renderedIndex(t)
+	if err != nil {
+		return nil, err
+	}
+	markup := bytes.NewBuffer(shell)
+	err = filepath.WalkDir("src", func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if filepath.Ext(path) != ".vue" {
+			return nil
+		}
+		source, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		markup.WriteByte('\n')
+		markup.Write(source)
+		return nil
+	})
+	return markup.Bytes(), err
+}
+
+func readComponent(t *testing.T, name string) string {
+	t.Helper()
+	source, err := os.ReadFile(filepath.Join("src", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(source)
 }
 
 func TestViteBuildSelectsCompiledShell(t *testing.T) {
+	if _, err := readBuildAssets(fstest.MapFS{}); err == nil || !strings.Contains(err.Error(), "npm run") {
+		t.Fatalf("missing build should report the frontend build command, got %v", err)
+	}
 	fsys := fstest.MapFS{
 		"www/build/manifest.json":      {Data: []byte(`{"src/main.js":{"file":"assets/main-a1.js","css":["assets/main-b2.css"]}}`)},
 		"www/build/assets/main-a1.js":  {},
@@ -161,7 +200,7 @@ func TestFrontendTemplatesParseAndRender(t *testing.T) {
 		t.Fatalf("parse frontend templates: %v", err)
 	}
 	var rendered bytes.Buffer
-	if err := parsed.ExecuteTemplate(&rendered, "base", nil); err != nil {
+	if err := parsed.ExecuteTemplate(&rendered, "base", buildAssets{Entry: "assets/main-test.js"}); err != nil {
 		t.Fatalf("render frontend templates: %v", err)
 	}
 	if rendered.Len() == 0 {
@@ -173,7 +212,7 @@ func TestFrontendTemplatesParseAndRender(t *testing.T) {
 }
 
 func TestSidebarLogosAreEmbedded(t *testing.T) {
-	rendered, err := RenderIndex()
+	rendered, err := renderedIndex(t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +229,7 @@ func TestSidebarLogosAreEmbedded(t *testing.T) {
 }
 
 func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
-	content, err := renderIndex(buildAssets{})
+	content, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("render frontend index: %v", err)
 	}
@@ -199,7 +238,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 		`id="app-navigation"`,
 		`key="page-dashboard"`,
 		`id="dashboard-grid"`,
-		`key="page-interfaces"`,
+		`key="interfaces-page"`,
 		`v-if="activePage === 'settings'"`,
 		`v-if="activePage === 'gateways'"`,
 		`v-if="showQuickPeerCreate"`,
@@ -207,7 +246,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 		`v-if="showTOTPSetupModal"`,
 		`v-if="showNewTokenModal"`,
 		`src="./js/pwa.js"`,
-		`<script type="module" src="./js/legacy.js"></script>`,
+		`<script type="module" src="/build/assets/main-test.js"></script>`,
 	} {
 		if !strings.Contains(index, expected) {
 			t.Errorf("rendered frontend does not contain %q", expected)
@@ -215,7 +254,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 	}
 	if pwa := strings.Index(index, `src="./js/pwa.js"`); pwa < 0 {
 		t.Fatal("rendered frontend does not contain the PWA helper")
-	} else if app := strings.Index(index, `<script type="module" src="./js/legacy.js"></script>`); app < pwa {
+	} else if app := strings.Index(index, `<script type="module" src="/build/assets/main-test.js"></script>`); app < pwa {
 		t.Fatal("application module is loaded before the PWA helper")
 	}
 }
@@ -264,7 +303,7 @@ func TestFrontendRefreshPathsHaveRuntimeGuards(t *testing.T) {
 		}
 	}
 
-	index, err := renderedIndex(t)
+	index, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("render frontend index: %v", err)
 	}
@@ -312,8 +351,6 @@ func TestFrontendTemplateParseFailsForMalformedOrMissingTemplates(t *testing.T) 
 		return fstest.MapFS{
 			"templates/base.html":            &fstest.MapFile{Data: []byte(base)},
 			"templates/components/stub.html": &fstest.MapFile{Data: []byte(`[[ define "stub" ]][[ end ]]`)},
-			"templates/views/stub.html":      &fstest.MapFile{Data: []byte(`[[ define "view" ]][[ end ]]`)},
-			"templates/modals/stub.html":     &fstest.MapFile{Data: []byte(`[[ define "modal" ]][[ end ]]`)},
 		}
 	}
 
@@ -326,7 +363,7 @@ func TestFrontendTemplateParseFailsForMalformedOrMissingTemplates(t *testing.T) 
 }
 
 func TestFrontendDefinesEveryDarkTextUtility(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -366,7 +403,7 @@ func TestEmbeddedAPIGuideUsesCanonicalEnglishDocument(t *testing.T) {
 	if _, err := assets.ReadFile("www/docs/API.md"); err != nil {
 		t.Fatalf("read canonical embedded API.md: %v", err)
 	}
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -397,7 +434,7 @@ func TestSafariChromeThemeUsesSingleRuntimeMeta(t *testing.T) {
 }
 
 func TestFrontendDarkThemeHasReadableTextDefaults(t *testing.T) {
-	content, err := renderedIndex(t)
+	content, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -406,7 +443,7 @@ func TestFrontendDarkThemeHasReadableTextDefaults(t *testing.T) {
 		".dark .app-main-content,",
 		".dark .modal-panel,",
 		"color: var(--text-primary);",
-		`class="section-title dark:text-neutral-200">{{ sectionTitle }}`,
+		`class="section-title dark:text-neutral-200">{{ title }}`,
 		`text-orange-600 dark:text-orange-400`,
 		`text-red-600 dark:text-red-400`,
 		`class="toast-card"`,
@@ -420,7 +457,7 @@ func TestFrontendDarkThemeHasReadableTextDefaults(t *testing.T) {
 }
 
 func TestFrontendNavigationThemeAndDashboardDefaults(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -533,7 +570,7 @@ func TestFrontendUsesConsistentButtonRadius(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read app.css: %v", err)
 	}
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -584,7 +621,7 @@ func TestFrontendUserBadgesAndMobileInterfaceActions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read app.css: %v", err)
 	}
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -645,7 +682,7 @@ func TestFrontendUserBadgesAndMobileInterfaceActions(t *testing.T) {
 }
 
 func TestFrontendClientCardsDoNotRenderAvatars(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -676,7 +713,7 @@ func TestFrontendClientCardsDoNotRenderAvatars(t *testing.T) {
 }
 
 func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -686,7 +723,7 @@ func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
 	}
 	index := string(indexContent)
 	css := string(cssContent)
-	interfacesStart := strings.Index(index, `key="page-interfaces"`)
+	interfacesStart := strings.Index(index, `key="interfaces-page"`)
 	if interfacesStart == -1 {
 		t.Fatal("Interfaces page marker not found")
 	}
@@ -704,30 +741,35 @@ func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
 	}
 
 	editHover := regexp.MustCompile(`(?s)<button @click="openPeerEdit\(peer\)".{0,300}class="peer-action-button"`)
-	if got := len(editHover.FindAllString(interfaces, -1)); got != 2 {
-		t.Errorf("Interfaces Edit buttons in action groups = %d, want 2", got)
+	if got := len(editHover.FindAllString(interfaces, -1)); got != 1 {
+		t.Errorf("Interfaces Edit buttons in action groups = %d, want 1", got)
 	}
 	if strings.Contains(interfaces, `style="hover:background`) {
 		t.Error("Interfaces still contains invalid inline hover style")
 	}
 
+	if got := strings.Count(interfaces, "<PeerRowControls "); got != 2 {
+		t.Errorf("Interfaces uses the shared controls %d times, want 2", got)
+	}
+	controls := readComponent(t, "pages/interfaces/PeerRowControls.vue")
 	for markup, want := range map[string]int{
-		`class="peer-row-controls text-gray-400 dark:text-neutral-400"`: 2,
-		`class="peer-action-group"`:                                     2,
-		`class="peer-action-button"`:                                    6,
-		`class="button-danger icon-delete peer-action-button"`:          2,
+		`class="peer-row-controls text-gray-400 dark:text-neutral-400"`: 1,
+		`class="peer-action-group"`:                                     1,
+		`class="peer-action-button"`:                                    3,
+		`class="button-danger icon-delete peer-action-button"`:          1,
 	} {
-		if got := strings.Count(interfaces, markup); got != want {
+		if got := strings.Count(controls, markup); got != want {
 			t.Errorf("Interfaces action markup %q count = %d, want %d", markup, got, want)
 		}
 	}
-	controlsBeforeSwitch := regexp.MustCompile(`(?s)<button @click="peerDelete = peer".{0,1000}?</button>\s+</div>\s+<div @click="disablePeer\(peer\)"`)
-	if got := len(controlsBeforeSwitch.FindAllString(interfaces, -1)); got != 2 {
-		t.Errorf("Interfaces action groups before the enable switch = %d, want 2", got)
-	}
-	resetBeforeDelete := regexp.MustCompile(`(?s)<button @click="resetPeerTraffic\(peer\)"\s+title="Reset trafic" aria-label="Reset trafic" :disabled="peerTrafficResetInFlight".{0,800}?</button>\s+<button @click="peerDelete = peer"`)
-	if got := len(resetBeforeDelete.FindAllString(interfaces, -1)); got != 2 {
-		t.Errorf("Interfaces Reset traffic buttons before Delete = %d, want 2", got)
+	order := []string{`title="Reset trafic"`, `@click="peerDelete = peer"`, `@click="disablePeer(peer)"`}
+	last := -1
+	for _, action := range order {
+		pos := strings.Index(controls, action)
+		if pos <= last {
+			t.Fatalf("peer control is missing or out of order: %s", action)
+		}
+		last = pos
 	}
 	for _, expected := range []string{
 		`.peer-row-controls {`,
@@ -755,24 +797,8 @@ func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
 }
 
 func TestFrontendCreatedAPITokenModalContainsLongCredentials(t *testing.T) {
-	indexContent, err := renderedIndex(t)
-	if err != nil {
-		t.Fatalf("read index.html: %v", err)
-	}
-	cssContent, err := assets.ReadFile("www/css/app.css")
-	if err != nil {
-		t.Fatalf("read app.css: %v", err)
-	}
-	index, css := string(indexContent), string(cssContent)
-	modalStart := strings.Index(index, `v-if="showNewTokenModal"`)
-	if modalStart < 0 {
-		t.Fatal("created API token modal not found")
-	}
-	modalEnd := strings.Index(index[modalStart:], `v-if="aliasTooltip"`)
-	if modalEnd < 0 {
-		t.Fatal("created API token modal end not found")
-	}
-	modal := index[modalStart : modalStart+modalEnd]
+	modal := readComponent(t, "pages/settings/NewTokenDialog.vue")
+	css := readEmbedded(t, "www/css/app.css")
 
 	for _, expected := range []string{
 		`class="modal-panel modal-panel-md api-token-created-modal`,
@@ -798,7 +824,7 @@ func TestFrontendCreatedAPITokenModalContainsLongCredentials(t *testing.T) {
 }
 
 func TestFrontendBackupModalDimsLaterSettingsPanels(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -830,45 +856,32 @@ func TestFrontendBackupModalDimsLaterSettingsPanels(t *testing.T) {
 }
 
 func TestFrontendMetricsSettingsCardAndBindings(t *testing.T) {
-	vite, err := os.ReadFile("src/pages/SettingsPage.vue")
-	if err != nil {
-		t.Fatal(err)
+	markup := readComponent(t, "pages/SettingsPage.vue")
+	users := strings.Index(markup, `<p class="text-xl font-medium dark:text-neutral-200">Users</p>`)
+	metrics := strings.Index(markup, `<p class="text-xl font-medium dark:text-neutral-200">Metrics</p>`)
+	backup := strings.Index(markup, `<p class="text-xl font-medium dark:text-neutral-200">System Backup</p>`)
+	if users < 0 || metrics < 0 || backup < 0 || !(users < metrics && metrics < backup) {
+		t.Fatalf("Metrics card must be located after Users and before System Backup")
 	}
-	for _, entry := range []struct {
-		name   string
-		markup string
-	}{
-		{"legacy", readEmbedded(t, "templates/views/settings.html")},
-		{"vite", string(vite)},
+	for _, expected := range []string{
+		`v-model="metricsSettings.enabled"`,
+		`v-model.number="metricsSettings.port"`,
+		`v-model="metricsSettings.mode"`,
+		`v-model="metricsSettings.interfaceId"`,
+		`v-model="metricsSettings.token"`,
+		`v-model="metricsSettings.historyEnabled"`,
+		`@click="saveMetricsSettings"`,
+		`:disabled="!metricsSettings.canManage"`,
 	} {
-		t.Run(entry.name, func(t *testing.T) {
-			users := strings.Index(entry.markup, `<p class="text-xl font-medium dark:text-neutral-200">Users</p>`)
-			metrics := strings.Index(entry.markup, `<p class="text-xl font-medium dark:text-neutral-200">Metrics</p>`)
-			backup := strings.Index(entry.markup, `<p class="text-xl font-medium dark:text-neutral-200">System Backup</p>`)
-			if users < 0 || metrics < 0 || backup < 0 || !(users < metrics && metrics < backup) {
-				t.Fatalf("Metrics card must be located after Users and before System Backup")
-			}
-			for _, expected := range []string{
-				`v-model="metricsSettings.enabled"`,
-				`v-model.number="metricsSettings.port"`,
-				`v-model="metricsSettings.mode"`,
-				`v-model="metricsSettings.interfaceId"`,
-				`v-model="metricsSettings.token"`,
-				`v-model="metricsSettings.historyEnabled"`,
-				`@click="saveMetricsSettings"`,
-				`:disabled="!metricsSettings.canManage"`,
-			} {
-				if !strings.Contains(entry.markup, expected) {
-					t.Fatalf("Metrics card missing %q", expected)
-				}
-			}
-			if strings.Contains(entry.markup, `Connected peer threshold (seconds)`) {
-				t.Fatal("connected peer threshold must be fixed")
-			}
-			if strings.Contains(entry.markup, `v-model.trim="metricsSettings.path"`) {
-				t.Fatal("Metrics path must not be editable")
-			}
-		})
+		if !strings.Contains(markup, expected) {
+			t.Fatalf("Metrics card missing %q", expected)
+		}
+	}
+	if strings.Contains(markup, `Connected peer threshold (seconds)`) {
+		t.Fatal("connected peer threshold must be fixed")
+	}
+	if strings.Contains(markup, `v-model.trim="metricsSettings.path"`) {
+		t.Fatal("Metrics path must not be editable")
 	}
 
 	app := readEmbedded(t, "www/js/app.js")
@@ -890,7 +903,7 @@ func TestFrontendDiagnosticsUtilitiesMobileLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read app.css: %v", err)
 	}
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -961,7 +974,7 @@ func TestFrontendAPIExposesAggregatePeers(t *testing.T) {
 }
 
 func TestFrontendUsesManifestReleaseLinks(t *testing.T) {
-	content, err := renderedIndex(t)
+	content, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -975,7 +988,7 @@ func TestFrontendUsesManifestReleaseLinks(t *testing.T) {
 }
 
 func TestFrontendContainsUIIssueRegressions(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -1000,7 +1013,7 @@ func TestFrontendContainsUIIssueRegressions(t *testing.T) {
 	for _, expected := range []string{
 		"Edit details",
 		"Save & Close",
-		"dashPeersViewDirty(w.id) ? dashSavePeersView(w.id) : dashResetPeersView(w.id)",
+		"peersViewDirty(w.id) ? 'Save' : 'Reset'",
 		"title=\"Copy public IP\"",
 		"@click=\"peerEditForm.expiredAt = ''\"",
 	} {
@@ -1014,25 +1027,9 @@ func TestFrontendContainsUIIssueRegressions(t *testing.T) {
 }
 
 func TestFrontendClientExpiryUsesLocalDateTime(t *testing.T) {
-	indexContent, err := renderedIndex(t)
-	if err != nil {
-		t.Fatalf("read index.html: %v", err)
-	}
 	app := readFrontendJavaScript(t)
-	index := string(indexContent)
-	section := func(index, startMarker, endMarker string) string {
-		start := strings.Index(index, startMarker)
-		if start == -1 {
-			t.Fatalf("expiry form marker not found: %s", startMarker)
-		}
-		end := strings.Index(index[start:], endMarker)
-		if end == -1 {
-			t.Fatalf("expiry form marker not found: %s", endMarker)
-		}
-		return index[start : start+end]
-	}
-	quickCreate := section(index, `<div v-if="showQuickPeerCreate"`, `<div v-if="peerDelete"`)
-	peerEdit := section(readEmbedded(t, "templates/modals/peers.html"), `<div v-if="showPeerEditModal && peerEditForm._peer"`, `<!-- Delete Dialog -->`)
+	quickCreate := readComponent(t, "pages/interfaces/QuickPeerDialog.vue")
+	peerEdit := readComponent(t, "pages/interfaces/PeerEditDialog.vue")
 
 	for name, form := range map[string]string{
 		"New Client":  quickCreate,
@@ -1067,7 +1064,7 @@ func TestFrontendClientExpiryUsesLocalDateTime(t *testing.T) {
 }
 
 func TestDashboardEntityRowsAreReadOnly(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -1158,7 +1155,7 @@ func TestDashboardEntityRowsAreReadOnly(t *testing.T) {
 }
 
 func TestFrontendExposesAllAmneziaTemplateVersions(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1181,7 +1178,7 @@ func TestFrontendExposesAllAmneziaTemplateVersions(t *testing.T) {
 }
 
 func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -1193,8 +1190,8 @@ func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
 		`autocomplete="current-password"`,
 		`v-model="password"`,
 		`id="totp-form"`,
-		`v-model="totpCode" @input="onTOTPInput"`,
-		`@submit.prevent="loginStep2"`,
+		`:value="totpCode" @input="emit('code-input', $event)"`,
+		`@submit.prevent="emit('verify')"`,
 		`autocomplete="one-time-code"`,
 		`maxlength="6" placeholder="000000"`,
 		`class="app-nav-menu"`,
@@ -1334,26 +1331,20 @@ func TestFrontendFirstRunUsesLoginDesign(t *testing.T) {
 		t.Fatalf("read index.html: %v", err)
 	}
 	index := string(content)
-	start := strings.Index(index, `class="auth-screen first-run-screen"`)
-	end := strings.Index(index[start:], `<div v-else-if="authenticated === true"`)
-	if start < 0 || end < 0 {
-		t.Fatal("first-run setup section not found")
-	}
-	firstRunEnd := start + end
-	firstRun := index[start:firstRunEnd]
+	firstRun := readComponent(t, "components/auth/FirstRunSetup.vue")
 
 	for _, expected := range []string{
 		`class="auth-screen first-run-screen"`,
-		`<form id="first-run-form" name="first-run" @submit.prevent="createFirstUser()"`,
+		`<form id="first-run-form" name="first-run" @submit.prevent="emit('create-account')"`,
 		`class="shadow-xl bg-white dark:bg-neutral-800 auth-card"`,
 		`class="auth-brand"`,
-		`src="./img/cascade_favicon.svg" class="auth-brand-mark"`,
+		`:src="'./img/cascade_favicon.svg'" class="auth-brand-mark"`,
 		`id="setup-title" class="auth-title"`,
 		`class="auth-subtitle"`,
-		`type="submit" :disabled="firstRunSaving || restorePreviewLoading || systemRestoring" class="auth-primary"`,
+		`type="submit" :disabled="busy" class="auth-primary"`,
 		`aria-label="Creating account"`,
 		`class="auth-divider"`,
-		`ref="firstRunRestoreInput" type="file" class="hidden"`,
+		`ref="restoreInput" type="file" class="hidden"`,
 		`accept=".tar.gz,.gz,.enc"`,
 		`type="button" class="auth-secondary"`,
 		`Restore from Backup`,
@@ -1373,10 +1364,12 @@ func TestFrontendFirstRunUsesLoginDesign(t *testing.T) {
 
 	sharedStart := strings.Index(index, `v-if="showRestorePasswordModal"`)
 	sharedEnd := strings.Index(index, `v-if="showTOTPDisableModal"`)
-	if sharedStart < 0 || sharedEnd <= sharedStart || sharedStart <= firstRunEnd {
+	if sharedStart < 0 || sharedEnd <= sharedStart || sharedStart <= strings.Index(index, "</app-shell>") {
 		t.Fatal("shared restore modals are not rendered outside the first-run/main application branches")
 	}
-	shared := index[sharedStart:sharedEnd]
+	shared := index[sharedStart:sharedEnd] +
+		readComponent(t, "pages/settings/RestorePasswordDialog.vue") +
+		readComponent(t, "pages/settings/RestorePreviewDialog.vue")
 	for _, expected := range []string{
 		`v-if="showRestorePasswordModal"`,
 		`v-if="showRestorePreviewModal"`,
@@ -1388,12 +1381,7 @@ func TestFrontendFirstRunUsesLoginDesign(t *testing.T) {
 			t.Errorf("shared first-run restore flow does not contain %q", expected)
 		}
 	}
-	settingsStart := strings.Index(index, `key="page-settings"`)
-	apiTokensStart := strings.Index(index, `<p class="text-xl font-medium dark:text-neutral-200">API Tokens</p>`)
-	if settingsStart < 0 || apiTokensStart <= settingsStart {
-		t.Fatal("Settings section boundaries not found")
-	}
-	settingsRestoreArea := index[settingsStart:apiTokensStart]
+	settingsRestoreArea := readComponent(t, "pages/SettingsPage.vue")
 	for _, duplicated := range []string{`v-if="showRestorePasswordModal"`, `v-if="showRestorePreviewModal"`} {
 		if strings.Contains(settingsRestoreArea, duplicated) {
 			t.Errorf("Settings still contains duplicated restore modal %q", duplicated)
@@ -1504,7 +1492,7 @@ func TestPWAAssets(t *testing.T) {
 }
 
 func TestFrontendPWAIntegration(t *testing.T) {
-	index, err := RenderIndex()
+	index, err := renderedIndex(t)
 	if err != nil {
 		t.Fatalf("render frontend index: %v", err)
 	}
@@ -1582,7 +1570,7 @@ func TestFrontendPWAIntegration(t *testing.T) {
 // action and the per-rule "apply to local traffic" toggle must all be reachable,
 // and the existing alias types must keep working exactly as before.
 func TestFrontendDomainAliasUI(t *testing.T) {
-	indexContent, err := renderedIndex(t)
+	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
@@ -1591,15 +1579,13 @@ func TestFrontendDomainAliasUI(t *testing.T) {
 
 	for _, expected := range []string{
 		`<option value="domain">`,
-		`v-if="aliasCreate.type === 'domain'"`,
-		`v-if="aliasEdit.type === 'domain'"`,
+		`v-if="form.type === 'domain'"`,
 		"Domains (one per line)",
-		"refreshDomainAlias(alias)",
+		`$emit('refresh-domain', alias)`,
 		"domainStatusLabel(alias)",
 		"domainStatus || {}).ipv4Count",
 		"domainStatus || {}).ipv6Count",
-		"v-model=\"firewallCreate.applyToLocal\"",
-		"v-model=\"firewallEdit.applyToLocal\"",
+		"v-model=\"form.applyToLocal\"",
 	} {
 		if !strings.Contains(index, expected) {
 			t.Errorf("index.html does not contain %q", expected)
@@ -1643,27 +1629,23 @@ func TestFrontendDomainAliasUI(t *testing.T) {
 	}
 	// Domain aliases are address-shaped, so they must remain selectable wherever a
 	// firewall rule takes an address alias (the selector excludes port types only).
-	if !strings.Contains(index, `aliases.filter(x => x.type !== 'port' && x.type !== 'port-group')`) {
+	if !strings.Contains(index, `aliases.filter(alias => alias.type !== 'port' && alias.type !== 'port-group')`) {
 		t.Error("firewall rule alias selectors no longer use the shared address-alias filter")
 	}
 }
 
 func TestDashboardElasticRangeStaysOutsideGridStack(t *testing.T) {
-	legacy, err := renderedIndex(t)
+	shell, err := renderedIndex(t)
 	if err != nil {
 		t.Fatal(err)
 	}
-	index := string(legacy)
+	index := string(shell)
 	page, err := os.ReadFile("src/pages/DashboardPage.vue")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !regexp.MustCompile(`class="dashboard-grid-surface">\s*<div class="grid-stack" id="dashboard-grid"`).Match(page) {
 		t.Fatal("compiled Dashboard lost its elastic scroll surface")
-	}
-	wrapper := regexp.MustCompile(`(?s)<div v-else-if="dashLayoutState === 'ready'" class="dashboard-grid-surface">\s*(?:<!--[^>]*-->\s*)?<div class="grid-stack" id="dashboard-grid">`)
-	if !wrapper.MatchString(index) {
-		t.Fatal("dashboard grid is not inside its dedicated elastic scroll surface")
 	}
 	if !strings.Contains(index, `.dashboard-grid-surface { min-height: calc(100% + 1px); }`) {
 		t.Error("dashboard elastic scroll surface lost its minimum range")
@@ -1678,51 +1660,40 @@ func TestDashboardElasticRangeStaysOutsideGridStack(t *testing.T) {
 	}
 }
 
-func TestLegacyDashboardKeepsWidgetBodyChain(t *testing.T) {
-	page, err := renderedIndex(t)
+func TestDashboardWiresWidgetBodiesAndGraphSettings(t *testing.T) {
+	page, err := os.ReadFile("src/pages/DashboardPage.vue")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`<template v-if="w.type === 'server-info'">`,
-		`<template v-else-if="w.type === 'nat'">`,
-		`<template v-else-if="w.type === 'peers'">`,
-		`<template v-else-if="w.type === 'monitoring'">`,
-		`<div v-if="metricsConfigWidget"`,
-		`src="./js/vendor/vue-apexcharts.min.js"`,
+		"<ServerInfoWidget", "<NatWidget", "<PeersWidget", "<MonitoringWidget", "<ConfigureGraphsDialog",
 	} {
 		if !bytes.Contains(page, []byte(want)) {
-			t.Errorf("legacy Dashboard is missing %s", want)
+			t.Errorf("Dashboard is missing %s", want)
 		}
 	}
 }
 
 func TestNativeSelectsUseSharedContentSizing(t *testing.T) {
-	legacy, err := renderedIndex(t)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dashboard, err := os.ReadFile("src/pages/DashboardPage.vue")
+	markup, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatal(err)
 	}
 	pattern := regexp.MustCompile(`<select\b[^>]*>`)
-	for _, source := range []string{string(legacy), string(dashboard)} {
-		selects := pattern.FindAllString(source, -1)
-		if len(selects) == 0 {
-			t.Fatal("expected native selects")
+	selects := pattern.FindAllString(string(markup), -1)
+	if len(selects) == 0 {
+		t.Fatal("expected native selects")
+	}
+	for _, selectTag := range selects {
+		if strings.Contains(selectTag, `class="nav-server-select" aria-label="Server"`) {
+			// The sidebar picker fills the available width.
+			continue
 		}
-		for _, selectTag := range selects {
-			if strings.Contains(selectTag, `class="nav-server-select" aria-label="Server"`) {
-				// The sidebar picker fills the available width.
-				continue
-			}
-			if !strings.Contains(selectTag, "v-content-select") {
-				t.Errorf("select missing shared sizing directive: %s", selectTag)
-			}
+		if !strings.Contains(selectTag, "v-content-select") {
+			t.Errorf("select missing shared sizing directive: %s", selectTag)
 		}
-		if strings.Contains(source, "v-modal-select") {
-			t.Error("modal-only sizing directive is still used")
-		}
+	}
+	if bytes.Contains(markup, []byte("v-modal-select")) {
+		t.Error("modal-only sizing directive is still used")
 	}
 }

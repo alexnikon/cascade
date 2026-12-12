@@ -1,7 +1,5 @@
 <script setup>
-import { contentSelectDirective } from '../../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   form: { type: Object, required: true },
   gateways: { type: Array, required: true },
@@ -9,11 +7,6 @@ defineProps({
 });
 defineEmits(['cancel', 'save', 'add-gateway', 'remove-gateway']);
 
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 </script>
 
 <template>

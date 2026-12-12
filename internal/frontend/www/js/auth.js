@@ -1,22 +1,11 @@
 /**
- * Shared session and authentication methods for both frontend entries.
+ * Shared session and authentication methods for the frontend.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const authMethods = {
     blurAuthField() {
-      this._authFocusSequence = (this._authFocusSequence || 0) + 1;
       const input = document.activeElement;
       if (input && ['login-username', 'login-password', 'totp-code'].includes(input.id)) input.blur();
-    },
-    focusLoginField() {
-      if (this.$options?.componentAuth) return;
-      const step = this.totpRequired;
-      const sequence = this._authFocusSequence = (this._authFocusSequence || 0) + 1;
-      this.$nextTick(() => {
-        if (this.authenticated !== false || this.totpRequired !== step || sequence !== this._authFocusSequence) return;
-        const input = this.totpRequired ? this.$refs.loginTOTP : this.$refs.loginUsername;
-        if (input) input.focus({ preventScroll: true });
-      });
     },
     // Keep feedback visible for at least one second while the request runs.
 async _loginRequestWithDelay(request) {

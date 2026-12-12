@@ -2,7 +2,6 @@
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import ApexCharts from '../../../www/js/vendor/apexcharts.min.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   options: { type: Object, required: true },
   series: { type: Array, required: true },

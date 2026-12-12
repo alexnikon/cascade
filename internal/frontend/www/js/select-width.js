@@ -42,7 +42,7 @@ function schedule(el) {
 }
 
 export const contentSelectDirective = {
-  inserted(el) {
+  mounted(el) {
     if (el.multiple || el.size > 1) return;
     const state = { active: true, pending: false, signature: '', update: () => schedule(el) };
     states.set(el, state);
@@ -56,8 +56,8 @@ export const contentSelectDirective = {
     });
     schedule(el);
   },
-  componentUpdated: schedule,
-  unbind(el) {
+  updated: schedule,
+  unmounted(el) {
     const state = states.get(el);
     if (!state) return;
     state.active = false;

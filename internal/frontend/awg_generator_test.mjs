@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { createRequire } from 'node:module';
-const Vue = createRequire(import.meta.url)('./www/js/vendor/vue.min.js');
+import { mountOptions } from './vue-test-renderer.mjs';
+import { nextTick } from 'vue';
 const source = await readFile(new URL('./www/js/awg-generator.js', import.meta.url), 'utf8');
 const { generatorMethods, generatorWatchers } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const apiSource = await readFile(new URL('./www/js/api.js', import.meta.url), 'utf8');
@@ -78,8 +78,8 @@ function reactiveGenerator(version) {
     '3.1': { ...common, protocolVersion: '3.1', mtu: 1280, useHeaderProtection: true,
       useContentPadding: true, useRandomTimings: true, useRandomTrailers: true, useDisableH: true },
   };
-  const vm = new Vue({
-    data: {
+  return mountOptions({
+    data: () => ({
       generatorCatalog: {
         defaults, serverSupportsTagC: true,
         clients: [{ id: 'amneziawg-windows', releases: [{ id: '<2.0.2', limits: {} }],
@@ -88,11 +88,10 @@ function reactiveGenerator(version) {
       generateForm: { ...defaults[version], clientId: 'amneziawg-windows', clientRelease: '<2.0.2', saveName: 'Keep this name' },
       generatorUseRecommended: true,
       generatedSignature: '', generatedResult: null, generatedParams: null,
-    },
+    }),
     methods: generatorMethods,
     watch: generatorWatchers,
   });
-  return vm;
 }
 
 for (const version of ['2.0', '3.1']) {
@@ -105,18 +104,18 @@ for (const version of ['2.0', '3.1']) {
       useNarrowH: true, useSameS: true, useDisableH: false } : {}),
   })) {
     test(`${version}: changing ${field} clears recommendations; checking restores the full preset`, async () => {
-      const vm = reactiveGenerator(version);
+      const { state: vm, unmount } = reactiveGenerator(version);
       vm.generatedSignature = vm.generatorSignature();
       vm.generatedResult = { params: {} };
       vm.generatedParams = {};
       vm.generateForm[field] = value;
-      await Vue.nextTick();
+      await nextTick();
       assert.equal(vm.generatorUseRecommended, false);
       assert.equal(vm.generatedResult, null);
       assert.equal(vm.generatedParams, null);
       vm.generatorUseRecommended = true;
       vm.applyGeneratorRecommendations();
-      await Vue.nextTick();
+      await nextTick();
       assert.equal(vm.generatorUseRecommended, true);
       for (const [key, expected] of Object.entries(vm.generatorPreset(version))) {
         assert.equal(vm.generateForm[key], expected, `preset field ${key}`);
@@ -125,32 +124,32 @@ for (const version of ['2.0', '3.1']) {
       assert.equal(vm.generateForm.clientRelease, '<2.0.2');
       assert.equal(vm.generateForm.saveName, 'Keep this name');
       assert.equal(vm.generatedResult, null);
-      vm.$destroy();
+      unmount();
     });
   }
 }
 
 test('unchecking keeps manual values; restoring fields by hand does not recheck recommendations', async () => {
-  const vm = reactiveGenerator('2.0');
+  const { state: vm, unmount } = reactiveGenerator('2.0');
   vm.generatorUseRecommended = false;
   vm.applyGeneratorRecommendations();
   assert.equal(vm.generateForm.intensity, 'medium');
   vm.generateForm.intensity = 'high';
-  await Vue.nextTick();
+  await nextTick();
   vm.generateForm.intensity = 'medium';
-  await Vue.nextTick();
+  await nextTick();
   assert.equal(vm.generatorUseRecommended, false);
-  vm.$destroy();
+  unmount();
 });
 
 test('changing versions restores all defaults while retaining target client, build and name', async () => {
-  const vm = reactiveGenerator('2.0');
+  const { state: vm, unmount } = reactiveGenerator('2.0');
   vm.generateForm.profile = 'dns_query';
   vm.generateForm.intensity = 'high';
-  await Vue.nextTick();
+  await nextTick();
   for (const version of ['3.1', '2.0']) {
     vm.generateForm.protocolVersion = version;
-    await Vue.nextTick();
+    await nextTick();
     assert.equal(vm.generatorUseRecommended, true);
     assert.equal(vm.generateForm.profile, 'random');
     assert.equal(vm.generateForm.intensity, 'medium');
@@ -159,25 +158,25 @@ test('changing versions restores all defaults while retaining target client, bui
     assert.equal(vm.generateForm.clientRelease, '<2.0.2');
     assert.equal(vm.generateForm.saveName, 'Keep this name');
   }
-  vm.$destroy();
+  unmount();
 });
 
 test('recommendations obey both client and server tag support', async () => {
-  const vm = reactiveGenerator('3.1');
+  const { state: vm, unmount } = reactiveGenerator('3.1');
   vm.generatorCatalog.defaults['3.1'].useTagC = true;
   vm.generatorUseRecommended = true;
   vm.applyGeneratorRecommendations();
-  await Vue.nextTick();
+  await nextTick();
   assert.equal(vm.generateForm.useTagC, false);
   vm.generatorCatalog.clients[0].limits.supportsCpsTagC = true;
   vm.generatorCatalog.serverSupportsTagC = false;
   vm.applyGeneratorRecommendations();
-  await Vue.nextTick();
+  await nextTick();
   assert.equal(vm.generateForm.useTagC, false);
   vm.generatorCatalog.clients[0].limits.supportsI1I5 = false;
   vm.applyGeneratorRecommendations();
-  await Vue.nextTick();
+  await nextTick();
   for (const key of ['useTagC', 'useTagT', 'useTagR', 'useTagRC', 'useTagRD']) assert.equal(vm.generateForm[key], false);
   assert.equal(vm.generatorUseRecommended, true);
-  vm.$destroy();
+  unmount();
 });

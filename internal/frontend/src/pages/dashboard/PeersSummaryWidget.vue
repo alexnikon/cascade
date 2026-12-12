@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({ peers: Array, interfaceCount: Number });
 
 function connectedCount(peers) {

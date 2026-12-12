@@ -1,17 +1,16 @@
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { mountOptions } from './vue-test-renderer.mjs';
+import { nextTick } from 'vue';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const require = createRequire(import.meta.url);
-const Vue = require('./www/js/vendor/vue.min.js');
 const source = await readFile(new URL('www/js/app.js', import.meta.url), 'utf8');
 const navigationSource = await readFile(new URL('www/js/navigation.js', import.meta.url), 'utf8');
 const { navigationMethods } = await import(`data:text/javascript;base64,${Buffer.from(navigationSource).toString('base64')}`);
 const context = {
   config: null,
-  VueApexCharts: {}, localStorage: {},
+  localStorage: {},
   window: { matchMedia: () => ({ matches: false }) },
 };
 for (const match of source.matchAll(/^import \{([^}]+)\}/gm)) {
@@ -21,8 +20,8 @@ vm.runInNewContext(source.replace(/^import .*;\n/gm, '').replace('export const a
 
 test('system appearance invalidates cached Vue styles without a reload', async () => {
   const applied = [];
-  const app = new Vue({
-    data: { uiTheme: 'auto', systemDark: false },
+  const { state: app, unmount } = mountOptions({
+    data: () => ({ uiTheme: 'auto', systemDark: false }),
     computed: { theme: context.config.computed.theme },
     methods: { ...navigationMethods, setTheme: theme => applied.push(theme) },
   });
@@ -30,34 +29,34 @@ test('system appearance invalidates cached Vue styles without a reload', async (
   app.$watch('theme', value => observed.push(value));
   assert.equal(app.theme, 'light');
   app.handlePrefersChange({ matches: true });
-  await Vue.nextTick();
+  await nextTick();
   assert.equal(app.theme, 'dark');
   app.handlePrefersChange({ matches: false });
-  await Vue.nextTick();
+  await nextTick();
   assert.equal(app.theme, 'light');
   assert.deepEqual(observed, ['dark', 'light']);
   assert.deepEqual(applied, ['auto', 'auto']);
   for (const manual of ['light', 'dark']) {
     app.uiTheme = manual;
     app.handlePrefersChange({ matches: manual === 'light' });
-    await Vue.nextTick();
+    await nextTick();
     assert.equal(app.theme, manual);
   }
   assert.deepEqual(applied, ['auto', 'auto']);
-  app.$destroy();
+  unmount();
 });
 
 const { interfaceMethods } = await import(`data:text/javascript;base64,${Buffer.from(await readFile(new URL('www/js/interfaces.js', import.meta.url), 'utf8')).toString('base64')}`);
 const { aliasMethods } = await import(`data:text/javascript;base64,${Buffer.from(await readFile(new URL('www/js/aliases.js', import.meta.url), 'utf8')).toString('base64')}`);
 
 test('Amnezia panels reset on reopening without clearing edited parameters', async () => {
-  const app = new Vue({
-    data: {
+  const { state: app, unmount } = mountOptions({
+    data: () => ({
       showInterfaceCreate: false, showInterfaceEdit: false,
       showCreateAmneziaParams: true, showEditAmneziaParams: true,
       interfaceCreate: { settings: { h1: '123' } },
       interfaceEdit: { settings: { h1: '456' } },
-    },
+    }),
     watch: {
       showInterfaceCreate: context.config.watch.showInterfaceCreate,
       showInterfaceEdit: context.config.watch.showInterfaceEdit,
@@ -65,12 +64,12 @@ test('Amnezia panels reset on reopening without clearing edited parameters', asy
   });
   app.showInterfaceCreate = true;
   app.showInterfaceEdit = true;
-  await Vue.nextTick();
+  await nextTick();
   assert.equal(app.showCreateAmneziaParams, false);
   assert.equal(app.showEditAmneziaParams, false);
   assert.equal(app.interfaceCreate.settings.h1, '123');
   assert.equal(app.interfaceEdit.settings.h1, '456');
-  app.$destroy();
+  unmount();
 });
 
 test('invalid Amnezia parameters reveal fields before saving either protocol version', async () => {
@@ -231,29 +230,27 @@ test('loading dashboard preserves saved geometry and reset restores nonoverlappi
     { id: 'custom-b', type: 'peers', x: 6, y: 2, w: 5, h: 6 },
   ];
   let writes = 0;
-  let inits = 0;
   let destroys = 0;
   const app = {
     ...dashboardMethods,
     authenticated: true, activePage: 'dashboard',
     natRules: [{}], dnatRules: [{}], aliases: [{}], metricsWidgetPeriod: {},
     dashPeersState: {},
-    $delete(object, key) { delete object[key]; },
+    dashGridRevision: 0,
     api: {
       async getDashboardWidgets() { return { widgets: saved }; },
       async putDashboardWidgets(widgets) { writes++; assert.equal(widgets, app.dashWidgets); },
     },
     async $nextTick(callback) { if (callback) callback(); },
-    dashInitGrid() { inits++; },
   };
   await app.loadDashboard();
   assert.deepEqual(app.dashWidgets, saved);
   assert.equal(writes, 0, 'opening the dashboard must not rewrite a custom layout');
-  assert.equal(inits, 1);
+  assert.equal(app.dashGridRevision, 1);
   app.dashGrid = { destroy(removeDOM) { assert.equal(removeDOM, false); destroys++; } };
   app.dashResetLayout();
   assert.equal(destroys, 1);
-  assert.equal(inits, 2);
+  assert.equal(app.dashGridRevision, 2);
   assert.equal(writes, 1);
   const widgets = app.dashWidgets;
   for (let i = 0; i < widgets.length; i++) {

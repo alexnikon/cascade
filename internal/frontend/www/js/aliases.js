@@ -1,5 +1,5 @@
 /**
- * Alias methods shared by both frontend entries.
+ * Alias methods for the frontend.
  */
 export const aliasMethods = {
 async loadClientGroups() {

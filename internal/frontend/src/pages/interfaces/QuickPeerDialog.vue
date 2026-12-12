@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'clientGroups', 'createInlineClientGroup', 'createQuickPeer', 'currentInterface', 'peerMutationInFlight',
   'peerSupportsKeepaliveRange',

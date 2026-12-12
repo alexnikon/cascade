@@ -111,7 +111,7 @@ async resetPeerTraffic(peer) {
         // Drain pending reads before fetching the committed reset state.
         await Promise.all([this.refreshPeersPromise, this.refreshAllPeersPromise]);
         if (remoteId !== this.activeRemoteId) return;
-        this.$delete(this.peersPersist, peer.id);
+        delete this.peersPersist[peer.id];
         await this._refreshPeersOrAll();
         this.showToast(`${peer.peerType === 'interconnect' ? 'S2S peer' : 'Client'} traffic counters reset`);
       } catch (err) {

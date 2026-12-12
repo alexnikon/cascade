@@ -15,7 +15,6 @@ function setup(failPath = '') {
     ...wizard,
     wizardS2S: { remoteId: 'remote', selectedIfaceIds: ['wg11'], createSrcAlias: false, dstType: 'all', protocol: 'wireguard', localIfaceName: 'local', remoteIfaceName: 'remote', srcAliasName: 'clients', gatewayName: 'gateway', fwRuleName: 'pbr', fallback: 'drop' },
     tunnelInterfaces: [{ id: 'wg11', address: '10.3.0.1/24' }],
-    $set: (array, index, value) => { array[index] = value; },
     loadTunnelInterfaces: async () => {},
     api: {
       getTunnelInterfaces: async () => ({ interfaces: context.tunnelInterfaces }),
@@ -153,15 +152,12 @@ test('transit NAT failure prevents probing and success', async () => {
 });
 
 test('gateway forms explain custom tunnel targets without blocking uplinks', async () => {
-  const legacy = await readFile(new URL('templates/views/gateways.html', import.meta.url), 'utf8');
   const dialog = await readFile(new URL('src/pages/gateways/GatewayDialog.vue', import.meta.url), 'utf8');
-  for (const [template, form] of [[legacy, 'gatewayCreate'], [legacy, 'gatewayEdit'], [dialog, 'form']]) {
-    const condition = template.match(new RegExp(`v-if="(${form}\\.monitorAddress[^"\\n]+)" class="text-xs text-amber`))[1];
-    const visible = new Function(form, `return Boolean(${condition})`);
-    assert.equal(visible({ interface: 'wg13', gatewayIP: '10.255.255.6', monitorAddress: '1.1.1.1' }), true);
-    assert.equal(visible({ interface: 'wg13', gatewayIP: '10.255.255.6', monitorAddress: '10.255.255.6' }), false);
-    assert.equal(visible({ interface: 'ens1', gatewayIP: '192.0.2.1', monitorAddress: '1.1.1.1' }), false);
-  }
+  const condition = dialog.match(new RegExp(`v-if="(form\\.monitorAddress[^"\\n]+)" class="text-xs text-amber`))[1];
+  const visible = new Function('form', `return Boolean(${condition})`);
+  assert.equal(visible({ interface: 'wg13', gatewayIP: '10.255.255.6', monitorAddress: '1.1.1.1' }), true);
+  assert.equal(visible({ interface: 'wg13', gatewayIP: '10.255.255.6', monitorAddress: '10.255.255.6' }), false);
+  assert.equal(visible({ interface: 'ens1', gatewayIP: '192.0.2.1', monitorAddress: '1.1.1.1' }), false);
 });
 
 test('gateway startup is neutral while real results and administrative state remain visible', () => {

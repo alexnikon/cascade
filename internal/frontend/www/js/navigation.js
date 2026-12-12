@@ -1,5 +1,5 @@
 /**
- * Navigation feature methods shared by both frontend entry points.
+ * Navigation feature methods for the frontend.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const navigationMethods = {
@@ -54,7 +54,7 @@ closeMobileNav(restoreFocus = true) {
 
 onMobileNavKeydown(event) {
       if (!this.mobileNavOpen || event.key !== 'Tab') return;
-      const nav = this.$refs.sidebar?.element ?? this.$refs.mobileNav;
+      const nav = this.$refs.sidebar?.element;
       const toggle = this.getMobileMenuButton();
       if (!nav || !toggle) return;
       const focusable = Array.from(nav.querySelectorAll(
@@ -147,8 +147,7 @@ retryPageData() {
 
 loadPageData(pageId) {
       if (pageId === 'dashboard') {
-        // loadDashboard already calls dashInitGrid after await $nextTick —
-        // do not call it separately here to avoid a double-init race.
+        // The Dashboard component adopts the grid after the layout loads.
         this.loadDashboard();
         this.loadSystemInfo();
         this.metricsStartPoller();

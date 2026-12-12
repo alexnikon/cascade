@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const title = defineModel('title', { type: String, required: true });
 const props = defineProps({
   graphs: { type: Array, required: true },

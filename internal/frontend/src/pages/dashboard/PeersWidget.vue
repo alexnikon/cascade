@@ -1,8 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { contentSelectDirective } from '../../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   widgetId: { type: String, required: true },
   interfaces: Array,
@@ -15,11 +13,6 @@ const props = defineProps({
   publicIp: Function,
 });
 const emit = defineEmits(['update:interface-filter', 'update:sort']);
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 
 const peers = computed(() => props.filteredPeers(props.widgetId));
 const groupNames = computed(() => new Map(props.clientGroups.map(group => [group.id, group.name])));

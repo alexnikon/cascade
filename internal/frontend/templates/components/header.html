@@ -8,7 +8,6 @@
             </div>
           </header>
 
-[[ if .Entry ]]
 <section-toolbar v-else ref="sectionToolbar"
   :server-label="activeServerLabel" :title="sectionTitle" :mobile-nav-open="mobileNavOpen"
   :show-actions="activePage !== 'settings' && !(activePage === 'routing' && activeRoutingTab !== 'static') && activePage !== 'diagnostics' && !(activePage === 'dashboard' && isCompactViewport)"
@@ -20,23 +19,6 @@
 [[ template "toolbar-tabs" . ]]
   </template>
 </section-toolbar>
-[[ else ]]
-<header v-if="!isWizardPage" class="section-toolbar">
-  <div class="section-toolbar-row">
-            [[ template "mobile-menu-button" . ]]
-
-    <div class="section-toolbar-heading">
-      <div class="section-server-label text-xs text-gray-500 dark:text-neutral-400 truncate">{{ activeServerLabel }}</div>
-      <h1 class="section-title dark:text-neutral-200">{{ sectionTitle }}</h1>
-    </div>
-    <div v-if="activePage !== 'settings' && !(activePage === 'routing' && activeRoutingTab !== 'static') && activePage !== 'diagnostics' && !(activePage === 'dashboard' && isCompactViewport)" class="section-toolbar-controls" :inert="mobileNavOpen">
-[[ template "toolbar-actions" . ]]
-    </div>
-  </div>
-[[ template "toolbar-tabs" . ]]
-
-</header>
-[[ end ]]
 <div class="app-main-content" :inert="mobileNavOpen" :class="{ 'dashboard-main-content': activePage === 'dashboard' }">
 [[ end ]]
 

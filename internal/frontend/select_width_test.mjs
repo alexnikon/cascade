@@ -35,18 +35,18 @@ async function flush() { await Promise.resolve(); await Promise.resolve(); }
 test('select follows the selected label through Vue updates and native changes', async () => {
   const f = fixture();
   f.el.options.push({ text: 'A hidden option that must not determine the width', hidden: true });
-  directive.inserted(f.el);
+  directive.mounted(f.el);
   await flush();
   const width = f.el.style.width;
   assert.equal(width, '98px', 'selected label includes padding, border, arrow and breathing room');
   assert.ok(f.classes.has('content-select'));
   f.el.selectedIndex = 1;
-  directive.componentUpdated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.equal(f.el.style.width, '274px');
   assert.equal(f.measurements(), 2);
   f.el.options[1].text += ' with a longer group name';
-  directive.componentUpdated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.ok(Number.parseInt(f.el.style.width) > Number.parseInt(width));
   f.el.options.splice(1, 1);
@@ -54,17 +54,17 @@ test('select follows the selected label through Vue updates and native changes',
   f.changes.get('change')();
   await flush();
   assert.equal(f.el.style.width, '98px');
-  directive.unbind(f.el);
+  directive.unmounted(f.el);
 });
 
 test('repeated Vue updates reuse handlers and avoid unnecessary measurements', async () => {
   const f = fixture();
-  directive.inserted(f.el);
-  directive.componentUpdated(f.el);
-  directive.componentUpdated(f.el);
+  directive.mounted(f.el);
+  directive.updated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.equal(f.measurements(), 1);
-  directive.componentUpdated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.equal(f.measurements(), 1);
   assert.equal(f.changes.size, 1);
@@ -74,7 +74,7 @@ test('repeated Vue updates reuse handlers and avoid unnecessary measurements', a
   await flush();
   assert.equal(f.el.style.width, '106px');
   assert.equal(f.measurements(), 2);
-  directive.unbind(f.el);
+  directive.unmounted(f.el);
   assert.equal(f.changes.size, 0);
   assert.equal(f.resizes.size, 0);
 });
@@ -83,14 +83,14 @@ test('removing a select cancels queued measurements and late font callbacks', as
   const f = fixture();
   let loaded;
   f.document.fonts = { ready: new Promise(resolve => { loaded = resolve; }) };
-  directive.inserted(f.el);
-  directive.unbind(f.el);
+  directive.mounted(f.el);
+  directive.unmounted(f.el);
   loaded();
   await flush();
   assert.equal(f.measurements(), 0);
   assert.equal(f.changes.size, 0);
   assert.equal(f.resizes.size, 0);
-  directive.componentUpdated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.equal(f.measurements(), 0);
 });
@@ -99,39 +99,39 @@ test('font loading remeasures even when the CSS font family is unchanged', async
   const f = fixture();
   let loaded;
   f.document.fonts = { ready: new Promise(resolve => { loaded = resolve; }) };
-  directive.inserted(f.el);
+  directive.mounted(f.el);
   await flush();
   assert.equal(f.measurements(), 1);
   loaded();
   await flush();
   assert.equal(f.measurements(), 2);
-  directive.unbind(f.el);
+  directive.unmounted(f.el);
 });
 
 test('multiple selects and visible listboxes retain their own sizing', async () => {
   for (const property of ['multiple', 'size']) {
     const f = fixture();
     f.el[property] = property === 'multiple' ? true : 5;
-    directive.inserted(f.el);
+    directive.mounted(f.el);
     await flush();
     assert.equal(f.measurements(), 0);
     assert.equal(f.classes.size, 0);
-    directive.unbind(f.el);
+    directive.unmounted(f.el);
   }
 });
 
 test('unselected label changes do not resize the control and empty selection is supported', async () => {
   const f = fixture();
-  directive.inserted(f.el);
+  directive.mounted(f.el);
   await flush();
   f.el.options[1].text += ' longer';
-  directive.componentUpdated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.equal(f.measurements(), 1);
   assert.equal(f.el.style.width, '98px');
   f.el.selectedIndex = -1;
-  directive.componentUpdated(f.el);
+  directive.updated(f.el);
   await flush();
   assert.equal(f.el.style.width, '66px');
-  directive.unbind(f.el);
+  directive.unmounted(f.el);
 });

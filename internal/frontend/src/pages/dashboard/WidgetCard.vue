@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({ widget: { type: Object, required: true }, label: String });
 defineEmits(['scale', 'remove']);
 </script>

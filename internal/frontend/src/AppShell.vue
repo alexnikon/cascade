@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({ mobileNavOpen: Boolean });
 defineEmits(['close-navigation', 'keydown']);
 </script>

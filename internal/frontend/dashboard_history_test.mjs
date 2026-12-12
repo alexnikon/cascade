@@ -10,7 +10,7 @@ function fixture(overrides = {}) {
   const state = { ...context.methods, authenticated: true, activePage: 'dashboard', dashWidgets: [{ id:'w',type:'monitoring',graphs:['cpu'] }],
     metricsWidgetPeriod: {}, metricsHistory: {}, metricsAreaSeriesCache: {}, metricsChartHeights: {},
     metricsGatewayDist: {}, metricsGatewaySeriesCache: {},
-    $set(o,k,v) { o[k]=v; }, $delete(o,k) { delete o[k]; }, api: {}, metricsKeyLabel: k => k };
+    dashGridRevision: 0, api: {}, metricsKeyLabel: k => k };
   return { state, document };
 }
 test('five minute history merges server samples and concurrent live samples without duplicates', async () => {
@@ -215,14 +215,6 @@ test('peers filter and sort save, reload and reset preserve the widget layout', 
 });
 
 test('peers header owns the borderless view action and editors are absent', async () => {
-  const dashboard = await readFile(new URL('templates/views/dashboard.html', import.meta.url), 'utf8');
-  const header = dashboard.slice(dashboard.indexOf('class="dash-card-header"'), dashboard.indexOf('class="dash-card-body"'));
-  assert.ok(header.indexOf('dash-peers-view-action') < header.indexOf('dashAdjustFontScale'));
-  assert.match(header, /@pointerdown\.stop @mousedown\.stop @touchstart\.stop/);
-  assert.match(header, /@click\.stop="dashPeersViewDirty/);
-  const toolbar = dashboard.slice(dashboard.indexOf('class="dash-peers-toolbar"'), dashboard.indexOf('<!-- scrollable peer list -->'));
-  assert.equal((toolbar.match(/<select /g) || []).length, 2);
-  assert.doesNotMatch(toolbar, /<button/);
   const page = await readFile(new URL('src/pages/DashboardPage.vue', import.meta.url), 'utf8');
   assert.match(page, /<template #actions>[\s\S]*?class="dash-peers-view-action"[\s\S]*?@click\.stop=.*?<\/button>[\s\S]*?<\/template>/);
   assert.match(page, /<PeersWidget v-else-if="w.type === 'peers'"/);
@@ -316,7 +308,7 @@ test('server switching hides the previous dashboard and discards stale loads', a
       loadClientGroups() {},
       switchPage() { return this.loadDashboard(); },
       $nextTick(callback) { return Promise.resolve().then(callback); },
-      dashInitGrid() { initialized.push(this.dashWidgets[0].title); },
+      dashRebuildGrid() { initialized.push(this.dashWidgets[0].title); },
       api: {
         setRemote() {},
         clearRemote() {},
@@ -367,7 +359,6 @@ test('a failed dashboard load stays empty until a successful retry', async () =>
     dnatRules: [{}],
     aliases: [{}],
     $nextTick: async () => {},
-    dashInitGrid() {},
   });
   s.api.getDashboardWidgets = async () => { throw new Error('Unavailable'); };
   await s.loadDashboard();
@@ -383,24 +374,19 @@ test('only a change emitted by the active GridStack may save resized geometry', 
   const timers = [];
   const grids = [];
   const element = { style: {}, querySelector() { return null; } };
-  const { state: s } = fixture({
-    document: { getElementById() { return element; } },
-    setTimeout: callback => timers.push(callback),
-    GridStack: {
-      init() {
-        const grid = {
-          on(event, callback) {
-            assert.equal(event, 'change');
-            this.change = (target = element) => callback({ target });
-          },
-          save() { return [{ id: 'traffic', x: 0, y: 0, w: 4, h: 5 }]; },
-          destroy(removeDOM) { assert.equal(removeDOM, false); this.change(); },
-        };
-        grids.push(grid);
-        return grid;
+  function createGrid() {
+    const grid = {
+      on(event, callback) {
+        assert.equal(event, 'change');
+        this.change = (target = element) => callback({ target });
       },
-    },
-  });
+      save() { return [{ id: 'traffic', x: 0, y: 0, w: 4, h: 5 }]; },
+      destroy(removeDOM) { assert.equal(removeDOM, false); this.change(); },
+    };
+    grids.push(grid);
+    return grid;
+  }
+  const { state: s } = fixture({ setTimeout: callback => timers.push(callback) });
   const saved = [];
   Object.assign(s, {
     dashWidgets: [{ id: 'traffic', type: 'monitoring', title: 'A', h: 4 }],
@@ -408,10 +394,10 @@ test('only a change emitted by the active GridStack may save resized geometry', 
     dashInitResizeObservers() {},
     api: { async putDashboardWidgets(widgets) { saved.push(widgets); } },
   });
-  s.dashInitGrid();
+  s.dashInitGrid(element, createGrid);
   s.dashResetServerData();
   s.dashWidgets = [{ id: 'traffic', type: 'monitoring', title: 'B', h: 4 }];
-  s.dashInitGrid();
+  s.dashInitGrid(element, createGrid);
 
   timers[0]();
   grids[0].change();
@@ -432,7 +418,6 @@ test('the compiled dashboard schedules grid adoption after layout load and reset
   const { state } = fixture();
   const saved = [{ id: 'old', type: 'traffic', x: 2, y: 6, w: 4, h: 4, fontScale: 1.2 }];
   Object.assign(state, {
-    $options: { componentDashboard: true },
     authenticated: true,
     dashGridRevision: 0,
     natRules: [{}], dnatRules: [{}], aliases: [{}],
@@ -475,7 +460,6 @@ test('reset clears widget settings immediately and ignores an earlier layout rea
   let finishRead;
   let writes = 0;
   Object.assign(state, {
-    $options: { componentDashboard: true },
     dashGridRevision: 0,
     dashWidgets: previous,
     dashPeersState: { 'w-peers': { sort: 'seen' } },

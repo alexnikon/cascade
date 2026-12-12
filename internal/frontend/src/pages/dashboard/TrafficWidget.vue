@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({ peers: Array, formatBytes: Function });
 
 const totals = computed(() => {

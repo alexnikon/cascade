@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'theme', 'wizardS2S', 'wizardS2SAddRemote', 'wizardS2SApply', 'wizardS2SAutoNames',
   'wizardS2SClientIfaces', 'wizardS2SIfaceSubnet', 'wizardS2SInit', 'wizardS2SLoadEgress',

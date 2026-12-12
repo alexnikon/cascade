@@ -1,8 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { contentSelectDirective } from '../../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   form: { type: Object, required: true },
   editMode: Boolean,
@@ -15,11 +13,6 @@ defineEmits(['cancel', 'save']);
 
 const staticRouteTables = computed(() => props.routingTables.filter(table => table.name !== 'all'));
 
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 </script>
 
 <template>

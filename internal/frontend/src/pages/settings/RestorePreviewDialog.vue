@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'cancelRestoreFlow', 'confirmRestoreApply', 'restoreIfaceMap', 'restorePreview', 'showFirstRunSetup',
   'systemRestoring', 'theme',

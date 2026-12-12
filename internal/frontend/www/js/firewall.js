@@ -1,5 +1,5 @@
 /**
- * Firewall feature methods shared by both frontend entries.
+ * Firewall feature methods used by the frontend.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const firewallMethods = {
@@ -18,35 +18,6 @@ async loadFirewallRules() {
       } finally {
         this.firewallRulesLoading = false;
       }
-      // The Vue 3 page manages its own Sortable instance.
-      this.$nextTick(() => this._initLegacyFirewallSortable());
-    },
-
-_initLegacyFirewallSortable() {
-      if (typeof Sortable === 'undefined') return;
-      const tbody = this.$refs.legacyFirewallRulesBody;
-      if (!tbody) return;
-      if (this._sortableInstance) {
-        this._sortableInstance.destroy();
-        this._sortableInstance = null;
-      }
-      this._sortableInstance = Sortable.create(tbody, {
-        handle: '.drag-handle',
-        draggable: 'tr[data-id]',
-        animation: 150,
-        ghostClass: 'fw-drag-ghost',
-        forceFallback: true,
-        fallbackTolerance: 0,
-        onEnd: (evt) => {
-          if (evt.oldIndex === evt.newIndex) return;
-          // Debounce: cancel any in-flight reorder and wait 120ms for rapid consecutive drags.
-          clearTimeout(this._reorderTimer);
-          this._reorderTimer = setTimeout(() => {
-            const ids = Array.from(tbody.querySelectorAll('tr[data-id]')).map(tr => tr.dataset.id);
-            this.reorderFirewallRules(ids);
-          }, 120);
-        },
-      });
     },
 
 async reorderFirewallRules(ids) {

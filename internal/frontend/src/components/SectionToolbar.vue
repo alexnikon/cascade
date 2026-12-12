@@ -1,7 +1,6 @@
 <script setup>
 import { ref } from 'vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   serverLabel: String,
   title: String,

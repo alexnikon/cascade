@@ -1,7 +1,6 @@
 <script setup>
 import PeerRowControls from './interfaces/PeerRowControls.vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'activeInterfaceId', 'allPeers', 'allPeersError', 'allPeersLoaded', 'allPeersLoading',
   'backupInterface', 'bytes', 'currentInterface', 'dateTime', 'deleteTunnelInterface', 'disablePeer',

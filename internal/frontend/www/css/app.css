@@ -1700,6 +1700,7 @@ video {
 .dark\:text-orange-400:where(.dark, .dark *) { color: #fb923c; }
 .dark\:text-purple-300:where(.dark, .dark *) { color: #d8b4fe; }
 .dark\:text-purple-400:where(.dark, .dark *) { color: #c084fc; }
+.dark\:text-red-200:where(.dark, .dark *)    { color: #fecaca; }
 .dark\:text-red-400:where(.dark, .dark *)    { color: #f87171; }
 .dark\:text-yellow-200:where(.dark, .dark *) { color: #fef08a; }
 .dark\:text-yellow-400:where(.dark, .dark *) { color: #facc15; }

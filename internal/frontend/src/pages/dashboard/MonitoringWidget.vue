@@ -3,7 +3,6 @@ import { defineAsyncComponent } from 'vue';
 import { retryPageLoad } from '../../page-loading.mjs';
 import PageLoadError from '../../components/PageLoadError.vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   widget: { type: Object, required: true },
   historyDisabled: Boolean,

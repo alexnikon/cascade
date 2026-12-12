@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'randomiseTemplateH', 'saveTemplate', 'templateEditTarget', 'templateForm',
 ]);

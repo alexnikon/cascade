@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'theme', 'wizardUplink', 'wizardUplinkApply', 'wizardUplinkClientIfaces', 'wizardUplinkIfaceSubnet',
   'wizardUplinkInit', 'wizardUplinkInlineCreate', 'wizardUplinkOnFileSelect', 'wizardUplinkOnNameChange',

@@ -23,29 +23,10 @@ var assets embed.FS
 
 var requiredTemplateNames = []string{
 	"base",
-	"first-run",
-	"sidebar",
 	"header",
 	"firewall-banner",
-	"dashboard",
-	"diagnostics",
-	"interfaces",
-	"settings",
-	"gateways",
-	"remotes",
-	"routing",
-	"nat",
-	"firewall-aliases",
-	"firewall",
-	"firewall-modals",
-	"peer-modals",
-	"wizards",
-	"login",
-	"global-modals",
-	"monitoring-modal",
 	"notifications",
 	"firewall-toolbar",
-	"separator-modal",
 }
 
 var pageTemplate = template.Must(parseTemplates(assets))
@@ -58,8 +39,7 @@ type buildAssets struct {
 func readBuildAssets(fsys fs.FS) (buildAssets, error) {
 	data, err := fs.ReadFile(fsys, "www/build/manifest.json")
 	if errors.Is(err, fs.ErrNotExist) {
-		// Direct Go builds can still serve the legacy frontend during migration.
-		return buildAssets{}, nil
+		return buildAssets{}, fmt.Errorf("Vite assets missing (run npm ci --prefix internal/frontend and npm run --prefix internal/frontend build before go build): %w", err)
 	}
 	if err != nil {
 		return buildAssets{}, err
@@ -104,8 +84,6 @@ func parseTemplates(fsys fs.FS) (*template.Template, error) {
 	parsed, err := tmpl.ParseFS(fsys,
 		"templates/*.html",
 		"templates/components/*.html",
-		"templates/views/*.html",
-		"templates/modals/*.html",
 	)
 	if err != nil {
 		return nil, err

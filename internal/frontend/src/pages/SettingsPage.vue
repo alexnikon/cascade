@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'activeRemote', 'activeSessions', 'activeSessionsError', 'activeSessionsLoading',
   'apiTokens', 'backupDownloading', 'changeWebAccess', 'clientGroups', 'confirmDownloadBackup',

@@ -6,13 +6,8 @@
   <title>Cascade</title>
   <meta charset="utf-8"/>
   <link href="./css/app.css" rel="stylesheet">
-[[ if .Entry ]]
 [[ range .CSS ]]
   <link rel="stylesheet" href="/build/[[ . ]]">
-[[ end ]]
-[[ else ]]
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css"/>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-extra.min.css"/>
 [[ end ]]
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./img/favicon.ico" sizes="any">
@@ -1392,7 +1387,6 @@
   </div>
   <div id="app">
     <div v-cloak class="app-root" :class="{ 'dashboard-control-sizes': authenticated === true && activePage === 'dashboard' }">
-[[ if .Entry ]]
       <first-run-setup v-if="authenticated === true && showFirstRunSetup"
         v-model:username="firstRunForm.username" v-model:password="firstRunForm.password"
         v-model:password-confirm="firstRunForm.passwordConfirm"
@@ -1400,12 +1394,8 @@
         :system-restoring="systemRestoring"
         @create-account="createFirstUser" @select-backup="pickRestoreFile">
       </first-run-setup>
-[[ else ]]
-[[ template "first-run" . ]]
-[[ end ]]
 
       <!-- ==================== Main App ==================== -->
-[[ if .Entry ]]
       <app-shell v-else-if="authenticated === true" :mobile-nav-open="mobileNavOpen"
         @keydown="onMobileNavKeydown($event)" @close-navigation="closeMobileNav()">
         <template v-slot:sidebar>
@@ -1422,13 +1412,6 @@
             @check-for-updates="checkForUpdates()" @dismiss-update="updateBannerDismissed = true">
           </app-sidebar>
         </template>
-[[ else ]]
-      <div v-else-if="authenticated === true" class="flex app-shell"
-        :class="{ 'mobile-nav-open': mobileNavOpen }" @keydown="onMobileNavKeydown($event)">
-        <div class="app-layout">
-[[ template "sidebar" . ]]
-        <div class="app-screen">
-[[ end ]]
 [[ template "header" . ]]
 
 <div class="section-scroll-content" :class="{ 'dashboard-scroll-content': activePage === 'dashboard', 'wizard-scroll-content': isWizardPage }">
@@ -1437,7 +1420,6 @@
   Some data could not be loaded.
   <button type="button" class="ml-2 underline" @click="retryPageData()">Retry</button>
 </div>
-[[ if .Entry ]]
 <dashboard-page v-if="activePage === 'dashboard'" key="page-dashboard"
   :state="dashLayoutState" :widgets="dashWidgets" :revision="dashGridRevision"
   :system-info="dashSystemInfo"
@@ -1463,10 +1445,6 @@
   @close-graphs="metricsCloseConfig()" @save-graphs="metricsSaveConfig()" @toggle-graph="metricsToggleGraph"
   @set-graph-color="(key, value) => { metricsColorDraft[key] = value }">
 </dashboard-page>
-[[ else ]]
-[[ template "dashboard" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <diagnostics-page v-if="activePage === 'diagnostics'" key="page-diagnostics"
   v-model:ping-host="pingHost" v-model:ping-source="pingSource" v-model:ping-count="pingCount"
   v-model:ping-size="pingSize" v-model:ping-tos="pingTos" v-model:ping-df="pingDf"
@@ -1476,10 +1454,6 @@
   @start-ping="pingStart()" @stop-ping="pingStop()" @start-trace="traceStart()"
   @stop-trace="traceStop()" @clear-output="pingClear()">
 </diagnostics-page>
-[[ else ]]
-[[ template "diagnostics" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <interfaces-page v-if="activePage === 'interfaces'" key="interfaces-page"
   v-model:peer-delete="peerDelete" v-model:peer-edit-address="peerEditAddress"
   v-model:peer-edit-address-id="peerEditAddressId"
@@ -1537,10 +1511,6 @@
   :on-edit-interface-template-select="onEditInterfaceTemplateSelect"
   :on-mss-select-change="onMssSelectChange" :save-interface-edit="saveInterfaceEdit" :templates="templates">
 </interface-edit-dialog>
-[[ else ]]
-[[ template "interfaces" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <settings-page v-if="activePage === 'settings'" key="settings-page"
   v-model:backup-include-metrics="backupIncludeMetrics" v-model:backup-password="backupPassword"
   v-model:backup-password-confirm="backupPasswordConfirm" v-model:show-add-user-modal="showAddUserModal"
@@ -1571,10 +1541,6 @@
   :users="users" :web-access="webAccess" :web-access-busy="webAccessBusy"
   :web-access-draft="webAccessDraft">
 </settings-page>
-[[ else ]]
-[[ template "settings" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <gateways-page v-if="activePage === 'gateways'" key="page-gateways"
   v-model:show-gateway-create="showGatewayCreate" v-model:show-gateway-edit="showGatewayEdit"
   v-model:show-group-create="showGroupCreate" v-model:show-group-edit="showGroupEdit"
@@ -1590,10 +1556,6 @@
   @create-group="createGatewayGroup()" @save-group="saveGroupEdit()"
   @add-group-gateway="addGroupGatewayEntry" @remove-group-gateway="removeGroupGatewayEntry">
 </gateways-page>
-[[ else ]]
-[[ template "gateways" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <remotes-page v-if="activePage === 'remotes'" key="page-remotes"
   :remotes="remotes" :theme="theme" :remote-testing="remoteTesting" :remote-test-result="remoteTestResult"
   :can-edit-remotes="canEditRemotes"
@@ -1618,10 +1580,6 @@
 <remote-edit-dialog v-if="remoteEdit" key="remote-edit-dialog" :remote-edit="remoteEdit"
   :remote-edit-needs-confirmation="remoteEditNeedsConfirmation" @close="closeRemoteEdit()" @save="saveRemoteEdit()">
 </remote-edit-dialog>
-[[ else ]]
-[[ template "remotes" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <routing-page v-if="activePage === 'routing'" key="page-routing"
   v-model:routing-table="routingTable" v-model:route-test-src="routeTestSrc" v-model:route-test-ip="routeTestIp"
   v-model:show-route-create="showRouteCreate" v-model:show-route-edit="showRouteEdit"
@@ -1650,11 +1608,6 @@
   @edit-forwarding="openEditDnat" @delete-forwarding="deleteDnat" @toggle-forwarding="toggleDnat"
   @save-forwarding="saveDnat()">
 </nat-page>
-[[ else ]]
-[[ template "routing" . ]]
-[[ template "nat" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <firewall-aliases-page v-if="activePage === 'firewall-aliases'" key="page-firewall-aliases"
   v-model:show-alias-create="showAliasCreate" v-model:show-alias-edit="showAliasEdit"
   :aliases="aliases" :aliases-loading="aliasesLoading" :alias-domain-open-id="aliasDomainOpenId"
@@ -1683,12 +1636,6 @@
   @edit-separator="openEditSeparator" @save-separator="saveSeparator()"
   @create-rule="createFirewallRule()" @save-rule="saveFirewallEdit()" @save-default-policy="saveDefaultFwPolicy()">
 </firewall-page>
-[[ else ]]
-[[ template "firewall-aliases" . ]]
-[[ template "firewall" . ]]
-[[ template "firewall-modals" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <amnezia-template-dialog v-if="showTemplateModal" key="amnezia-template-dialog"
   v-model:show-template-modal="showTemplateModal"
   :randomise-template-h="randomiseTemplateH" :save-template="saveTemplate"
@@ -1729,10 +1676,6 @@
   :peer-interface-protocol="peerInterfaceProtocol" :peer-mutation-in-flight="peerMutationInFlight"
   :peer-supports-keepalive-range="peerSupportsKeepaliveRange" :save-peer-edit="savePeerEdit">
 </peer-edit-dialog>
-[[ else ]]
-[[ template "peer-modals" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <uplink-wizard-page v-if="activePage === 'wizard-uplink-vpn'" key="uplink-wizard-page"
   v-model:active-interface-id="activeInterfaceId" v-model:active-page="activePage"
   :theme="theme" :wizard-uplink="wizardUplink" :wizard-uplink-apply="wizardUplinkApply"
@@ -1752,30 +1695,15 @@
   :wizard-s2-s-init="wizardS2SInit" :wizard-s2-s-load-egress="wizardS2SLoadEgress"
   :wizard-s2-s-on-name-change="wizardS2SOnNameChange" :wizard-s2-s-toggle-iface="wizardS2SToggleIface">
 </cascade-s2-s-wizard-page>
-[[ else ]]
-[[ template "wizards" . ]]
-[[ end ]]
         </div><!-- /section-scroll-content -->
         </div><!-- /app-main-content -->
         </main><!-- /Content Area -->
-[[ if .Entry ]]
       </app-shell>
-[[ else ]]
-          <div v-if="mobileNavOpen" class="mobile-nav-backdrop" aria-hidden="true" @click="closeMobileNav()"></div>
-        </div><!-- /app-screen -->
-        </div><!-- /app-layout -->
-      </div><!-- /authenticated === true && !showFirstRunSetup (flex h-screen) -->
-[[ end ]]
-[[ if .Entry ]]
 <auth-screen v-if="authenticated !== true" v-model:username="username" v-model:password="password"
   :authenticated="authenticated" :authenticating="authenticating" :totp-required="totpRequired"
   :totp-code="totpCode" :session-error="sessionError"
   @login="login" @verify="loginStep2" @code-input="onTOTPInput" @back="backToLogin" @retry="restoreSession">
 </auth-screen>
-[[ else ]]
-[[ template "login" . ]]
-[[ end ]]
-[[ if .Entry ]]
 <totp-setup-dialog v-if="showTOTPSetupModal" key="totp-setup-dialog"
   v-model:show-t-o-t-p-setup-modal="showTOTPSetupModal" v-model:totp-setup-code="totpSetupCode"
   :confirm-t-o-t-p-enable="confirmTOTPEnable" :totp-setup-qr-png="totpSetupQrPng"
@@ -1810,35 +1738,16 @@
 <alias-tooltip v-if="aliasTooltip" key="alias-tooltip"
   :alias-label="aliasLabel" :alias-tooltip="aliasTooltip" :hide-alias-tooltip="hideAliasTooltip">
 </alias-tooltip>
-[[ else ]]
-[[ template "global-modals" . ]]
-[[ end ]]
-[[ if not .Entry ]]
-[[ template "monitoring-modal" . ]]
-[[ end ]]
 [[ template "notifications" . ]]
-[[ if not .Entry ]]
-[[ template "separator-modal" . ]]
-[[ end ]]
 
 
   </div>
 
   <script src="./js/vendor/sortable.min.js"></script>
-[[ if not .Entry ]]
-  <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
-  <script src="./js/vendor/vue.min.js"></script>
-  <script src="./js/vendor/apexcharts.min.js"></script>
-  <script src="./js/vendor/vue-apexcharts.min.js"></script>
-[[ end ]]
   <script src="./js/vendor/sha256.min.js"></script>
   <script src="./js/vendor/timeago.full.min.js"></script>
   <script src="./js/pwa.js"></script>
-[[ if .Entry ]]
   <script type="module" src="/build/[[ .Entry ]]"></script>
-[[ else ]]
-  <script type="module" src="./js/legacy.js"></script>
-[[ end ]]
 </body>
 
 </html>

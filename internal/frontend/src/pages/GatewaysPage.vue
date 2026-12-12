@@ -2,7 +2,6 @@
 import GatewayDialog from './gateways/GatewayDialog.vue';
 import GatewayGroupDialog from './gateways/GatewayGroupDialog.vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   gateways: { type: Array, required: true },
   gatewayGroups: { type: Array, required: true },

@@ -9,7 +9,6 @@ defineProps({
 });
 const emit = defineEmits(['toggle']);
 
-defineOptions({ compatConfig: { MODE: 3 } });
 </script>
 
 <template>

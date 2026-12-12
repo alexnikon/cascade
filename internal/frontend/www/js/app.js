@@ -23,9 +23,7 @@ import { pollerMethods } from './poller.js';
 import { settingsMethods } from './settings.js';
 import { generatorMethods, generatorWatchers } from './awg-generator.js';
 import { wizardMethods } from './wizards.js';
-import { contentSelectDirective } from './select-width.js';
 export const appOptions = {
-  directives: { 'content-select': contentSelectDirective },
   data() { return {
     authenticated: null,
     authenticating: false,
@@ -897,8 +895,8 @@ export const appOptions = {
     this.api._readContext = () => JSON.stringify([this.pageReadGeneration, this.activePage, this.activeInterfaceId, this.activeRemoteId]);
     this.api._onReadResult = (context, path, ok) => {
       if (!this.authenticated || this.isWizardPage || context !== this.api._readContext()) return;
-      if (ok) this.$delete(this.pageReadErrors, path);
-      else this.$set(this.pageReadErrors, path, true);
+      if (ok) delete this.pageReadErrors[path];
+      else this.pageReadErrors[path] = true;
     };
 
     // Auto-switch back to local when the remote becomes unreachable.
@@ -956,7 +954,7 @@ export const appOptions = {
       });
 
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.stopDiagnostics();
       this._stopAliasJobPoll?.();
       this.peersPersist = {};
@@ -992,13 +990,7 @@ export const appOptions = {
     showInterfaceCreate() { this.showCreateAmneziaParams = false; },
     showInterfaceEdit() { this.showEditAmneziaParams = false; },
     authenticated(value) {
-      if (value === false) {
-        this.pageReadErrors = {};
-        this.focusLoginField();
-      }
-    },
-    totpRequired() {
-      this.focusLoginField();
+      if (value === false) this.pageReadErrors = {};
     },
     // Update browser tab title whenever router name or hostname changes.
     pageTitle: {

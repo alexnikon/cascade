@@ -1,7 +1,6 @@
 <script setup>
 import AliasDialog from './firewall/AliasDialog.vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   aliases: { type: Array, required: true },
   aliasesLoading: Boolean,

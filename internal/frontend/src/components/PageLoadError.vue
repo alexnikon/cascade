@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 
 // Forms and pending operations can belong to the shell or another page.
 function reloadCascade() {

@@ -5,8 +5,9 @@ export default defineConfig({
   base: '/build/',
   publicDir: false,
   plugins: [vue()],
+  // The Go-rendered root template is compiled in the browser.
   resolve: {
-    alias: [{ find: /^vue$/, replacement: '@vue/compat/dist/vue.esm-bundler.js' }],
+    alias: [{ find: /^vue$/, replacement: 'vue/dist/vue.esm-bundler.js' }],
   },
   build: {
     outDir: 'www/build',

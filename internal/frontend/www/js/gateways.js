@@ -446,7 +446,7 @@ async saveRemoteEdit() {
         const { remote } = await this.api.updateRemote(edit);
         this.remotes = this.remotes.map(row => row.id === remote.id ? remote : row);
         if (remote.url !== edit.originalURL || edit.token.trim()) {
-          this.$set(this.remoteTestResult, remote.id, null);
+          this.remoteTestResult[remote.id] = null;
         }
         this.remoteEdit = null;
         this.showToast('Remote server updated', 'success');
@@ -477,15 +477,15 @@ async copyRemoteURL(remote) {
     }
 },
 async testRemote(remote) {
-      this.$set(this.remoteTesting, remote.id, true);
-      this.$set(this.remoteTestResult, remote.id, null);
+      this.remoteTesting[remote.id] = true;
+      this.remoteTestResult[remote.id] = null;
       try {
         await this.api.testRemote({ id: remote.id });
-        this.$set(this.remoteTestResult, remote.id, 'ok');
+        this.remoteTestResult[remote.id] = 'ok';
       } catch (err) {
-        this.$set(this.remoteTestResult, remote.id, 'error');
+        this.remoteTestResult[remote.id] = 'error';
       } finally {
-        this.$set(this.remoteTesting, remote.id, false);
+        this.remoteTesting[remote.id] = false;
       }
     },
 

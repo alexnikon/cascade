@@ -1,5 +1,5 @@
 /**
- * Dashboard feature methods shared by both frontend entries.
+ * Dashboard feature methods for the frontend.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 const emptyChartSeries = Object.freeze([]);
@@ -39,27 +39,18 @@ async loadDashboard() {
         if (period !== (this.metricsWidgetPeriod[w.id] || '5m')) {
           for (const key of w.graphs || []) this.metricsClearGraph(w.id, key);
         }
-        this.$set(this.metricsWidgetPeriod, w.id, period);
+        this.metricsWidgetPeriod[w.id] = period;
       }
       this.metricsRefreshHistory();
-      await this.dashRebuildGrid();
+      this.dashRebuildGrid();
     },
 
 dashRebuildGrid() {
-      if (this.$options?.componentDashboard) {
-        this.dashGridRevision++;
-        return;
-      }
-      const generation = this._dashboardLoadGeneration;
-      return this.$nextTick(() => {
-        if (generation === this._dashboardLoadGeneration) this.dashInitGrid();
-      });
+      this.dashGridRevision++;
     },
 
-dashInitGrid(element, createGrid) {
+dashInitGrid(el, createGrid) {
       this.dashDestroyGrid();
-      const el = element || document.getElementById('dashboard-grid');
-      if (!el) return;
 
       // Responsive GridStack teardown can leave gs-1 classes and compact DOM
       // attributes behind. Rehydrate every item from the persisted Vue model
@@ -84,8 +75,7 @@ dashInitGrid(element, createGrid) {
       // which would cause dashSaveLayout to overwrite correct positions with wrong ones.
       // We use a flag to suppress saves during init and enable them after a short delay.
       this._dashSaveEnabled = false;
-      const init = createGrid || ((options, target) => GridStack.init(options, target));
-      const grid = init({
+      const grid = createGrid({
         column: 12,
         columnOpts: {
           breakpointForWindow: true,
@@ -169,8 +159,7 @@ dashInitResizeObservers() {
           if (widget && widget.type === 'monitoring') {
             // The body content box already excludes its padding and the card header.
             const height = Math.max(0, entry.contentRect.height);
-            if (!this.metricsChartHeights) this.$set(this, 'metricsChartHeights', {});
-            if (this.metricsChartHeights[widgetId] !== height) this.$set(this.metricsChartHeights, widgetId, height);
+            if (this.metricsChartHeights[widgetId] !== height) this.metricsChartHeights[widgetId] = height;
           }
         }
       });
@@ -263,11 +252,11 @@ dashRemoveWidget(id) {
     },
 
 dashClearWidgetState(widget) {
-      if (widget.type === 'peers') this.$delete(this.dashPeersState, widget.id);
+      if (widget.type === 'peers') delete this.dashPeersState[widget.id];
       if (widget.type !== 'monitoring') return;
       for (const key of widget.graphs || []) this.metricsClearGraph(widget.id, key);
-      this.$delete(this.metricsWidgetPeriod, widget.id);
-      this.$delete(this.metricsChartHeights, widget.id);
+      delete this.metricsWidgetPeriod[widget.id];
+      delete this.metricsChartHeights[widget.id];
     },
 
 dashResetLayout() {
@@ -445,10 +434,10 @@ metricsPruneUnavailableGraphs(snap) {
 
 metricsClearGraph(widgetId, key) {
       const cacheKey = `${widgetId}:${key}`;
-      this.$delete(this.metricsHistory, cacheKey);
-      this.$delete(this.metricsGatewayDist, cacheKey);
-      this.$delete(this.metricsGatewaySeriesCache, cacheKey);
-      this.$delete(this.metricsAreaSeriesCache, cacheKey);
+      delete this.metricsHistory[cacheKey];
+      delete this.metricsGatewayDist[cacheKey];
+      delete this.metricsGatewaySeriesCache[cacheKey];
+      delete this.metricsAreaSeriesCache[cacheKey];
       if (!this._chartOptionsCache) return;
       for (const optionKey of Object.keys(this._chartOptionsCache)) {
         if (optionKey.startsWith(cacheKey + ':')) delete this._chartOptionsCache[optionKey];
@@ -512,7 +501,7 @@ async metricsLoadSeries(scope, key, period) {
             const previous = this.metricsGatewayDist[cacheKey];
             if (previous?.length === samples.length
                 && samples.every((bucket, i) => bucket.every((value, j) => previous[i][j] === value))) continue;
-            this.$set(this.metricsGatewayDist, cacheKey, samples);
+            this.metricsGatewayDist[cacheKey] = samples;
             this._updateGatewaySeriesCache(w.id, key);
           } else if (period === '5m') {
             // Prefer server samples for matching time buckets and retain browser-only points.
@@ -532,7 +521,7 @@ metricsStoreHistory(widgetId, key, points) {
       const previous = this.metricsHistory[cacheKey];
       if (previous?.length === points.length
           && points.every((point, i) => point.x === previous[i].x && point.y === previous[i].y)) return;
-      this.$set(this.metricsHistory, cacheKey, points);
+      this.metricsHistory[cacheKey] = points;
       if (key.startsWith('gateway:')) this._updateGatewaySeriesCache(widgetId, key);
       else this._updateAreaSeriesCache(widgetId, key);
     },
@@ -585,7 +574,7 @@ _updateGatewaySeriesCache(widgetId, key) {
           adminDown.data.push({ x: ts, y: Math.round(ad / total * 100) });
         }
       }
-      this.$set(this.metricsGatewaySeriesCache, `${widgetId}:${key}`, series);
+      this.metricsGatewaySeriesCache[`${widgetId}:${key}`] = series;
     },
 
 metricsOnPeriodChange(widgetId, period) {
@@ -596,7 +585,7 @@ metricsOnPeriodChange(widgetId, period) {
       // Debounced: rapid switching won't fire multiple concurrent PUT requests.
       const updated = { ...list[idx], period };
       list.splice(idx, 1, updated);
-      this.$set(this.metricsWidgetPeriod, widgetId, period);
+      this.metricsWidgetPeriod[widgetId] = period;
       clearTimeout(this._metricsPeriodSaveTimer);
       this._metricsPeriodSaveTimer = setTimeout(() => this.metricsFlushPeriodSave(), 500);
       // Clear existing buffer so chart doesn't mix realtime and history points
@@ -612,17 +601,17 @@ metricsFlushPeriodSave() {
     },
 
     // Builds series wrapper for area charts; call whenever underlying data changes.
-    // Always replaces with $set so ApexCharts detects the change and re-renders.
+    // Replace the series so the chart detects the change and re-renders.
     // Chart options are stable via _chartOptionsCache, so this does not cause re-init.
 
 _updateAreaSeriesCache(widgetId, key) {
       const cacheKey = `${widgetId}:${key}`;
       const period = this.metricsWidgetPeriod[widgetId] || '5m';
       const buf = this.metricsHistory[cacheKey] || [];
-      this.$set(this.metricsAreaSeriesCache, cacheKey, [
+      this.metricsAreaSeriesCache[cacheKey] = [
         { name: this.metricsKeyLabel(key), data: buf.flatMap((p, i) => period === '5m' && i && p.x - buf[i-1].x > 2 * liveStep
           ? [{ x: buf[i-1].x + liveStep, y: null }, p] : [p]) },
-      ]);
+      ];
     },
 
 metricsChartHeight(widgetId) {
@@ -768,10 +757,10 @@ dashFmtBytes(bytes) {
 dashPeersGetState(widgetId) {
       if (!this.dashPeersState[widgetId]) {
         const widget = this.dashWidgets.find(w => w.id === widgetId) || {};
-        this.$set(this.dashPeersState, widgetId, {
+        this.dashPeersState[widgetId] = {
           iface: widget.peerFilter || '',
           sort: widget.peerSort || 'name',
-        });
+        };
       }
       return this.dashPeersState[widgetId];
     },
@@ -807,7 +796,7 @@ async dashSavePeersView(widgetId) {
     },
 
 async dashResetPeersView(widgetId) {
-      this.$set(this.dashPeersState, widgetId, { iface: '', sort: 'name' });
+      this.dashPeersState[widgetId] = { iface: '', sort: 'name' };
       const idx = this.dashWidgets.findIndex(w => w.id === widgetId);
       if (idx === -1) return;
       const updated = { ...this.dashWidgets[idx] };

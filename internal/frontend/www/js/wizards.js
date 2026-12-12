@@ -148,11 +148,11 @@ wizardUplinkStepAdd(label) {
     },
 
 wizardUplinkStepSet(idx, status, detail) {
-      this.$set(this.wizardUplink.steps, idx, {
+      this.wizardUplink.steps[idx] = {
         ...this.wizardUplink.steps[idx],
         status,
         detail: detail || '',
-      });
+      };
     },
 
 async wizardUplinkApply() {
@@ -491,11 +491,11 @@ wizardS2SStepAdd(label) {
     },
 
 wizardS2SStepSet(idx, status, detail) {
-      this.$set(this.wizardS2S.steps, idx, {
+      this.wizardS2S.steps[idx] = {
         ...this.wizardS2S.steps[idx],
         status,
         detail: detail || '',
-      });
+      };
     },
 
 async wizardS2SFindPairs(remote, localInterfaces) {

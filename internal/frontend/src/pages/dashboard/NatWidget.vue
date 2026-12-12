@@ -5,7 +5,6 @@ const props = defineProps({ natRules: Array, dnatRules: Array, aliases: Array })
 const emit = defineEmits(['toggle-outbound', 'toggle-forward']);
 const aliasNames = computed(() => new Map(props.aliases.map(alias => [alias.id, alias.name])));
 
-defineOptions({ compatConfig: { MODE: 3 } });
 </script>
 
 <template>

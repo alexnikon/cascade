@@ -1,8 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue';
-import { contentSelectDirective } from '../../www/js/select-width.js';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
   theme: String,
   pingRouterIfaces: { type: Array, required: true },
@@ -28,11 +26,6 @@ watch(() => props.terminalLines, () => {
 }, { deep: 1, flush: 'post' });
 
 // The legacy entry still uses the Vue 2 hook names.
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 </script>
 
 <template>

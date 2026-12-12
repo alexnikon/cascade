@@ -25,7 +25,6 @@ const totals = computed(() => {
   return byInterface;
 });
 
-defineOptions({ compatConfig: { MODE: 3 } });
 </script>
 
 <template>

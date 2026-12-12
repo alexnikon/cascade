@@ -1,10 +1,8 @@
 <script setup>
 import { useTemplateRef, watch } from 'vue';
-import { contentSelectDirective } from '../../www/js/select-width.js';
 import FirewallRuleDialog from './firewall/FirewallRuleDialog.vue';
 import FirewallSeparatorDialog from './firewall/FirewallSeparatorDialog.vue';
 
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   firewallRules: { type: Array, required: true },
   firewallRulesLoading: Boolean,
@@ -36,11 +34,6 @@ const showFirewallCreate = defineModel('showFirewallCreate', { type: Boolean });
 const showFirewallEdit = defineModel('showFirewallEdit', { type: Boolean });
 const showSeparatorModal = defineModel('showSeparatorModal', { type: Boolean });
 
-const vContentSelect = {
-  mounted: contentSelectDirective.inserted,
-  updated: contentSelectDirective.componentUpdated,
-  unmounted: contentSelectDirective.unbind,
-};
 
 const rulesBody = useTemplateRef('rulesBody');
 watch(rulesBody, (tbody, _, onCleanup) => {

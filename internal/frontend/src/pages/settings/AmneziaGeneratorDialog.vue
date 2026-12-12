@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps([
   'applyGeneratorRecommendations', 'generateForm', 'generateParams', 'generatedParams', 'generatedResult',
   'generatingParams', 'generatorCatalog', 'generatorClient', 'saveGeneratedTemplate',

@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ compatConfig: { MODE: 3 } });
 defineProps({
   form: { type: Object, required: true },
   editMode: Boolean,
