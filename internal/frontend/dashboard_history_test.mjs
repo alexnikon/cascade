@@ -102,7 +102,7 @@ test('peers header owns the borderless view action and editors are absent', asyn
   const toolbar = dashboard.slice(dashboard.indexOf('class="dash-peers-toolbar"'), dashboard.indexOf('<!-- scrollable peer list -->'));
   assert.equal((toolbar.match(/<select /g) || []).length, 2);
   assert.doesNotMatch(toolbar, /<button/);
-  const interfaces = await readFile(new URL('templates/views/interfaces.html', import.meta.url), 'utf8');
+  const interfaces = await readFile(new URL('src/pages/InterfacesPage.vue', import.meta.url), 'utf8');
   assert.doesNotMatch(interfaces, /peerEditName|peerEditExpireDate|updatePeerName|updatePeerExpireDate/);
   assert.match(interfaces, /updatePeerAddress/);
   assert.match(interfaces, /expiredDateFormat\(peer\.expiredAt\)/);

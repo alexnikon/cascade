@@ -50,6 +50,10 @@ Schedule the Dashboard migration last, after the remaining frontend and PWA work
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.
 
+## Interfaces implementation
+
+The Interfaces list and create, edit, import, and export dialogs load as Vue 3 components. Shared peer row controls serve the all-peers and per-interface views. The direct Go entry retains the legacy markup, and both entries use the same interface and peer APIs.
+
 ## Component map
 
 | Current files under `internal/frontend` | Destination and behavior to preserve |

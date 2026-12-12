@@ -244,7 +244,7 @@ func TestFrontendRefreshPathsHaveRuntimeGuards(t *testing.T) {
 		}
 	}
 
-	index, err := RenderIndex()
+	index, err := renderedIndex(t)
 	if err != nil {
 		t.Fatalf("render frontend index: %v", err)
 	}

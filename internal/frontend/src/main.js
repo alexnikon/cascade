@@ -31,4 +31,15 @@ app.component('remotes-page', loadPage(() => import('./pages/RemotesPage.vue')))
 app.component('speed-test-dialog', loadPage(() => import('./pages/remotes/SpeedTestDialog.vue')));
 app.component('remote-add-dialog', loadPage(() => import('./pages/remotes/RemoteAddDialog.vue')));
 app.component('remote-edit-dialog', loadPage(() => import('./pages/remotes/RemoteEditDialog.vue')));
+app.component('interfaces-page', loadPage(() => import('./pages/InterfacesPage.vue')));
+app.component('interface-create-dialog', loadPage(() => import('./pages/interfaces/InterfaceCreateDialog.vue')));
+app.component('interface-export-dialog', loadPage(() => import('./pages/interfaces/InterfaceExportDialog.vue')));
+app.component('interface-import-dialog', loadPage(() => import('./pages/interfaces/InterfaceImportDialog.vue')));
+app.component('interface-edit-dialog', loadPage(() => import('./pages/interfaces/InterfaceEditDialog.vue')));
+app.component('amnezia-template-dialog', loadPage(() => import('./pages/settings/AmneziaTemplateDialog.vue')));
+app.component('amnezia-generator-dialog', loadPage(() => import('./pages/settings/AmneziaGeneratorDialog.vue')));
+app.component('quick-peer-dialog', loadPage(() => import('./pages/interfaces/QuickPeerDialog.vue')));
+app.component('peer-delete-dialog', loadPage(() => import('./pages/interfaces/PeerDeleteDialog.vue')));
+app.component('interface-delete-dialog', loadPage(() => import('./pages/interfaces/InterfaceDeleteDialog.vue')));
+app.component('peer-edit-dialog', loadPage(() => import('./pages/interfaces/PeerEditDialog.vue')));
 app.mount('#app');

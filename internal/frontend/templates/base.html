@@ -1441,7 +1441,67 @@
 [[ else ]]
 [[ template "diagnostics" . ]]
 [[ end ]]
+[[ if .Entry ]]
+<interfaces-page v-if="activePage === 'interfaces'" key="interfaces-page"
+  v-model:peer-delete="peerDelete" v-model:peer-edit-address="peerEditAddress"
+  v-model:peer-edit-address-id="peerEditAddressId"
+  :active-interface-id="activeInterfaceId" :all-peers="allPeers"
+  :all-peers-error="allPeersError" :all-peers-loaded="allPeersLoaded" :all-peers-loading="allPeersLoading"
+  :backup-interface="backupInterface" :bytes="bytes" :current-interface="currentInterface"
+  :date-time="dateTime" :delete-tunnel-interface="deleteTunnelInterface" :disable-peer="disablePeer"
+  :download-peer-config="downloadPeerConfig" :enable-peer="enablePeer"
+  :expired-date-format="expiredDateFormat" :export-my-interface-params="exportMyInterfaceParams"
+  :format-bit-rate="formatBitRate" :import-client-configs-loading="importClientConfigsLoading"
+  :import-interconnect-peer-j-s-o-n="importInterconnectPeerJSON" :interfaces-error="interfacesError"
+  :interfaces-loaded="interfacesLoaded" :interfaces-loading="interfacesLoading"
+  :loading-interface-id="loadingInterfaceId"
+  :on-import-client-configs-selected="onImportClientConfigsSelected"
+  :open-export-interface="openExportInterface" :open-interface-edit="openInterfaceEdit"
+  :open-peer-edit="openPeerEdit" :open-quick-peer-create="openQuickPeerCreate"
+  :peer-group-name="peerGroupName" :peer-public-i-p="peerPublicIP"
+  :peer-traffic-reset-in-flight="peerTrafficResetInFlight" :relative-time="relativeTime"
+  :reset-peer-traffic="resetPeerTraffic" :restart-tunnel-interface="restartTunnelInterface"
+  :restore-interface="restoreInterface" :selected-interface-peers="selectedInterfacePeers"
+  :selected-peers-error="selectedPeersError" :selected-peers-loaded="selectedPeersLoaded"
+  :selected-peers-loading="selectedPeersLoading"
+  :start-tunnel-interface="startTunnelInterface" :stop-tunnel-interface="stopTunnelInterface"
+  :tunnel-interfaces="tunnelInterfaces" :ui-traffic-stats="uiTrafficStats"
+  :update-peer-address="updatePeerAddress">
+</interfaces-page>
+<interface-create-dialog v-if="showInterfaceCreate" key="interface-create-dialog"
+  v-model:create-mode="createMode" v-model:show-create-amnezia-params="showCreateAmneziaParams"
+  v-model:show-interface-create="showInterfaceCreate"
+  :create-tunnel-interface="createTunnelInterface"
+  :generate-and-fill-interface-params="generateAndFillInterfaceParams" :global-settings="globalSettings"
+  :interface-create="interfaceCreate" :interface-defaults-loading="interfaceDefaultsLoading"
+  :interface-mutation-in-flight="interfaceMutationInFlight"
+  :load-manual-interface-defaults="loadManualInterfaceDefaults"
+  :on-interface-template-select="onInterfaceTemplateSelect"
+  :open-manual-interface-create="openManualInterfaceCreate"
+  :quick-create-tunnel-interface="quickCreateTunnelInterface" :templates="templates" :theme="theme">
+</interface-create-dialog>
+<interface-export-dialog v-if="showExportInterface" key="interface-export-dialog"
+  v-model:export-interface-include-peers="exportInterfaceIncludePeers"
+  v-model:show-export-interface="showExportInterface"
+  :do-export-interface="doExportInterface">
+</interface-export-dialog>
+<interface-import-dialog v-if="showImportBackup" key="interface-import-dialog"
+  v-model:import-backup-form="importBackupForm" v-model:import-backup-tab="importBackupTab"
+  v-model:import-conf-form="importConfForm" v-model:import-conf-mode="importConfMode"
+  v-model:import-conf-warning="importConfWarning" v-model:show-import-backup="showImportBackup"
+  :do-import-conf="doImportConf" :do-import-interface="doImportInterface"
+  :on-backup-file-selected="onBackupFileSelected" :on-conf-file-selected="onConfFileSelected">
+</interface-import-dialog>
+<interface-edit-dialog v-if="showInterfaceEdit" key="interface-edit-dialog"
+  v-model:show-edit-amnezia-params="showEditAmneziaParams" v-model:show-interface-edit="showInterfaceEdit"
+  :global-settings="globalSettings" :interface-edit="interfaceEdit"
+  :interface-mutation-in-flight="interfaceMutationInFlight" :mss-mode="mssMode"
+  :on-edit-interface-template-select="onEditInterfaceTemplateSelect"
+  :on-mss-select-change="onMssSelectChange" :save-interface-edit="saveInterfaceEdit" :templates="templates">
+</interface-edit-dialog>
+[[ else ]]
 [[ template "interfaces" . ]]
+[[ end ]]
 [[ template "settings" . ]]
 [[ if .Entry ]]
 <gateways-page v-if="activePage === 'gateways'" key="page-gateways"
@@ -1557,7 +1617,50 @@
 [[ template "firewall" . ]]
 [[ template "firewall-modals" . ]]
 [[ end ]]
+[[ if .Entry ]]
+<amnezia-template-dialog v-if="showTemplateModal" key="amnezia-template-dialog"
+  v-model:show-template-modal="showTemplateModal"
+  :randomise-template-h="randomiseTemplateH" :save-template="saveTemplate"
+  :template-edit-target="templateEditTarget" :template-form="templateForm">
+</amnezia-template-dialog>
+<amnezia-generator-dialog v-if="showGenerateModal" key="amnezia-generator-dialog"
+  v-model:generator-use-recommended="generatorUseRecommended"
+  v-model:show-generate-modal="showGenerateModal"
+  :apply-generator-recommendations="applyGeneratorRecommendations" :generate-form="generateForm"
+  :generate-params="generateParams" :generated-params="generatedParams" :generated-result="generatedResult"
+  :generating-params="generatingParams" :generator-catalog="generatorCatalog"
+  :generator-client="generatorClient" :save-generated-template="saveGeneratedTemplate"
+  :saving-generated-template="savingGeneratedTemplate" :use-generated-in-form="useGeneratedInForm">
+</amnezia-generator-dialog>
+<quick-peer-dialog v-if="showQuickPeerCreate" key="quick-peer-dialog"
+  v-model:inline-group-input="inlineGroupInput" v-model:inline-group-show-quick="inlineGroupShowQuick"
+  v-model:peer-create-expired-date="peerCreateExpiredDate" v-model:peer-create-group-id="peerCreateGroupId"
+  v-model:peer-create-keepalive-timeout="peerCreateKeepaliveTimeout"
+  v-model:peer-create-name="peerCreateName"
+  v-model:peer-create-persistent-keepalive="peerCreatePersistentKeepalive"
+  v-model:show-quick-peer-create="showQuickPeerCreate"
+  :client-groups="clientGroups" :create-inline-client-group="createInlineClientGroup"
+  :create-quick-peer="createQuickPeer" :current-interface="currentInterface"
+  :peer-mutation-in-flight="peerMutationInFlight"
+  :peer-supports-keepalive-range="peerSupportsKeepaliveRange">
+</quick-peer-dialog>
+<peer-delete-dialog v-if="peerDelete" key="peer-delete-dialog"
+  v-model:peer-delete="peerDelete"
+  :confirm-delete-peer="confirmDeletePeer">
+</peer-delete-dialog>
+<interface-delete-dialog v-if="interfaceDelete" key="interface-delete-dialog"
+  v-model:interface-delete="interfaceDelete"
+  :confirm-delete-interface="confirmDeleteInterface">
+</interface-delete-dialog>
+<peer-edit-dialog v-if="showPeerEditModal && peerEditForm._peer" key="peer-edit-dialog"
+  v-model:show-peer-edit-modal="showPeerEditModal"
+  :client-groups="clientGroups" :peer-edit-form="peerEditForm"
+  :peer-interface-protocol="peerInterfaceProtocol" :peer-mutation-in-flight="peerMutationInFlight"
+  :peer-supports-keepalive-range="peerSupportsKeepaliveRange" :save-peer-edit="savePeerEdit">
+</peer-edit-dialog>
+[[ else ]]
 [[ template "peer-modals" . ]]
+[[ end ]]
 [[ template "wizards" . ]]
         </div><!-- /section-scroll-content -->
         </div><!-- /app-main-content -->

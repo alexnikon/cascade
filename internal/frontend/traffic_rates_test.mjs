@@ -135,7 +135,7 @@ test('formats transfer rates with decimal bit units', () => {
 });
 
 test('both Interfaces views show individual limits and convert byte rates', async () => {
-  const template = await readFile(new URL('templates/views/interfaces.html', import.meta.url), 'utf8');
+  const template = await readFile(new URL('src/pages/InterfacesPage.vue', import.meta.url), 'utf8');
   assert.doesNotMatch(template, /peerEffectiveRate|Group limit:/);
   for (const field of ['transferTxCurrent', 'transferRxCurrent']) {
     assert.equal(template.split(`formatBitRate(peer.${field} * 8)`).length - 1, 4);
