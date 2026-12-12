@@ -171,3 +171,7 @@ Carry forward the root `.dark` selector and the `xxs` breakpoint. Review the man
 Vite generates the Tailwind 4.3.5 stylesheet from `src/tailwind.css` and lists it in the entry manifest. The Go shell loads the hashed stylesheet before `www/css/app.css`, which still holds Cascade overrides. The source list includes Vue components, Go templates, and first-party runtime scripts. The stylesheet specifies Cascade's selector-driven dark mode, pixel breakpoints, and compatibility values for existing borders, placeholders, and colors.
 
 Use Safari 16.4+, Chrome 111+, or Firefox 128+ for the Tailwind 4 frontend. Review shared controls, Dashboard, and the Firewall dialog on the seeded desktop and mobile preview in stage 13.3. [Tailwind upgrade guide](https://tailwindcss.com/docs/upgrade-guide)
+
+## Stage 13.3 Stylesheet cleanup
+
+The generated stylesheet now supplies the responsive, state, and color utilities previously copied into `www/css/app.css`. Existing utility colors are recorded in the Tailwind theme. Cascade's component styles and deliberate dark-mode adjustments remain in the application stylesheet. The embedded frontend test checks dark text utilities in the CSS referenced by Vite's manifest.

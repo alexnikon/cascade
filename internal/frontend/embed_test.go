@@ -363,13 +363,19 @@ func TestFrontendTemplateParseFailsForMalformedOrMissingTemplates(t *testing.T) 
 }
 
 func TestFrontendDefinesEveryDarkTextUtility(t *testing.T) {
+	if frontendBuildErr != nil {
+		if _, err := assets.ReadFile("www/build/manifest.json"); os.IsNotExist(err) {
+			t.Skip("running without a Vite build")
+		}
+		t.Fatal(frontendBuildErr)
+	}
 	indexContent, err := frontendMarkup(t)
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
-	cssContent, err := assets.ReadFile("www/css/app.css")
-	if err != nil {
-		t.Fatalf("read app.css: %v", err)
+	var css strings.Builder
+	for _, path := range frontendBuild.CSS {
+		css.WriteString(readEmbedded(t, "www/build/"+path))
 	}
 
 	classes := regexp.MustCompile(`dark:text-[A-Za-z0-9-]+`).FindAllString(string(indexContent), -1)
@@ -380,8 +386,8 @@ func TestFrontendDefinesEveryDarkTextUtility(t *testing.T) {
 		}
 		seen[className] = struct{}{}
 		selector := "." + strings.ReplaceAll(className, ":", `\:`) + ":where"
-		if !strings.Contains(string(cssContent), selector) {
-			t.Errorf("app.css does not define %s", className)
+		if !strings.Contains(css.String(), selector) {
+			t.Errorf("Vite entry CSS does not define %s", className)
 		}
 	}
 }
