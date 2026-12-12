@@ -1,3 +1,3 @@
 import { appOptions } from './app.js';
 
-new Vue({ ...appOptions, el: '#app' });
+new Vue({ ...appOptions, components: { apexchart: VueApexCharts }, el: '#app' });

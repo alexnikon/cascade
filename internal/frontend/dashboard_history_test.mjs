@@ -39,6 +39,33 @@ test('missing live samples produce a visible gap', () => {
   const {state:s}=fixture(); s.metricsHistory['w:cpu']=[{x:10000,y:1},{x:40000,y:2}];
   s._updateAreaSeriesCache('w','cpu'); assert.equal(s.metricsAreaSeriesCache['w:cpu'][0].data[1].y,null);
 });
+test('a gateway retains its four empty chart series while new history loads', () => {
+  const { state } = fixture();
+  state.metricsGatewaySeriesCache = {};
+  const metric = 'gateway:test';
+  const initial = state.metricsWidgetSeries('w', metric);
+  assert.deepEqual(Array.from(initial, series => series.name), ['Admin Down', 'Down', 'Degraded', 'Healthy']);
+  assert.ok(initial.every(series => series.data.length === 0));
+  state.metricsGatewaySeriesCache['w:' + metric] = [];
+  assert.equal(state.metricsWidgetSeries('w', metric), initial);
+});
+test('a pending period edit saves on the original server before switching', async () => {
+  const { state } = fixture();
+  state.dashWidgets[0].graphs = [];
+  state.authenticated = true;
+  state.activeRemoteId = 'old';
+  const writes = [];
+  state.api.putDashboardWidgets = async (widgets, page) => {
+    writes.push([state.activeRemoteId, widgets[0].period, page]);
+  };
+  await state.metricsOnPeriodChange('w', '1h');
+  await state.metricsOnPeriodChange('w', '6h');
+  assert.deepEqual(writes, []);
+  state.dashResetServerData();
+  state.activeRemoteId = 'new';
+  assert.deepEqual(writes, [['old', '6h', 'dashboard']]);
+  assert.equal(state._metricsPeriodSaveTimer, null);
+});
 test('identical pending requests are shared', async () => {
   const {state:s}=fixture(); let resolve, calls=0;
   s.api.getMetricsHistory=()=>{calls++; return new Promise(r=>resolve=r);};

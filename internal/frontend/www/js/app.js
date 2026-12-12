@@ -26,9 +26,6 @@ import { wizardMethods } from './wizards.js';
 import { contentSelectDirective } from './select-width.js';
 export const appOptions = {
   directives: { 'content-select': contentSelectDirective },
-  components: {
-    apexchart: VueApexCharts,
-  },
   data() { return {
     authenticated: null,
     authenticating: false,

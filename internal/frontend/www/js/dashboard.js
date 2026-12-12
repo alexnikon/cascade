@@ -2,6 +2,11 @@
  * Dashboard feature methods shared by both frontend entries.
  * Methods intentionally operate on the Vue instance passed as this.
  */
+const emptyChartSeries = Object.freeze([]);
+const gatewayStatusNames = ['Admin Down', 'Down', 'Degraded', 'Healthy'];
+const newGatewaySeries = () => gatewayStatusNames.map(name => ({ name, data: [] }));
+const emptyGatewaySeries = newGatewaySeries();
+
 export const dashboardMethods = {
 async loadDashboard() {
       const generation = (this._dashboardLoadGeneration || 0) + 1;
@@ -119,6 +124,8 @@ dashDestroyGrid() {
     },
 
 dashResetServerData() {
+      // Finish a pending period edit while the API still targets this server.
+      this.metricsFlushPeriodSave();
       this._serverSelectionGeneration = (this._serverSelectionGeneration || 0) + 1;
       this._dashboardLoadGeneration = (this._dashboardLoadGeneration || 0) + 1;
       this.dashDestroyGrid();
@@ -558,17 +565,17 @@ metricsGatewayTooltipFormatter(widgetId) {
     // when data hasn't changed. Cache is updated only in _updateGatewaySeriesCache.
 
 metricsGetGatewayStackedSeries(widgetId, key) {
-      return this.metricsGatewaySeriesCache[`${widgetId}:${key}`] || [];
+      const series = this.metricsGatewaySeriesCache[`${widgetId}:${key}`];
+      // Stacked bars require at least one series even while history is loading.
+      return series?.length ? series : emptyGatewaySeries;
     },
 
     // Builds 4 stacked series and stores in cache. Call whenever underlying data changes.
 
 _updateGatewaySeriesCache(widgetId, key) {
       const period = this.metricsWidgetPeriod[widgetId] || '5m';
-      const healthy   = { name: 'Healthy',    data: [] };
-      const degraded  = { name: 'Degraded',   data: [] };
-      const down      = { name: 'Down',       data: [] };
-      const adminDown = { name: 'Admin Down', data: [] };
+      const series = newGatewaySeries();
+      const [adminDown, down, degraded, healthy] = series;
 
       if (period === '5m') {
         const buf = this.metricsHistory[`${widgetId}:${key}`] || [];
@@ -590,7 +597,7 @@ _updateGatewaySeriesCache(widgetId, key) {
           adminDown.data.push({ x: ts, y: Math.round(ad / total * 100) });
         }
       }
-      this.$set(this.metricsGatewaySeriesCache, `${widgetId}:${key}`, [adminDown, down, degraded, healthy]);
+      this.$set(this.metricsGatewaySeriesCache, `${widgetId}:${key}`, series);
     },
 
 async metricsOnPeriodChange(widgetId, period) {
@@ -603,11 +610,8 @@ async metricsOnPeriodChange(widgetId, period) {
       // Debounced: rapid switching won't fire multiple concurrent PUT requests.
       const updated = { ...list[idx], period };
       list.splice(idx, 1, updated);
-      const page = 'dashboard';
-      if (this._metricsPeriodSaveTimer) clearTimeout(this._metricsPeriodSaveTimer);
-      this._metricsPeriodSaveTimer = setTimeout(() => {
-        this.api.putDashboardWidgets(this.dashWidgets, page).catch(console.error);
-      }, 500);
+      clearTimeout(this._metricsPeriodSaveTimer);
+      this._metricsPeriodSaveTimer = setTimeout(() => this.metricsFlushPeriodSave(), 500);
       const w = updated;
       // Clear existing buffer so chart doesn't mix realtime and history points
       for (const key of (w.graphs || [])) {
@@ -627,6 +631,13 @@ async metricsOnPeriodChange(widgetId, period) {
           await this.metricsLoadHistory(widgetId, key, period);
         }
       }
+    },
+
+metricsFlushPeriodSave() {
+      if (!this._metricsPeriodSaveTimer) return;
+      clearTimeout(this._metricsPeriodSaveTimer);
+      this._metricsPeriodSaveTimer = null;
+      if (this.authenticated) this.api.putDashboardWidgets(this.dashWidgets, 'dashboard').catch(console.error);
     },
 
     // Builds series wrapper for area charts; call whenever underlying data changes.
@@ -652,7 +663,32 @@ metricsChartHeight(widgetId) {
     },
 
 metricsGetCachedAreaSeries(widgetId, key) {
-      return this.metricsAreaSeriesCache[`${widgetId}:${key}`] || [];
+      return this.metricsAreaSeriesCache[`${widgetId}:${key}`] || emptyChartSeries;
+    },
+
+metricsWidgetSeries(widgetId, key) {
+      return key.startsWith('gateway:') ? this.metricsGetGatewayStackedSeries(widgetId, key)
+        : this.metricsGetCachedAreaSeries(widgetId, key);
+    },
+
+metricsWidgetChartOptions(widgetId, key) {
+      if (!key.startsWith('gateway:')) return this.metricsAreaChartOptions(widgetId, key);
+      const period = this.metricsWidgetPeriod[widgetId] || '5m';
+      const theme = this.theme === 'dark' ? 'dark' : 'light';
+      const cacheKey = `${widgetId}:${key}:${period}:${theme}`;
+      if (!this._chartOptionsCache) this._chartOptionsCache = {};
+      return this._chartOptionsCache[cacheKey] ||= {
+        chart: { parentHeightOffset: 0, id: widgetId + '_' + key, type: 'bar', stacked: true, stackType: '100%', animations: { enabled: false }, toolbar: { show: false }, zoom: { allowMouseWheelZoom: false }, background: 'transparent' },
+        plotOptions: { bar: { columnWidth: '95%', borderRadius: 0 } },
+        colors: ['#9ca3af', '#ef4444', '#eab308', '#22c55e'],
+        dataLabels: { enabled: false },
+        legend: { show: false },
+        xaxis: { type: 'datetime', labels: { show: period !== '5m', datetimeUTC: false, style: { fontSize: '9px', colors: theme === 'dark' ? '#a3a3a3' : '#9ca3af' } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
+        yaxis: { min: 0, max: 100, labels: { show: false } },
+        grid: { borderColor: theme === 'dark' ? '#404040' : '#f0f0f0', padding: { left: 0, right: 0, top: 0 } },
+        tooltip: { fixed: { enabled: true, position: 'topRight', offsetX: -12, offsetY: 8 }, x: { format: 'HH:mm:ss' }, y: { formatter: this.metricsGatewayTooltipFormatter(widgetId) }, theme },
+        theme: { mode: theme },
+      };
     },
 
     // Returns stable chart options object for area charts.

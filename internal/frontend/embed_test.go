@@ -94,7 +94,7 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`<app-sidebar ref="sidebar"`,
 		`<section-toolbar v-else ref="sectionToolbar"`,
 		`<dashboard-page v-if="activePage === 'dashboard'"`,
-		`<template v-if="w.type === 'monitoring'">`,
+		`@open-graphs="metricsOpenConfig"`,
 		`<diagnostics-page v-if="activePage === 'diagnostics'"`,
 		`<nat-page v-if="activePage === 'nat'"`,
 		`<routing-page v-if="activePage === 'routing'"`,
@@ -113,7 +113,7 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 			t.Errorf("compiled frontend does not contain %s", want)
 		}
 	}
-	for _, old := range []string{"vue.min.js", "vue-i18n", "gridstack@10.3.1", "js/legacy.js"} {
+	for _, old := range []string{"vue.min.js", "vue-i18n", "gridstack@10.3.1", "js/legacy.js", "apexcharts.min.js"} {
 		if bytes.Contains(page, []byte(old)) {
 			t.Errorf("compiled frontend still loads %s", old)
 		}
@@ -124,6 +124,8 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`<template v-if="w.type === 'server-info'">`,
 		`<template v-else-if="w.type === 'nat'">`,
 		`<template v-else-if="w.type === 'peers'">`,
+		`<apexchart`,
+		`<div v-if="metricsConfigWidget"`,
 		`class="diag-utilities-grid"`,
 		`<div v-if="showRouteCreate && activePage === 'routing'"`,
 		`<div v-if="showRouteEdit && activePage === 'routing'"`,
@@ -1679,6 +1681,8 @@ func TestLegacyDashboardKeepsWidgetBodyChain(t *testing.T) {
 		`<template v-else-if="w.type === 'nat'">`,
 		`<template v-else-if="w.type === 'peers'">`,
 		`<template v-else-if="w.type === 'monitoring'">`,
+		`<div v-if="metricsConfigWidget"`,
+		`src="./js/vendor/vue-apexcharts.min.js"`,
 	} {
 		if !bytes.Contains(page, []byte(want)) {
 			t.Errorf("legacy Dashboard is missing %s", want)
@@ -1687,21 +1691,31 @@ func TestLegacyDashboardKeepsWidgetBodyChain(t *testing.T) {
 }
 
 func TestNativeSelectsUseSharedContentSizing(t *testing.T) {
-	index := readEmbedded(t, "www/index.html")
-	selects := regexp.MustCompile(`<select\b[^>]*>`).FindAllString(index, -1)
-	if len(selects) == 0 {
-		t.Fatal("rendered frontend has no selects")
+	legacy, err := renderedIndex(t)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, selectTag := range selects {
-		if strings.Contains(selectTag, `class="nav-server-select" aria-label="Server"`) {
-			// The sidebar picker fills the available width.
-			continue
-		}
-		if !strings.Contains(selectTag, "v-content-select") {
-			t.Errorf("select missing shared sizing directive: %s", selectTag)
-		}
+	dashboard, err := os.ReadFile("src/pages/DashboardPage.vue")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(index, "v-modal-select") {
-		t.Error("modal-only sizing directive is still used")
+	pattern := regexp.MustCompile(`<select\b[^>]*>`)
+	for _, source := range []string{string(legacy), string(dashboard)} {
+		selects := pattern.FindAllString(source, -1)
+		if len(selects) == 0 {
+			t.Fatal("expected native selects")
+		}
+		for _, selectTag := range selects {
+			if strings.Contains(selectTag, `class="nav-server-select" aria-label="Server"`) {
+				// The sidebar picker fills the available width.
+				continue
+			}
+			if !strings.Contains(selectTag, "v-content-select") {
+				t.Errorf("select missing shared sizing directive: %s", selectTag)
+			}
+		}
+		if strings.Contains(source, "v-modal-select") {
+			t.Error("modal-only sizing directive is still used")
+		}
 	}
 }

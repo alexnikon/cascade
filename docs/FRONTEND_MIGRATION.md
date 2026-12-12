@@ -56,6 +56,10 @@ Server Info, Gateways, Peers Summary, Interfaces, Traffic, and NAT render in Das
 
 PeersWidget renders the read-only peer list and the per-widget filter and sort controls. It caches the filtered list between changes to its inputs. DashboardPage owns the Save and Reset action. Both frontend entries use the same filter, sort, and layout persistence methods. Grid layout saves respond only to change events emitted by GridStack itself.
 
+## Stage 9.4 implementation
+
+DashboardPage owns the Monitoring controls and the Configure Graphs dialog. Monitoring loads the bundled ApexCharts engine when the first chart is displayed. Each chart updates its own series and options and releases the chart instance when it leaves the Dashboard. Both frontend entries share chart options, history queries, and layout persistence.
+
 ## Remote Servers implementation
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.

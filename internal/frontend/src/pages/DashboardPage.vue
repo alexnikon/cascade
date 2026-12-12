@@ -11,6 +11,9 @@ import InterfacesWidget from './dashboard/InterfacesWidget.vue';
 import TrafficWidget from './dashboard/TrafficWidget.vue';
 import NatWidget from './dashboard/NatWidget.vue';
 import PeersWidget from './dashboard/PeersWidget.vue';
+import MonitoringWidget from './dashboard/MonitoringWidget.vue';
+import ConfigureGraphsDialog from './dashboard/ConfigureGraphsDialog.vue';
+import { contentSelectDirective } from '../../www/js/select-width.js';
 
 defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
@@ -41,13 +44,30 @@ const props = defineProps({
   clientGroups: Array,
   formatPeerTime: Function,
   peerPublicIp: Function,
+  metricsSnapshot: Object,
+  chartPeriods: Object,
+  chartHeight: Function,
+  chartOptions: Function,
+  chartSeries: Function,
+  graphLabel: Function,
+  configWidget: String,
+  graphDraft: Array,
+  graphColors: Object,
 });
+const graphTitle = defineModel('graphTitle', { type: String, required: true });
 const emit = defineEmits([
   'mount-grid', 'destroy-grid', 'scale', 'remove', 'retry',
   'toggle-gateway', 'toggle-outbound', 'toggle-forward',
   'peers-view-action', 'peers-filter', 'peers-sort',
+  'chart-period', 'open-graphs', 'close-graphs', 'save-graphs', 'toggle-graph', 'set-graph-color',
 ]);
 const grid = useTemplateRef('grid');
+const periods = ['5m', '1h', '6h', '24h', '7d', '30d'];
+const vContentSelect = {
+  mounted: contentSelectDirective.inserted,
+  updated: contentSelectDirective.componentUpdated,
+  unmounted: contentSelectDirective.unbind,
+};
 
 // GridStack retains DOM references and compares instances by identity.
 function createGrid(options, element) {
@@ -57,7 +77,10 @@ function createGrid(options, element) {
 watch([grid, () => props.revision], ([element]) => {
   if (element) emit('mount-grid', element, createGrid);
 }, { flush: 'post' });
-onBeforeUnmount(() => emit('destroy-grid'));
+onBeforeUnmount(() => {
+  if (props.configWidget) emit('close-graphs');
+  emit('destroy-grid');
+});
 </script>
 
 <template>
@@ -76,7 +99,15 @@ onBeforeUnmount(() => emit('destroy-grid'));
                   class="dash-peers-view-action" :class="{ 'is-dirty': peersViewDirty(w.id) }"
                   :title="peersViewDirty(w.id) ? 'Save filter and sort' : 'Reset filter and sort'"
                   @click.stop="emit('peers-view-action', w.id)">{{ peersViewDirty(w.id) ? 'Save' : 'Reset' }}</button>
-                <slot v-else name="actions" :w="w" />
+                <template v-else-if="w.type === 'monitoring'">
+                  <select v-content-select :value="chartPeriods[w.id] || '5m'" aria-label="Chart period"
+                    class="dashboard-chart-period text-xs dark:text-neutral-300 rounded"
+                    @change="emit('chart-period', w.id, $event.target.value)">
+                    <option v-for="period in periods" :key="period" :value="period">{{ period }}</option>
+                  </select>
+                  <button type="button" class="dashboard-chart-config" title="Configure graphs"
+                    aria-label="Configure graphs" @click="emit('open-graphs', w.id)">⚙</button>
+                </template>
               </template>
               <ServerInfoWidget v-if="w.type === 'server-info'" :info="systemInfo" :format-bytes="formatBytes" />
               <GatewaysWidget v-else-if="w.type === 'gateways'" :gateways="gateways"
@@ -94,7 +125,10 @@ onBeforeUnmount(() => emit('destroy-grid'));
                 :interface-filter="peerView(w.id).iface" :sort="peerView(w.id).sort" :filtered-peers="filteredPeers"
                 :client-groups="clientGroups" :format-bytes="formatBytes" :format-time="formatPeerTime" :public-ip="peerPublicIp"
                 @update:interface-filter="emit('peers-filter', w.id, $event)" @update:sort="emit('peers-sort', w.id, $event)" />
-              <slot v-else :w="w" />
+              <MonitoringWidget v-else-if="w.type === 'monitoring'" :widget="w" :height="chartHeight(w.id)"
+                :history-disabled="metricsSnapshot?.historyEnabled === false && (chartPeriods[w.id] || '5m') !== '5m'"
+                :graph-label="graphLabel" :chart-options="chartOptions" :chart-series="chartSeries" />
+              <div v-else class="text-sm text-gray-400 dark:text-neutral-500">Unknown widget type: {{ w.type }}</div>
             </WidgetCard>
           </div>
         </div>
@@ -104,6 +138,10 @@ onBeforeUnmount(() => emit('destroy-grid'));
         <button type="button" class="underline" @click="emit('retry')">Retry</button>
       </div>
     </div>
+    <ConfigureGraphsDialog v-if="configWidget" :key="configWidget" v-model:title="graphTitle"
+      :graphs="graphDraft" :colors="graphColors" :snapshot="metricsSnapshot" :graph-label="graphLabel"
+      @toggle="emit('toggle-graph', $event)" @set-color="(key, value) => emit('set-graph-color', key, value)"
+      @close="emit('close-graphs')" @save="emit('save-graphs')" />
   </div>
 </template>
 
@@ -150,4 +188,16 @@ onBeforeUnmount(() => emit('destroy-grid'));
 }
 .dashboard-summary-tile dt { color: var(--dashboard-summary-label); font-size: 0.75rem; line-height: 1rem; }
 .dashboard-summary-traffic .dashboard-summary-tile { min-width: 100px; }
+.dashboard-chart-period { color: #374151; cursor: pointer; }
+.dark .dashboard-chart-period { color: #d4d4d4; }
+.dashboard-chart-config {
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  opacity: 0.6;
+  cursor: pointer;
+}
 </style>

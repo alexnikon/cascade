@@ -1439,32 +1439,19 @@
   :format-bytes="dashFmtBytes" :protocol-label="dashProtoLabel"
   :peer-view="dashPeersGetState" :peers-view-dirty="dashPeersViewDirty" :filtered-peers="dashFilteredPeers"
   :client-groups="clientGroups" :format-peer-time="dashTimeShort" :peer-public-ip="peerPublicIP"
+  :metrics-snapshot="metricsSnapshot" :chart-periods="metricsWidgetPeriod" :chart-height="metricsChartHeight"
+  :chart-options="metricsWidgetChartOptions" :chart-series="metricsWidgetSeries" :graph-label="metricsKeyLabel"
+  :config-widget="metricsConfigWidget" :graph-draft="metricsConfigDraft" :graph-colors="metricsColorDraft"
+  v-model:graph-title="metricsTitleDraft"
   :label="dashWidgetLabel" @mount-grid="dashInitGrid" @destroy-grid="dashDestroyGrid()"
   @retry="loadDashboard()" @scale="dashAdjustFontScale" @remove="dashRemoveWidget"
   @toggle-gateway="toggleGatewayAdminDown" @toggle-outbound="toggleNatRule" @toggle-forward="toggleDnat"
   @peers-view-action="dashPeersViewDirty($event) ? dashSavePeersView($event) : dashResetPeersView($event)"
   @peers-filter="(id, value) => { dashPeersGetState(id).iface = value }"
-  @peers-sort="(id, value) => { dashPeersGetState(id).sort = value }">
-  <template v-slot:actions="{ w }">
-    <template v-if="w.type === 'monitoring'">
-      <select v-content-select :value="metricsWidgetPeriod[w.id]||'5m'" @change="metricsOnPeriodChange(w.id, $event.target.value)"
-        class="text-xs dark:text-neutral-300 rounded"
-        style="cursor:pointer;"
-        :style="{ color: theme==='dark'?'#d4d4d4':'#374151' }">
-        <option value="5m">5m</option>
-        <option value="1h">1h</option>
-        <option value="6h">6h</option>
-        <option value="24h">24h</option>
-        <option value="7d">7d</option>
-        <option value="30d">30d</option>
-      </select>
-      <button @click="metricsOpenConfig(w.id)" title="Configure graphs"
-        style="opacity:0.6; background:none; border:none; cursor:pointer; padding:0 3px; line-height:1; color:inherit; font-size:0.85rem;">⚙</button>
-    </template>
-  </template>
-  <template v-slot:default="{ w }">
-    [[ template "dashboard-body" . ]]
-  </template>
+  @peers-sort="(id, value) => { dashPeersGetState(id).sort = value }"
+  @chart-period="metricsOnPeriodChange" @open-graphs="metricsOpenConfig"
+  @close-graphs="metricsCloseConfig()" @save-graphs="metricsSaveConfig()" @toggle-graph="metricsToggleGraph"
+  @set-graph-color="(key, value) => { metricsColorDraft[key] = value }">
 </dashboard-page>
 [[ else ]]
 [[ template "dashboard" . ]]
@@ -1808,7 +1795,9 @@
 [[ else ]]
 [[ template "global-modals" . ]]
 [[ end ]]
+[[ if not .Entry ]]
 [[ template "monitoring-modal" . ]]
+[[ end ]]
 [[ template "notifications" . ]]
 [[ if not .Entry ]]
 [[ template "separator-modal" . ]]
@@ -1821,9 +1810,9 @@
 [[ if not .Entry ]]
   <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
   <script src="./js/vendor/vue.min.js"></script>
-[[ end ]]
   <script src="./js/vendor/apexcharts.min.js"></script>
   <script src="./js/vendor/vue-apexcharts.min.js"></script>
+[[ end ]]
   <script src="./js/vendor/sha256.min.js"></script>
   <script src="./js/vendor/timeago.full.min.js"></script>
   <script src="./js/pwa.js"></script>
