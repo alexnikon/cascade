@@ -52,20 +52,25 @@ dashRebuildGrid() {
 dashInitGrid(el, createGrid) {
       this.dashDestroyGrid();
 
-      // Responsive GridStack teardown can leave gs-1 classes and compact DOM
-      // attributes behind. Rehydrate every item from the persisted Vue model
-      // before init so a mobile-first session restores the desktop layout.
+      // Restore persisted desktop geometry before GridStack adopts the items.
+      // Compact mode can leave inline styles and grid attributes on the DOM.
       el.className = 'grid-stack';
       el.style.cssText = '';
-      for (const widget of this.dashWidgets) {
+      for (const [index, widget] of this.dashWidgets.entries()) {
         const item = el.querySelector(`[gs-id="${widget.id}"]`);
         if (!item) continue;
+        // GridStack can sort the DOM by desktop position. Compact placement
+        // starts from the saved widget order, including on viewport changes.
+        const next = el.children[index];
+        if (this.isCompactViewport && next !== item) el.insertBefore(item, next ?? null);
         item.className = 'grid-stack-item';
         item.style.cssText = '';
         item.setAttribute('gs-x', widget.x);
         item.setAttribute('gs-y', widget.y);
         item.setAttribute('gs-w', widget.w);
         item.setAttribute('gs-h', widget.h);
+        item.setAttribute('gs-min-w', 2);
+        item.setAttribute('gs-min-h', 2);
         const content = item.querySelector('.grid-stack-item-content');
         if (content) content.style.cssText = '';
       }
@@ -84,7 +89,7 @@ dashInitGrid(el, createGrid) {
         cellHeight: 60,
         margin: 8,
         animate: true,
-        float: true,
+        mode: 'float',
         disableDrag: this.isCompactViewport,
         disableResize: this.isCompactViewport,
         draggable: { handle: '.dash-card-header' },
@@ -191,7 +196,12 @@ dashDefaultWidgets() {
     },
 
 dashSaveLayout(grid) {
-      const items = grid.save(false);
+      const items = grid.save(false, false, (node, item) => {
+        // GridStack omits dimensions at its default or minimum size.
+        // The dashboard API stores explicit dimensions for every widget.
+        item.w = node.w;
+        item.h = node.h;
+      });
       const widgets = (items || []).map(item => {
         const existing = this.dashWidgets.find(w => w.id === item.id);
         // Preserve all extra fields (graphs, fontScale, etc.) alongside GridStack geometry

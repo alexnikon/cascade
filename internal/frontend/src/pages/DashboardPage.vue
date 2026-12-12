@@ -2,7 +2,6 @@
 import { markRaw, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
-import 'gridstack/dist/gridstack-extra.min.css';
 import WidgetCard from './dashboard/WidgetCard.vue';
 import ServerInfoWidget from './dashboard/ServerInfoWidget.vue';
 import GatewaysWidget from './dashboard/GatewaysWidget.vue';

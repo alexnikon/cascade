@@ -179,3 +179,7 @@ The generated stylesheet now supplies the responsive, state, and color utilities
 ## Stage 14 Frontend dependencies
 
 The standalone API guide uses the official Marked 18.4.1 browser bundle at its existing relative asset URL. SortableJS 1.15.7 is pinned in npm and imported by the lazy Firewall page. The peer handshake timestamp uses English `Intl.RelativeTimeFormat` with the previous unit thresholds, rounding, and near-present wording.
+
+## Stage 15 Dashboard grid
+
+Dashboard loads GridStack 14.1.1 on demand. The grid uses the library's CSS custom properties and keeps the desktop float mode. Compact adoption starts from the saved widget order. Each rebuild restores widget size constraints, and layout saves include explicit dimensions even at the minimum size. Existing per-server layouts use the same format.

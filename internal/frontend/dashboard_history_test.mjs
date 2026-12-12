@@ -380,7 +380,13 @@ test('only a change emitted by the active GridStack may save resized geometry', 
         assert.equal(event, 'change');
         this.change = (target = element) => callback({ target });
       },
-      save() { return [{ id: 'traffic', x: 0, y: 0, w: 4, h: 5 }]; },
+      save(saveContent, saveGridOptions, includeDimensions) {
+        assert.equal(saveContent, false);
+        assert.equal(saveGridOptions, false);
+        const item = { id: 'traffic', x: 0, y: 0, minW: 2, minH: 2 };
+        includeDimensions({ ...item, w: 2, h: 2 }, item);
+        return [item];
+      },
       destroy(removeDOM) { assert.equal(removeDOM, false); this.change(); },
     };
     grids.push(grid);
@@ -410,8 +416,36 @@ test('only a change emitted by the active GridStack may save resized geometry', 
   assert.equal(saved.length, 0);
   grids[1].change();
   assert.equal(saved.length, 1);
-  assert.equal(saved[0][0].h, 5);
+  assert.equal(saved[0][0].w, 2);
+  assert.equal(saved[0][0].h, 2);
   assert.equal(saved[0][0].title, 'B');
+});
+
+test('compact grid adoption restores saved widget order and size attributes', () => {
+  const { state } = fixture({ setTimeout() {} });
+  state.isCompactViewport = true;
+  state.dashWidgets = [
+    { id: 'right', type: 'traffic', x: 6, y: 0, w: 4, h: 3 },
+    { id: 'left', type: 'peers', x: 0, y: 0, w: 3, h: 2 },
+  ];
+  const items = Object.fromEntries(state.dashWidgets.map(({ id }) => [id, {
+    id, style: {}, attributes: {},
+    querySelector() { return null; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+  }]));
+  const element = {
+    style: {}, children: [items.left, items.right],
+    querySelector(selector) { return items[selector.split('"')[1]]; },
+    insertBefore(item, before) {
+      this.children.splice(this.children.indexOf(item), 1);
+      this.children.splice(this.children.indexOf(before), 0, item);
+    },
+  };
+  state.dashInitGrid(element, () => ({ on() {} }));
+  assert.deepEqual(element.children.map(item => item.id), ['right', 'left']);
+  assert.deepEqual(items.right.attributes, {
+    'gs-x': 6, 'gs-y': 0, 'gs-w': 4, 'gs-h': 3, 'gs-min-w': 2, 'gs-min-h': 2,
+  });
 });
 
 test('the compiled dashboard schedules grid adoption after layout load and reset', async () => {
