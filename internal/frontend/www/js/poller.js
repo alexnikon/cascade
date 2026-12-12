@@ -108,11 +108,6 @@ async _refreshPeersNow(_options = {}, interfaceId = this.activeInterfaceId) {
           peer.expiredAt = peer.expiredAt ? new Date(peer.expiredAt) : null;
           peer.latestHandshakeAt = peer.latestHandshakeAt ? new Date(peer.latestHandshakeAt) : null;
 
-          // Avatar
-          if (peer.name && this.avatarSettings.dicebear) {
-            peer.avatar = `https://api.dicebear.com/9.x/${this.avatarSettings.dicebear}/svg?seed=${sha256(peer.name.toLowerCase().trim())}`;
-          }
-
           // Transfer stats persistence for current-rate display.
           if (!this.peersPersist[peer.id]) {
             this.peersPersist[peer.id] = {};
@@ -189,10 +184,6 @@ async _refreshAllPeersNow(_options = {}, remoteKey = this.activeRemoteId || 'loc
           peer.updatedAt = peer.updatedAt ? new Date(peer.updatedAt) : null;
           peer.expiredAt = peer.expiredAt ? new Date(peer.expiredAt) : null;
           peer.latestHandshakeAt = peer.latestHandshakeAt ? new Date(peer.latestHandshakeAt) : null;
-
-          if (peer.name && this.avatarSettings.dicebear) {
-            peer.avatar = `https://api.dicebear.com/9.x/${this.avatarSettings.dicebear}/svg?seed=${sha256(peer.name.toLowerCase().trim())}`;
-          }
 
           if (!this.peersPersist[peer.id]) {
             this.peersPersist[peer.id] = {};

@@ -77,10 +77,6 @@ export const appOptions = {
 
     uiTrafficStats: false,
 
-    avatarSettings: {
-      'dicebear': null,
-      'gravatar': false,
-    },
     enableExpireTime: false,
 
     // Sidebar navigation
@@ -940,17 +936,6 @@ export const appOptions = {
       })
       .catch(() => {
         this.enableExpireTime = false;
-      });
-
-    this.api.getAvatarSettings()
-      .then((res) => {
-        this.avatarSettings = res;
-      })
-      .catch(() => {
-          this.avatarSettings = {
-            'dicebear': null,
-            'gravatar': false,
-          };
       });
 
   },

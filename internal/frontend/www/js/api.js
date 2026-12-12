@@ -213,13 +213,6 @@ export class API {
     });
   }
 
-  async getAvatarSettings() {
-    return this.call({
-      method: 'get',
-      path: '/ui-avatar-settings',
-    });
-  }
-
   async getSession() {
     return this.callLocal({
       method: 'get',

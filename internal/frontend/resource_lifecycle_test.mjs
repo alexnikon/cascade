@@ -35,10 +35,9 @@ test('cancelled alias polling ignores its in-flight response', async () => {
 
 test('updated browser libraries retain their globals and fixtures', async () => {
   const sandbox = {}; vm.createContext(sandbox);
-  for (const file of ['marked.min.js', 'sha256.min.js', 'timeago.full.min.js']) {
+  for (const file of ['marked.min.js', 'timeago.full.min.js']) {
     vm.runInContext(await readFile(new URL(`www/js/vendor/${file}`, import.meta.url), 'utf8'), sandbox);
   }
-  assert.equal(sandbox.sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   assert.match(sandbox.marked.parse('# Heading'), /<h1>Heading<\/h1>/);
   assert.equal(typeof sandbox.timeago.format, 'function');
 });

@@ -65,7 +65,7 @@ for (const path of paths) {
   };
   const context = () => ({
     authenticated: true, activeInterfaceId: 'wg10', activeRemoteId: null,
-    avatarSettings: {}, peersPersist: {}, clientsPersist: {},
+    peersPersist: {}, clientsPersist: {},
     api: { [path.api]: async () => response(0, 0) },
   });
 

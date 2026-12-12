@@ -157,3 +157,11 @@ Stage 12 keeps the native service worker and resolves Vite assets relative to th
 - Exercise Dashboard saved layout reload, chart updates, theme switching, and foreground resume. Verify PWA registration, cache boundaries, reconnect, and a real update across two builds.
 - Use the two seeded previews for user-led visual review. See [preview instructions](../deploy/tests/frontend/README.md).
 - Recommended model for the next implementation stage is GPT-6.2 Sol with Medium reasoning for the build and shell cutover.
+
+## Stage 13.1 Tailwind preparation
+
+The Go shell loads `www/css/tailwind-legacy.css` first, followed by `www/css/app.css` and the Vite entry styles. The first file contains the existing Tailwind 3 output and its 450px breakpoint. The second contains manually added utilities and Cascade styles. Their order preserves the existing cascade.
+
+For the Tailwind 4 cutover, use the Vite plugin and scan the Vue components in `src`, the Go templates in `templates`, and the runtime code in `www/js`. Review class bindings for utilities assembled from fragments and make those class names explicit. The standalone documentation viewer has its own asset entry points.
+
+Carry forward the root `.dark` selector and the `xxs` breakpoint. Review the manual utility block in `app.css` against generated utilities before removing duplicates. Compare Preflight defaults, especially border color, focus rings, placeholder color, and native form controls. Check Dashboard and Firewall layouts in both themes, and verify the embedded stylesheet URLs and PWA updates at the root and under the admin path.
