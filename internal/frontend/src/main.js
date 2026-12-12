@@ -27,4 +27,8 @@ app.component('firewall-page', loadPage(() => import('./pages/FirewallPage.vue')
 app.component('firewall-aliases-page', loadPage(() => import('./pages/FirewallAliasesPage.vue')));
 app.component('routing-page', loadPage(() => import('./pages/RoutingPage.vue')));
 app.component('gateways-page', loadPage(() => import('./pages/GatewaysPage.vue')));
+app.component('remotes-page', loadPage(() => import('./pages/RemotesPage.vue')));
+app.component('speed-test-dialog', loadPage(() => import('./pages/remotes/SpeedTestDialog.vue')));
+app.component('remote-add-dialog', loadPage(() => import('./pages/remotes/RemoteAddDialog.vue')));
+app.component('remote-edit-dialog', loadPage(() => import('./pages/remotes/RemoteEditDialog.vue')));
 app.mount('#app');

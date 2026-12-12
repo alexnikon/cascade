@@ -46,6 +46,10 @@ The migrated pages retry a failed module load once. If the page still fails to l
 
 Schedule the Dashboard migration last, after the remaining frontend and PWA work.
 
+## Remote Servers implementation
+
+Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.
+
 ## Component map
 
 | Current files under `internal/frontend` | Destination and behavior to preserve |

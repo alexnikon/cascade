@@ -1462,7 +1462,34 @@
 [[ else ]]
 [[ template "gateways" . ]]
 [[ end ]]
+[[ if .Entry ]]
+<remotes-page v-if="activePage === 'remotes'" key="page-remotes"
+  :remotes="remotes" :theme="theme" :remote-testing="remoteTesting" :remote-test-result="remoteTestResult"
+  :can-edit-remotes="canEditRemotes"
+  @copy-remote-url="copyRemoteURL" @test-remote="testRemote" @edit-remote="openRemoteEdit" @delete-remote="deleteRemote">
+</remotes-page>
+<speed-test-dialog v-if="showSpeedtest" key="speed-test-dialog"
+  v-model:speedtest-from-iface-id="speedtestFromIfaceId" v-model:speedtest-to-iface-id="speedtestToIfaceId"
+  v-model:speedtest-ping-confirm="speedtestPingConfirm"
+  :speedtest="speedtest" :remotes="remotes" :local-server-name="localServerName" :page-title="pageTitle" :theme="theme"
+  :speedtest-detected-tunnel-ip="speedtestDetectedTunnelIp" :speedtest-from-ifaces="speedtestFromIfaces"
+  :speedtest-to-ifaces="speedtestToIfaces" :speedtest-error="speedtestError" :speedtest-result="speedtestResult"
+  :speedtest-running="speedtestRunning" :speedtest-ping-confirm-msg="speedtestPingConfirmMsg"
+  :speedtest-history="speedtestHistory" :format-bit-rate="formatBitRate"
+  @close="showSpeedtest = false" @change-servers="onSpeedtestServersChange()"
+  @confirm-test="confirmAndRunSpeedtest()" @run-test="runSpeedtest()" @clear-history="clearSpeedtestHistory()">
+</speed-test-dialog>
+<remote-add-dialog v-if="showRemoteAdd" key="remote-add-dialog"
+  :remote-add-form="remoteAddForm" :remote-add-needs-totp="remoteAddNeedsTOTP"
+  :remote-add-error="remoteAddError" :remote-add-loading="remoteAddLoading"
+  @close="showRemoteAdd = false" @add="addRemote()">
+</remote-add-dialog>
+<remote-edit-dialog v-if="remoteEdit" key="remote-edit-dialog" :remote-edit="remoteEdit"
+  :remote-edit-needs-confirmation="remoteEditNeedsConfirmation" @close="closeRemoteEdit()" @save="saveRemoteEdit()">
+</remote-edit-dialog>
+[[ else ]]
 [[ template "remotes" . ]]
+[[ end ]]
 [[ if .Entry ]]
 <routing-page v-if="activePage === 'routing'" key="page-routing"
   v-model:routing-table="routingTable" v-model:route-test-src="routeTestSrc" v-model:route-test-ip="routeTestIp"
