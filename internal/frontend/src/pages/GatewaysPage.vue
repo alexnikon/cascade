@@ -54,7 +54,7 @@ const showGroupEdit = defineModel('showGroupEdit', { type: Boolean });
 
     <!-- Gateways table -->
     <div v-else-if="gatewaysLoaded && gateways.length > 0"
-      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-sm gateway-list"
+      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs gateway-list"
       style="overflow:hidden;">
       <div v-for="gw in gateways" :key="gw.id" class="gateway-row">
 
@@ -173,7 +173,7 @@ const showGroupEdit = defineModel('showGroupEdit', { type: Boolean });
     <!-- Groups list -->
     <div style="display:flex; flex-direction:column; gap:12px;">
       <div v-for="grp in gatewayGroups" :key="grp.id"
-        class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-sm"
+        class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs"
         style="padding:16px;">
 
         <!-- Group header -->

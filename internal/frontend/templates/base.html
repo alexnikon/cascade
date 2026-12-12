@@ -5,11 +5,10 @@
 <head>
   <title>Cascade</title>
   <meta charset="utf-8"/>
-  <link href="./css/tailwind-legacy.css" rel="stylesheet">
-  <link href="./css/app.css" rel="stylesheet">
 [[ range .CSS ]]
   <link rel="stylesheet" href="./build/[[ . ]]">
 [[ end ]]
+  <link href="./css/app.css" rel="stylesheet">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./img/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="./img/apple-touch-icon.png">
@@ -1007,7 +1006,7 @@
       flex-wrap: wrap;
     }
     .app-main .shadow-md:has(> table),
-    .app-main .shadow-sm:has(> table),
+    .app-main .shadow-xs:has(> table),
     .app-main .rounded-lg:has(> table) {
       overflow-x: auto !important;
       -webkit-overflow-scrolling: touch;
@@ -1050,11 +1049,11 @@
       max-width: 100%;
     }
     .modal-overlay,
-    .fixed.inset-0.bg-black.bg-opacity-50.z-50 {
+    .fixed.inset-0.bg-black\/50.z-50 {
       padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)) !important;
     }
     .modal-panel,
-    .fixed.inset-0.bg-black.bg-opacity-50.z-50 > div {
+    .fixed.inset-0.bg-black\/50.z-50 > div {
       width: 100% !important;
       max-width: 100% !important;
       max-height: calc(100vh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));

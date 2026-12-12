@@ -33,11 +33,11 @@ const peerDelete = defineModel('peerDelete');
       </div>
       <div class="bg-gray-50 dark:bg-neutral-600 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
         <button type="button" @click="confirmDeletePeer()"
-          class="button-danger w-full inline-flex justify-center rounded-md border shadow-sm px-4 py-2 text-base font-medium focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
+          class="button-danger w-full inline-flex justify-center rounded-md border shadow-xs px-4 py-2 text-base font-medium focus:outline-hidden sm:ml-3 sm:w-auto sm:text-sm">
           {{ peerDelete && peerDelete.peerType === 'interconnect' ? 'Delete Peer' : 'Delete Client' }}
         </button>
         <button type="button" @click="peerDelete = null"
-          class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-neutral-500 shadow-sm px-4 py-2 bg-white dark:bg-neutral-500 text-base font-medium text-gray-700 dark:text-neutral-50 hover:bg-gray-50 dark:hover:bg-neutral-600 dark:hover:border-neutral-600 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm modal-action modal-action-cancel">
+          class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-neutral-500 shadow-xs px-4 py-2 bg-white dark:bg-neutral-500 text-base font-medium text-gray-700 dark:text-neutral-50 hover:bg-gray-50 dark:hover:bg-neutral-600 dark:hover:border-neutral-600 focus:outline-hidden sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm modal-action modal-action-cancel">
           Cancel
         </button>
       </div>

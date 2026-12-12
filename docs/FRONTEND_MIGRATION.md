@@ -165,3 +165,9 @@ The Go shell loads `www/css/tailwind-legacy.css` first, followed by `www/css/app
 For the Tailwind 4 cutover, use the Vite plugin and scan the Vue components in `src`, the Go templates in `templates`, and the runtime code in `www/js`. Review class bindings for utilities assembled from fragments and make those class names explicit. The standalone documentation viewer has its own asset entry points.
 
 Carry forward the root `.dark` selector and the `xxs` breakpoint. Review the manual utility block in `app.css` against generated utilities before removing duplicates. Compare Preflight defaults, especially border color, focus rings, placeholder color, and native form controls. Check Dashboard and Firewall layouts in both themes, and verify the embedded stylesheet URLs and PWA updates at the root and under the admin path.
+
+## Stage 13.2 Tailwind 4 build
+
+Vite generates the Tailwind 4.3.5 stylesheet from `src/tailwind.css` and lists it in the entry manifest. The Go shell loads the hashed stylesheet before `www/css/app.css`, which still holds Cascade overrides. The source list includes Vue components, Go templates, and first-party runtime scripts. The stylesheet specifies Cascade's selector-driven dark mode, pixel breakpoints, and compatibility values for existing borders, placeholders, and colors.
+
+Use Safari 16.4+, Chrome 111+, or Firefox 128+ for the Tailwind 4 frontend. Review shared controls, Dashboard, and the Firewall dialog on the seeded desktop and mobile preview in stage 13.3. [Tailwind upgrade guide](https://tailwindcss.com/docs/upgrade-guide)

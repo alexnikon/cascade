@@ -10,7 +10,7 @@ defineEmits(['cancel', 'save']);
 
 <template>
 <div
-  class="fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto"
+  class="fixed inset-0 bg-black/50 z-50 overflow-y-auto"
   style="padding:40px 24px;" @click.self="$emit('cancel')">
   <div class="bg-white dark:bg-neutral-700 rounded-lg" style="max-width:420px; margin:0 auto; padding:24px;">
     <h2 class="text-lg font-bold dark:text-neutral-200" style="margin-bottom:16px;">

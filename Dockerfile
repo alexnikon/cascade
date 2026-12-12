@@ -8,6 +8,7 @@ COPY internal/frontend/package.json internal/frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY internal/frontend/vite.config.mjs ./
 COPY internal/frontend/src/ ./src/
+COPY internal/frontend/templates/ ./templates/
 COPY internal/frontend/www/js/ ./www/js/
 RUN npm run build
 

@@ -61,7 +61,7 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
 
     <!-- Rules list -->
     <div v-if="natRules.length > 0"
-      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-sm mobile-dense-list"
+      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs mobile-dense-list"
       style="overflow:hidden;">
 
       <!-- Table header -->

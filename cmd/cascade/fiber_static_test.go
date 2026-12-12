@@ -16,7 +16,6 @@ func TestEmbeddedStaticMiddleware(t *testing.T) {
 		path   string
 		status int
 	}{
-		{http.MethodGet, "/css/tailwind-legacy.css", http.StatusOK},
 		{http.MethodGet, "/css/app.css", http.StatusOK},
 		{http.MethodGet, "/js/app.js", http.StatusOK},
 		{http.MethodHead, "/js/app.js", http.StatusOK},

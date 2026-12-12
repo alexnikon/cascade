@@ -384,7 +384,7 @@ const peerEditAddressId = defineModel('peerEditAddressId');
                               v-on:keyup.enter="updatePeerAddress(peer, peerEditAddress); peerEditAddress = null; peerEditAddressId = null;"
                               v-on:keyup.escape="peerEditAddress = null; peerEditAddressId = null;"
                               :ref="'peer-' + peer.id + '-address'"
-                              class="rounded border-2 dark:bg-neutral-700 border-gray-100 dark:border-neutral-600 focus:border-gray-200 dark:focus:border-neutral-500 outline-none w-20 text-black dark:text-neutral-300 dark:placeholder:text-neutral-500" />
+                              class="rounded border-2 dark:bg-neutral-700 border-gray-100 dark:border-neutral-600 focus:border-gray-200 dark:focus:border-neutral-500 outline-hidden w-20 text-black dark:text-neutral-300 dark:placeholder:text-neutral-500" />
                             <span v-show="peerEditAddressId !== peer.id" class="inline-block">
                               <span v-if="peer.address">{{peer.address}}</span><span v-else>{{peer.allowedIPs}}</span><span v-if="peer.address && peer.allowedIPs !== peer.address" class="text-gray-400 dark:text-neutral-500"> · {{peer.allowedIPs}}</span>
                             </span>

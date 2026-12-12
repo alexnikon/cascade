@@ -1,3 +1,4 @@
+import './tailwind.css';
 import { createApp, defineAsyncComponent } from 'vue';
 import { retryPageLoad } from './page-loading.mjs';
 import AppShell from './AppShell.vue';

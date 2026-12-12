@@ -43,7 +43,7 @@ function selectRoutingTable(event) {
   <div v-if="activeRoutingTab === 'status'" style="display:flex; flex-direction:column; gap:24px;">
 
     <!-- Route Lookup card -->
-    <div class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-sm" style="padding:20px 24px;">
+    <div class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs" style="padding:20px 24px;">
       <h3 class="font-semibold dark:text-neutral-200 mb-2">Route Lookup</h3>
       <div class="flex gap-2 items-center" style="flex-wrap:wrap;">
         <div style="display:flex; flex-direction:column; gap:3px;">
@@ -103,7 +103,7 @@ function selectRoutingTable(event) {
     </div>
 
     <!-- Kernel routing table -->
-    <div class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-sm" style="padding:20px 24px;">
+    <div class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs" style="padding:20px 24px;">
       <!-- Table selector -->
       <div class="flex items-center gap-3 mb-4">
         <h3 class="font-semibold dark:text-neutral-200">Kernel Routes</h3>
@@ -186,7 +186,7 @@ function selectRoutingTable(event) {
 
     <!-- Routes list -->
     <div v-if="staticRoutes.length > 0"
-      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-sm mobile-dense-list"
+      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs mobile-dense-list"
       style="overflow:hidden;">
       <div v-for="(route, idx) in staticRoutes" :key="route.id"
         class="flex items-center"

@@ -760,7 +760,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
 
           <!-- Backup Password Modal -->
           <div v-if="showBackupModal"
-            class="settings-backup-modal fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto"
+            class="settings-backup-modal fixed inset-0 bg-black/50 z-50 overflow-y-auto"
             style="padding:40px 24px;">
             <div class="bg-white dark:bg-neutral-700 rounded-lg" style="max-width:420px; margin:0 auto;">
               <div class="modal-header dark:border-neutral-600">
@@ -815,7 +815,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
 
           <!-- Import Client Configs Result Modal -->
           <div v-if="showImportClientConfigsResult"
-            class="fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto"
+            class="fixed inset-0 bg-black/50 z-50 overflow-y-auto"
             style="padding:40px 24px;" @click.self="showImportClientConfigsResult = false">
             <div class="bg-white dark:bg-neutral-700 rounded-lg" style="max-width:480px; margin:0 auto;">
               <div class="modal-header dark:border-neutral-600">
