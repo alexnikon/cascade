@@ -965,10 +965,10 @@ select.content-select,
   background-color: var(--status-yellow, #b45309);
 }
 
-/* Text actions share the dimensions of single-line fields. Icon controls keep
-   their own hit areas and switches keep their track and thumb dimensions. */
+/* Text actions share the dimensions of single-line fields. Navigation, icon
+   controls and switches keep their own sizing and styling. */
 :is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:where(
-  .peer-action-button, .interface-peer-action, .icon-action, .mobile-menu-button,
+  .app-nav *, .peer-action-button, .interface-peer-action, .icon-action, .mobile-menu-button,
   .toast-dismiss, .rule-switch, .gateway-toggle, .dashboard-status-toggle
 )) {
   box-sizing: border-box;
@@ -993,7 +993,7 @@ select.content-select,
   .ui-primary-action, .action-primary, .auth-primary, .modal-action-save,
   .interface-import-button, .interface-transfer-download, .system-backup-action,
   .firewall-choice.is-selected, .is-active, .is-selected,
-  [aria-pressed="true"], [aria-current="page"],
+  [aria-pressed="true"],
   .text-white:is(.bg-blue-600, .bg-indigo-600, .bg-purple-600, .bg-violet-600, .bg-green-600, .bg-yellow-500)
 ) {
   --button-fill: var(--action-primary);
@@ -1007,18 +1007,16 @@ select.content-select,
   --button-ink: #fff;
 }
 
-:is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:disabled, [aria-disabled="true"]):active {
+:is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:where(.app-nav *)):not(:disabled, [aria-disabled="true"]):active {
   --button-current-fill: color-mix(in srgb, var(--button-fill, var(--action-secondary)) 85%, black);
   transition-duration: 0s !important;
 }
 
-:is(#app, #pwa-update) :is(button, .interface-file-button, a.btn):is(:disabled, [aria-disabled="true"]) {
+:is(#app, #pwa-update) :is(button, .interface-file-button, a.btn):not(:where(.app-nav *)):is(:disabled, [aria-disabled="true"]) {
   --button-current-fill: var(--action-disabled);
   --button-current-ink: var(--action-disabled-ink);
   cursor: not-allowed;
 }
-
-#app .app-nav-menu button { justify-content: flex-start; }
 
 #app .auth-screen { --form-control-height: 35px; }
 #app .auth-field input {
