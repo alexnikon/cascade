@@ -2,8 +2,10 @@ import { configureCompat, createApp, defineAsyncComponent } from 'vue';
 import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
 import 'gridstack/dist/gridstack-extra.min.css';
+import { retryPageLoad } from './page-loading.mjs';
 import AppShell from './AppShell.vue';
 import AppSidebar from './components/AppSidebar.vue';
+import PageLoadError from './components/PageLoadError.vue';
 import SectionToolbar from './components/SectionToolbar.vue';
 import { appOptions } from '../www/js/app.js';
 
@@ -15,10 +17,14 @@ const app = createApp(appOptions);
 app.component('app-shell', AppShell);
 app.component('app-sidebar', AppSidebar);
 app.component('section-toolbar', SectionToolbar);
-app.component('diagnostics-page', defineAsyncComponent(() => import('./pages/DiagnosticsPage.vue')));
-app.component('nat-page', defineAsyncComponent(() => import('./pages/NatPage.vue')));
-app.component('firewall-page', defineAsyncComponent(() => import('./pages/FirewallPage.vue')));
-app.component('firewall-aliases-page', defineAsyncComponent(() => import('./pages/FirewallAliasesPage.vue')));
-app.component('routing-page', defineAsyncComponent(() => import('./pages/RoutingPage.vue')));
-app.component('gateways-page', defineAsyncComponent(() => import('./pages/GatewaysPage.vue')));
+function loadPage(loader) {
+  return defineAsyncComponent({ loader, errorComponent: PageLoadError, onError: retryPageLoad });
+}
+
+app.component('diagnostics-page', loadPage(() => import('./pages/DiagnosticsPage.vue')));
+app.component('nat-page', loadPage(() => import('./pages/NatPage.vue')));
+app.component('firewall-page', loadPage(() => import('./pages/FirewallPage.vue')));
+app.component('firewall-aliases-page', loadPage(() => import('./pages/FirewallAliasesPage.vue')));
+app.component('routing-page', loadPage(() => import('./pages/RoutingPage.vue')));
+app.component('gateways-page', loadPage(() => import('./pages/GatewaysPage.vue')));
 app.mount('#app');

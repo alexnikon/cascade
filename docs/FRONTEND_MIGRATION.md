@@ -40,6 +40,12 @@ The legacy Firewall Aliases and Routing templates now call methods with public V
 
 `src/pages/GatewaysPage.vue` loads on demand and renders gateway status and group membership. Create and edit share a gateway dialog and a group dialog. Existing app methods still fetch and save monitor settings, toggle Admin Down, poll statuses, and update gateway and group data shared with Routing and Firewall Rules. The group list orders tiers numerically. The direct Go build continues to render the Go template.
 
+## Stage 8.1 implementation
+
+The migrated pages retry a failed module load once. If the page still fails to load, it offers a full reload to fetch the current build. Reload requires confirmation because the current tab may contain unsaved work.
+
+Schedule the Dashboard migration last, after the remaining frontend and PWA work.
+
 ## Component map
 
 | Current files under `internal/frontend` | Destination and behavior to preserve |
