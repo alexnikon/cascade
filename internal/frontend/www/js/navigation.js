@@ -79,7 +79,7 @@ handleCompactViewportChange(event) {
       this.isCompactViewport = event.matches;
       if (!event.matches) this.closeMobileNav(false);
       if (this.activePage === 'dashboard') {
-        this.loadDashboard();
+        if (this.dashLayoutState === 'ready') this.dashRebuildGrid();
         return;
       }
       if (this.dashGrid) {

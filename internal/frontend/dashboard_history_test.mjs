@@ -315,7 +315,7 @@ test('server switching hides the previous dashboard and discards stale loads', a
       loadAliases() {},
       loadClientGroups() {},
       switchPage() { return this.loadDashboard(); },
-      $nextTick() { return Promise.resolve(); },
+      $nextTick(callback) { return Promise.resolve().then(callback); },
       dashInitGrid() { initialized.push(this.dashWidgets[0].title); },
       api: {
         setRemote() {},
@@ -462,4 +462,76 @@ test('adding a widget persists once even during initial grid save suppression', 
   assert.equal(writes.length, 1);
   assert.equal(writes[0][1].y, 9);
   assert.equal(writes[0][1].type, 'nat');
+});
+
+test('reset clears widget settings immediately and ignores an earlier layout read', async () => {
+  const { state } = fixture();
+  const chartId = 'w-output-traffic';
+  const key = chartId + ':cpu';
+  const previous = [
+    { id: chartId, type: 'monitoring', graphs: ['cpu'], period: '1h' },
+    { id: 'w-peers', type: 'peers', peerSort: 'seen' },
+  ];
+  let finishRead;
+  let writes = 0;
+  Object.assign(state, {
+    $options: { componentDashboard: true },
+    dashGridRevision: 0,
+    dashWidgets: previous,
+    dashPeersState: { 'w-peers': { sort: 'seen' } },
+    metricsWidgetPeriod: { [chartId]: '1h' },
+    metricsChartHeights: { [chartId]: 240 },
+    metricsHistory: { [key]: [] },
+    api: {
+      getDashboardWidgets() { return new Promise(resolve => { finishRead = resolve; }); },
+      async putDashboardWidgets() { writes++; },
+    },
+  });
+  const load = state.loadDashboard();
+  state.metricsSnapshot = { historyEnabled: false };
+  state.metricsOnPeriodChange(chartId, '6h');
+  state.metricsHistory[key] = [];
+  state._chartOptionsCache = { [key + ':6h']: {} };
+  state.dashResetLayout();
+  finishRead({ widgets: previous });
+  await load;
+  assert.equal(writes, 1);
+  assert.equal(state._metricsPeriodSaveTimer, null);
+  assert.deepEqual(state.dashWidgets, state.dashDefaultWidgets());
+  assert.equal(state.metricsWidgetPeriod[chartId], undefined);
+  assert.equal(state.metricsChartHeights[chartId], undefined);
+  assert.equal(key in state.metricsHistory, false);
+  assert.deepEqual(state._chartOptionsCache, {});
+  assert.equal(state.dashPeersGetState('w-peers').sort, 'name');
+});
+
+test('removing a monitoring widget releases its state and saves once', () => {
+  const { state } = fixture();
+  const body = {};
+  const el = { querySelector: () => body };
+  const writes = [];
+  let unobserved = false;
+  Object.assign(state, {
+    metricsHistory: { 'w:cpu': [] },
+    metricsWidgetPeriod: { w: '1h' },
+    metricsChartHeights: { w: 240 },
+    dashGrid: {
+      el: { querySelector: () => el },
+      removeWidget(element, removeDOM, triggerEvent) {
+        assert.equal(element, el);
+        assert.equal(removeDOM, false);
+        assert.equal(triggerEvent, false);
+      },
+    },
+    _dashResizeObs: {
+      unobserve(element) { assert.equal(element, body); unobserved = true; },
+    },
+    api: { async putDashboardWidgets(widgets) { writes.push([...widgets]); } },
+  });
+  state.dashRemoveWidget('w');
+  assert.equal(unobserved, true);
+  assert.deepEqual(writes, [[]]);
+  assert.deepEqual(state.metricsHistory, {});
+  assert.deepEqual(state.metricsWidgetPeriod, {});
+  assert.deepEqual(state.metricsChartHeights, {});
 });

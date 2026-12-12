@@ -205,6 +205,26 @@ test('password login requiring TOTP stays unauthenticated until verification', a
 });
 
 const { dashboardMethods } = await import(`data:text/javascript;base64,${Buffer.from(await readFile(new URL('www/js/dashboard.js', import.meta.url), 'utf8')).toString('base64')}`);
+test('changing Dashboard width rebuilds the grid from its current layout', () => {
+  const app = {
+    ...navigationMethods,
+    activePage: 'dashboard',
+    dashLayoutState: 'loading',
+    _dashSaveEnabled: true,
+    closeMobileNav() {},
+    dashRebuildGrid() {
+      assert.equal(this._dashSaveEnabled, false);
+      viewportModes.push(this.isCompactViewport);
+    },
+  };
+  const viewportModes = [];
+  app.handleCompactViewportChange({ matches: true });
+  app.dashLayoutState = 'ready';
+  app.handleCompactViewportChange({ matches: false });
+  app.handleCompactViewportChange({ matches: true });
+  assert.deepEqual(viewportModes, [false, true]);
+});
+
 test('loading dashboard preserves saved geometry and reset restores nonoverlapping defaults', async () => {
   const saved = [
     { id: 'custom-a', type: 'traffic', x: 1, y: 2, w: 3, h: 4 },
@@ -217,6 +237,8 @@ test('loading dashboard preserves saved geometry and reset restores nonoverlappi
     ...dashboardMethods,
     authenticated: true, activePage: 'dashboard',
     natRules: [{}], dnatRules: [{}], aliases: [{}], metricsWidgetPeriod: {},
+    dashPeersState: {},
+    $delete(object, key) { delete object[key]; },
     api: {
       async getDashboardWidgets() { return { widgets: saved }; },
       async putDashboardWidgets(widgets) { writes++; assert.equal(widgets, app.dashWidgets); },

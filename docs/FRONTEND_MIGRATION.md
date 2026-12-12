@@ -64,6 +64,10 @@ DashboardPage owns the Monitoring controls and the Configure Graphs dialog. Moni
 
 Dashboard cancels its metrics requests when the tab becomes hidden, the page changes, or the active server changes. The visible Dashboard shares one history request per metric and period across widgets and leaves chart series intact when samples are unchanged. On return, server history fills the five-minute window alongside any browser samples. History requests pause while persistence is disabled. Live charts still show gaps where samples are unavailable.
 
+## Stage 9.6 stabilization
+
+Dashboard rebuilds the grid from the current layout when crossing the compact breakpoint, without reloading the saved layout. Reset restores the default chart period and peer view immediately, and an earlier layout read cannot undo the reset. Removing a widget releases its cached state and stops observing its size.
+
 ## Remote Servers implementation
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.

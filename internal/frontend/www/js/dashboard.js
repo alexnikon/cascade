@@ -42,12 +42,18 @@ async loadDashboard() {
         this.$set(this.metricsWidgetPeriod, w.id, period);
       }
       this.metricsRefreshHistory();
+      await this.dashRebuildGrid();
+    },
+
+dashRebuildGrid() {
       if (this.$options?.componentDashboard) {
         this.dashGridRevision++;
         return;
       }
-      await this.$nextTick();
-      if (isCurrent()) this.dashInitGrid();
+      const generation = this._dashboardLoadGeneration;
+      return this.$nextTick(() => {
+        if (generation === this._dashboardLoadGeneration) this.dashInitGrid();
+      });
     },
 
 dashInitGrid(element, createGrid) {
@@ -244,33 +250,36 @@ dashAddWidget(type) {
     },
 
 dashRemoveWidget(id) {
-      if (this.dashGrid) {
-        const el = this.dashGrid.el
-          ? this.dashGrid.el.querySelector(`[gs-id="${id}"]`)
-          : null;
-        // removeWidget(el, false) — removes from GridStack but keeps DOM node
-        // Vue will then remove it when we splice dashWidgets
-        if (el) this.dashGrid.removeWidget(el, false);
-      }
       const idx = this.dashWidgets.findIndex(w => w.id === id);
-      if (idx !== -1) this.dashWidgets.splice(idx, 1);
+      if (idx === -1) return;
+      const el = this.dashGrid?.el?.querySelector(`[gs-id="${id}"]`);
+      const body = el?.querySelector('.monitoring-body');
+      if (body) this._dashResizeObs?.unobserve(body);
+      // Vue removes the DOM node and this method persists the new layout.
+      if (el) this.dashGrid.removeWidget(el, false, false);
+      this.dashClearWidgetState(this.dashWidgets[idx]);
+      this.dashWidgets.splice(idx, 1);
       this.api.putDashboardWidgets(this.dashWidgets).catch(console.error);
     },
 
+dashClearWidgetState(widget) {
+      if (widget.type === 'peers') this.$delete(this.dashPeersState, widget.id);
+      if (widget.type !== 'monitoring') return;
+      for (const key of widget.graphs || []) this.metricsClearGraph(widget.id, key);
+      this.$delete(this.metricsWidgetPeriod, widget.id);
+      this.$delete(this.metricsChartHeights, widget.id);
+    },
+
 dashResetLayout() {
+      this._dashboardLoadGeneration = (this._dashboardLoadGeneration || 0) + 1;
+      clearTimeout(this._metricsPeriodSaveTimer);
+      this._metricsPeriodSaveTimer = null;
       this.dashDestroyGrid();
+      for (const widget of this.dashWidgets) this.dashClearWidgetState(widget);
       const defaults = this.dashDefaultWidgets();
       this.dashWidgets = defaults;
       this.api.putDashboardWidgets(defaults).catch(console.error);
-      if (this.$options?.componentDashboard) {
-        this.dashGridRevision++;
-        return;
-      }
-      // Wait for Vue to render the new items, then init GridStack
-      const generation = this._dashboardLoadGeneration;
-      this.$nextTick(() => {
-        if (generation === this._dashboardLoadGeneration) this.dashInitGrid();
-      });
+      this.dashRebuildGrid();
     },
 
 async loadSystemInfo() {
