@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import test from 'node:test';
+import { formatRelativeTime } from './www/js/utils.js';
 
 const source = await readFile(new URL('www/js/aliases.js', import.meta.url), 'utf8');
 function fixture() {
@@ -33,11 +34,30 @@ test('cancelled alias polling ignores its in-flight response', async () => {
   assert.equal(f.timers.size, 0); assert.equal(f.state.aliasGeneratingId, null);
 });
 
-test('updated browser libraries retain their globals and fixtures', async () => {
-  const sandbox = {}; vm.createContext(sandbox);
-  for (const file of ['marked.min.js', 'timeago.full.min.js']) {
-    vm.runInContext(await readFile(new URL(`www/js/vendor/${file}`, import.meta.url), 'utf8'), sandbox);
-  }
+test('the standalone API guide can render Markdown with the browser bundle', async () => {
+  const sandbox = vm.createContext({});
+  const markedSource = await readFile(new URL('www/js/vendor/marked.min.js', import.meta.url), 'utf8');
+  vm.runInContext(markedSource, sandbox);
   assert.match(sandbox.marked.parse('# Heading'), /<h1>Heading<\/h1>/);
-  assert.equal(typeof sandbox.timeago.format, 'function');
+  assert.match(sandbox.marked.parse('| Key | Value |\n| --- | --- |\n| a | b |'), /<table>/);
+});
+
+test('relative handshake time preserves English wording and rounds down at unit boundaries', () => {
+  const now = Date.UTC(2026, 0, 1);
+  const at = seconds => formatRelativeTime(new Date(now + seconds * 1000), now);
+  const day = 86400;
+  assert.equal(at(0), 'just now');
+  assert.equal(at(-9.999), 'just now');
+  assert.equal(at(9.999), 'right now');
+  assert.equal(at(-10), '10 seconds ago');
+  assert.equal(at(-59.999), '59 seconds ago');
+  assert.equal(at(-60), '1 minute ago');
+  assert.equal(at(119.999), 'in 1 minute');
+  assert.equal(at(-3600), '1 hour ago');
+  assert.equal(at(-day), '1 day ago');
+  assert.equal(at(-7 * day), '1 week ago');
+  assert.equal(at(-30 * day), '4 weeks ago');
+  assert.equal(at(-31 * day), '1 month ago');
+  assert.equal(at(-365 * day), '1 year ago');
+  assert.equal(formatRelativeTime(new Date(NaN), now), '—');
 });

@@ -175,3 +175,7 @@ Use Safari 16.4+, Chrome 111+, or Firefox 128+ for the Tailwind 4 frontend. Revi
 ## Stage 13.3 Stylesheet cleanup
 
 The generated stylesheet now supplies the responsive, state, and color utilities previously copied into `www/css/app.css`. Existing utility colors are recorded in the Tailwind theme. Cascade's component styles and deliberate dark-mode adjustments remain in the application stylesheet. The embedded frontend test checks dark text utilities in the CSS referenced by Vite's manifest.
+
+## Stage 14 Frontend dependencies
+
+The standalone API guide uses the official Marked 18.4.1 browser bundle at its existing relative asset URL. SortableJS 1.15.7 is pinned in npm and imported by the lazy Firewall page. The peer handshake timestamp uses English `Intl.RelativeTimeFormat` with the previous unit thresholds, rounding, and near-present wording.

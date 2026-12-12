@@ -1,6 +1,25 @@
 /**
- * Small, dependency-free helpers shared by the Vue 2 frontend.
+ * Small, dependency-free helpers shared by the frontend.
  */
+
+const relativeTimeFormatter = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
+const relativeTimeUnits = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
+// Keep the same rounding and average month length as the previous formatter.
+const relativeTimeThresholds = [60, 60, 24, 7, 365 / 7 / 12, 12];
+
+export function formatRelativeTime(date, now = Date.now()) {
+  const difference = (date.getTime() - now) / 1000;
+  if (!Number.isFinite(difference)) return '—';
+  let value = Math.abs(difference);
+  let unit = 0;
+  while (unit < relativeTimeThresholds.length && value >= relativeTimeThresholds[unit]) {
+    value /= relativeTimeThresholds[unit];
+    unit++;
+  }
+  const rounded = Math.floor(value);
+  if (unit === 0 && rounded < 10) return difference > 0 ? 'right now' : 'just now';
+  return relativeTimeFormatter.format(difference > 0 ? rounded : -rounded, relativeTimeUnits[unit]);
+}
 
 export function updateTransferRates(state, sample, scope, now = performance.now()) {
   const samples = state.transferSamples || (state.transferSamples = Object.create(null));

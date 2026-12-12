@@ -1,5 +1,6 @@
 <script setup>
 import { useTemplateRef, watch } from 'vue';
+import Sortable from 'sortablejs';
 import FirewallRuleDialog from './firewall/FirewallRuleDialog.vue';
 import FirewallSeparatorDialog from './firewall/FirewallSeparatorDialog.vue';
 
@@ -37,9 +38,9 @@ const showSeparatorModal = defineModel('showSeparatorModal', { type: Boolean });
 
 const rulesBody = useTemplateRef('rulesBody');
 watch(rulesBody, (tbody, _, onCleanup) => {
-  if (!tbody || !window.Sortable) return;
+  if (!tbody) return;
   let originalNextSibling;
-  const sortable = window.Sortable.create(tbody, {
+  const sortable = Sortable.create(tbody, {
     handle: '.drag-handle',
     draggable: 'tr[data-id]',
     animation: 150,

@@ -6,6 +6,7 @@
   },
   "dependencies": {
     "gridstack": "10.3.1",
+    "sortablejs": "1.15.7",
     "vue": "3.5.47"
   },
   "devDependencies": {

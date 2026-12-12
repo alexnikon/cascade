@@ -5,7 +5,7 @@
 'use strict';
 
 import { API } from './api.js';
-import { bytes, commonMethods, formatBitRate } from './utils.js';
+import { bytes, commonMethods, formatBitRate, formatRelativeTime } from './utils.js';
 import { notificationMethods } from './notifications.js';
 import { authMethods } from './auth.js';
 import { navigationMethods } from './navigation.js';
@@ -851,9 +851,7 @@ export const appOptions = {
     ...settingsMethods,
     ...generatorMethods,
     ...wizardMethods,
-    relativeTime(value) {
-      return timeago.format(value, 'en');
-    },
+    relativeTime: formatRelativeTime,
     expiredDateFormat(value) {
       if (value === null) return 'Permanent';
       const dateTime = new Date(value);
