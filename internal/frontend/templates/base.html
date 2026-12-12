@@ -1694,7 +1694,29 @@
 [[ else ]]
 [[ template "peer-modals" . ]]
 [[ end ]]
+[[ if .Entry ]]
+<uplink-wizard-page v-if="activePage === 'wizard-uplink-vpn'" key="uplink-wizard-page"
+  v-model:active-interface-id="activeInterfaceId" v-model:active-page="activePage"
+  :theme="theme" :wizard-uplink="wizardUplink" :wizard-uplink-apply="wizardUplinkApply"
+  :wizard-uplink-client-ifaces="wizardUplinkClientIfaces"
+  :wizard-uplink-iface-subnet="wizardUplinkIfaceSubnet" :wizard-uplink-init="wizardUplinkInit"
+  :wizard-uplink-inline-create="wizardUplinkInlineCreate"
+  :wizard-uplink-on-file-select="wizardUplinkOnFileSelect"
+  :wizard-uplink-on-name-change="wizardUplinkOnNameChange" :wizard-uplink-preview="wizardUplinkPreview"
+  :wizard-uplink-selected-subnets="wizardUplinkSelectedSubnets"
+  :wizard-uplink-toggle-iface="wizardUplinkToggleIface">
+</uplink-wizard-page>
+<cascade-s2-s-wizard-page v-if="activePage === 'wizard-cascade-s2s'" key="cascade-s2-s-wizard-page"
+  v-model:active-interface-id="activeInterfaceId" v-model:active-page="activePage"
+  :theme="theme" :wizard-s2-s="wizardS2S" :wizard-s2-s-add-remote="wizardS2SAddRemote"
+  :wizard-s2-s-apply="wizardS2SApply" :wizard-s2-s-auto-names="wizardS2SAutoNames"
+  :wizard-s2-s-client-ifaces="wizardS2SClientIfaces" :wizard-s2-s-iface-subnet="wizardS2SIfaceSubnet"
+  :wizard-s2-s-init="wizardS2SInit" :wizard-s2-s-load-egress="wizardS2SLoadEgress"
+  :wizard-s2-s-on-name-change="wizardS2SOnNameChange" :wizard-s2-s-toggle-iface="wizardS2SToggleIface">
+</cascade-s2-s-wizard-page>
+[[ else ]]
 [[ template "wizards" . ]]
+[[ end ]]
         </div><!-- /section-scroll-content -->
         </div><!-- /app-main-content -->
         </main><!-- /Content Area -->

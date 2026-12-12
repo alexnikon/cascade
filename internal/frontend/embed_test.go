@@ -100,6 +100,8 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`<remotes-page v-if="activePage === 'remotes'"`,
 		`<interfaces-page v-if="activePage === 'interfaces'"`,
 		`<settings-page v-if="activePage === 'settings'"`,
+		`<uplink-wizard-page v-if="activePage === 'wizard-uplink-vpn'"`,
+		`<cascade-s2-s-wizard-page v-if="activePage === 'wizard-cascade-s2s'"`,
 		`<firewall-page v-if="activePage === 'firewall'"`,
 		`<firewall-aliases-page v-if="activePage === 'firewall-aliases'"`,
 		`href="/build/assets/main-b2.css"`,

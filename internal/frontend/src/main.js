@@ -51,4 +51,6 @@ app.component('add-user-dialog', loadPage(() => import('./pages/settings/AddUser
 app.component('create-token-dialog', loadPage(() => import('./pages/settings/CreateTokenDialog.vue')));
 app.component('new-token-dialog', loadPage(() => import('./pages/settings/NewTokenDialog.vue')));
 app.component('alias-tooltip', loadPage(() => import('./pages/firewall/AliasTooltip.vue')));
+app.component('uplink-wizard-page', loadPage(() => import('./pages/UplinkWizardPage.vue')));
+app.component('cascade-s2-s-wizard-page', loadPage(() => import('./pages/CascadeS2SWizardPage.vue')));
 app.mount('#app');

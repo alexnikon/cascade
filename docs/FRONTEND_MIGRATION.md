@@ -58,6 +58,10 @@ The Interfaces list and create, edit, import, and export dialogs load as Vue 3 c
 
 The Settings page and the shared user, token, and backup restore dialogs are Vue 3 components. Settings keeps the existing cards, ordering, forms, and server-side permission checks.
 
+## Wizard implementation
+
+Add Cascade Uplink and Cascade S2S load as separate Vue 3 pages. Both keep their existing steps, validation requests, and final actions.
+
 ## Component map
 
 | Current files under `internal/frontend` | Destination and behavior to preserve |
