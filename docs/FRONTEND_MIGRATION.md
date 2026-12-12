@@ -52,6 +52,10 @@ DashboardPage loads GridStack and its styles on demand. A post-render watcher ad
 
 Server Info, Gateways, Peers Summary, Interfaces, Traffic, and NAT render in Dashboard's lazy Vue 3 module. The widgets use the shared data and actions. The Interfaces widget aggregates transfer counters in one pass over peers, and the Traffic widget computes both totals together. Gateway and NAT status dots are keyboard-operable buttons. The direct Go entry still renders the original widgets.
 
+## Stage 9.3 implementation
+
+PeersWidget renders the read-only peer list and the per-widget filter and sort controls. It caches the filtered list between changes to its inputs. DashboardPage owns the Save and Reset action. Both frontend entries use the same filter, sort, and layout persistence methods. Grid layout saves respond only to change events emitted by GridStack itself.
+
 ## Remote Servers implementation
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.

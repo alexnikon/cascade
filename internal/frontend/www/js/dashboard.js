@@ -88,7 +88,9 @@ dashInitGrid(element, createGrid) {
         resizable: { handles: 'se' },
       }, el);
 
-      grid.on('change', () => {
+      grid.on('change', event => {
+        // Native controls in widgets also dispatch a bubbling change event.
+        if (event.target !== el) return;
         if (this.dashGrid === grid && this._dashSaveEnabled && !this.isCompactViewport) this.dashSaveLayout(grid);
       });
       this.dashGrid = grid;

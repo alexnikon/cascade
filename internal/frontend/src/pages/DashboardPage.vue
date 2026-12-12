@@ -10,6 +10,7 @@ import PeersSummaryWidget from './dashboard/PeersSummaryWidget.vue';
 import InterfacesWidget from './dashboard/InterfacesWidget.vue';
 import TrafficWidget from './dashboard/TrafficWidget.vue';
 import NatWidget from './dashboard/NatWidget.vue';
+import PeersWidget from './dashboard/PeersWidget.vue';
 
 defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
@@ -34,10 +35,17 @@ const props = defineProps({
   aliases: Array,
   formatBytes: Function,
   protocolLabel: Function,
+  peerView: Function,
+  peersViewDirty: Function,
+  filteredPeers: Function,
+  clientGroups: Array,
+  formatPeerTime: Function,
+  peerPublicIp: Function,
 });
 const emit = defineEmits([
   'mount-grid', 'destroy-grid', 'scale', 'remove', 'retry',
   'toggle-gateway', 'toggle-outbound', 'toggle-forward',
+  'peers-view-action', 'peers-filter', 'peers-sort',
 ]);
 const grid = useTemplateRef('grid');
 
@@ -63,7 +71,13 @@ onBeforeUnmount(() => emit('destroy-grid'));
             gs-min-w="2" gs-min-h="2">
             <WidgetCard :widget="w" :label="label(w.type)"
               @scale="emit('scale', w.id, $event)" @remove="emit('remove', w.id)">
-              <template #actions><slot name="actions" :w="w" /></template>
+              <template #actions>
+                <button v-if="w.type === 'peers'" type="button"
+                  class="dash-peers-view-action" :class="{ 'is-dirty': peersViewDirty(w.id) }"
+                  :title="peersViewDirty(w.id) ? 'Save filter and sort' : 'Reset filter and sort'"
+                  @click.stop="emit('peers-view-action', w.id)">{{ peersViewDirty(w.id) ? 'Save' : 'Reset' }}</button>
+                <slot v-else name="actions" :w="w" />
+              </template>
               <ServerInfoWidget v-if="w.type === 'server-info'" :info="systemInfo" :format-bytes="formatBytes" />
               <GatewaysWidget v-else-if="w.type === 'gateways'" :gateways="gateways"
                 :loading="gatewaysLoading" :loaded="gatewaysLoaded" :error="gatewaysError"
@@ -76,6 +90,10 @@ onBeforeUnmount(() => emit('destroy-grid'));
               <TrafficWidget v-else-if="w.type === 'traffic'" :peers="peers" :format-bytes="formatBytes" />
               <NatWidget v-else-if="w.type === 'nat'" :nat-rules="natRules" :dnat-rules="dnatRules" :aliases="aliases"
                 @toggle-outbound="emit('toggle-outbound', $event)" @toggle-forward="emit('toggle-forward', $event)" />
+              <PeersWidget v-else-if="w.type === 'peers'" :widget-id="w.id" :interfaces="interfaces"
+                :interface-filter="peerView(w.id).iface" :sort="peerView(w.id).sort" :filtered-peers="filteredPeers"
+                :client-groups="clientGroups" :format-bytes="formatBytes" :format-time="formatPeerTime" :public-ip="peerPublicIp"
+                @update:interface-filter="emit('peers-filter', w.id, $event)" @update:sort="emit('peers-sort', w.id, $event)" />
               <slot v-else :w="w" />
             </WidgetCard>
           </div>

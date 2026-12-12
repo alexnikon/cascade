@@ -1437,9 +1437,14 @@
   :interfaces-loading="interfacesLoading" :interfaces-loaded="interfacesLoaded" :interfaces-error="interfacesError"
   :nat-rules="natRules" :dnat-rules="dnatRules" :aliases="aliases"
   :format-bytes="dashFmtBytes" :protocol-label="dashProtoLabel"
+  :peer-view="dashPeersGetState" :peers-view-dirty="dashPeersViewDirty" :filtered-peers="dashFilteredPeers"
+  :client-groups="clientGroups" :format-peer-time="dashTimeShort" :peer-public-ip="peerPublicIP"
   :label="dashWidgetLabel" @mount-grid="dashInitGrid" @destroy-grid="dashDestroyGrid()"
   @retry="loadDashboard()" @scale="dashAdjustFontScale" @remove="dashRemoveWidget"
-  @toggle-gateway="toggleGatewayAdminDown" @toggle-outbound="toggleNatRule" @toggle-forward="toggleDnat">
+  @toggle-gateway="toggleGatewayAdminDown" @toggle-outbound="toggleNatRule" @toggle-forward="toggleDnat"
+  @peers-view-action="dashPeersViewDirty($event) ? dashSavePeersView($event) : dashResetPeersView($event)"
+  @peers-filter="(id, value) => { dashPeersGetState(id).iface = value }"
+  @peers-sort="(id, value) => { dashPeersGetState(id).sort = value }">
   <template v-slot:actions="{ w }">
     <template v-if="w.type === 'monitoring'">
       <select v-content-select :value="metricsWidgetPeriod[w.id]||'5m'" @change="metricsOnPeriodChange(w.id, $event.target.value)"
@@ -1456,12 +1461,6 @@
       <button @click="metricsOpenConfig(w.id)" title="Configure graphs"
         style="opacity:0.6; background:none; border:none; cursor:pointer; padding:0 3px; line-height:1; color:inherit; font-size:0.85rem;">⚙</button>
     </template>
-    <button v-if="w.type === 'peers'" type="button"
-      @pointerdown.stop @mousedown.stop @touchstart.stop
-      @click.stop="dashPeersViewDirty(w.id) ? dashSavePeersView(w.id) : dashResetPeersView(w.id)"
-      class="dash-peers-view-action"
-      :class="{ 'is-dirty': dashPeersViewDirty(w.id) }"
-      :title="dashPeersViewDirty(w.id) ? 'Save filter and sort' : 'Reset filter and sort'">{{ dashPeersViewDirty(w.id) ? 'Save' : 'Reset' }}</button>
   </template>
   <template v-slot:default="{ w }">
     [[ template "dashboard-body" . ]]

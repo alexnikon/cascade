@@ -102,6 +102,12 @@ test('peers header owns the borderless view action and editors are absent', asyn
   const toolbar = dashboard.slice(dashboard.indexOf('class="dash-peers-toolbar"'), dashboard.indexOf('<!-- scrollable peer list -->'));
   assert.equal((toolbar.match(/<select /g) || []).length, 2);
   assert.doesNotMatch(toolbar, /<button/);
+  const page = await readFile(new URL('src/pages/DashboardPage.vue', import.meta.url), 'utf8');
+  assert.match(page, /<template #actions>[\s\S]*?class="dash-peers-view-action"[\s\S]*?@click\.stop=.*?<\/button>[\s\S]*?<\/template>/);
+  assert.match(page, /<PeersWidget v-else-if="w.type === 'peers'"/);
+  const peers = await readFile(new URL('src/pages/dashboard/PeersWidget.vue', import.meta.url), 'utf8');
+  assert.equal((peers.match(/<select v-content-select /g) || []).length, 2);
+  assert.doesNotMatch(peers, /<button/);
   const interfaces = await readFile(new URL('src/pages/InterfacesPage.vue', import.meta.url), 'utf8');
   assert.doesNotMatch(interfaces, /peerEditName|peerEditExpireDate|updatePeerName|updatePeerExpireDate/);
   assert.match(interfaces, /updatePeerAddress/);
@@ -248,7 +254,7 @@ test('a failed dashboard load stays empty until a successful retry', async () =>
   assert.equal(s.dashWidgets[0].id, 'server');
 });
 
-test('only the active GridStack instance may save resized geometry', async () => {
+test('only a change emitted by the active GridStack may save resized geometry', async () => {
   const timers = [];
   const grids = [];
   const element = { style: {}, querySelector() { return null; } };
@@ -258,7 +264,10 @@ test('only the active GridStack instance may save resized geometry', async () =>
     GridStack: {
       init() {
         const grid = {
-          on(event, callback) { assert.equal(event, 'change'); this.change = callback; },
+          on(event, callback) {
+            assert.equal(event, 'change');
+            this.change = (target = element) => callback({ target });
+          },
           save() { return [{ id: 'traffic', x: 0, y: 0, w: 4, h: 5 }]; },
           destroy(removeDOM) { assert.equal(removeDOM, false); this.change(); },
         };
@@ -286,6 +295,8 @@ test('only the active GridStack instance may save resized geometry', async () =>
 
   timers[1]();
   grids[0].change();
+  grids[1].change({ tagName: 'SELECT' });
+  assert.equal(saved.length, 0);
   grids[1].change();
   assert.equal(saved.length, 1);
   assert.equal(saved[0][0].h, 5);
