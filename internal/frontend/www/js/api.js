@@ -59,13 +59,17 @@ export class API {
       : `${window.location.origin}/api`;
   }
 
-  async _withDeadline(ms, run) {
+  async _withDeadline(ms, run, cancellation) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
+    const abort = () => controller.abort(cancellation.reason);
+    if (cancellation?.aborted) abort();
+    else cancellation?.addEventListener('abort', abort, { once: true });
     try {
       return await run(controller.signal);
     } finally {
       clearTimeout(timer);
+      cancellation?.removeEventListener('abort', abort);
     }
   }
 
@@ -98,7 +102,7 @@ export class API {
     return this._sessionCheck?.promise;
   }
 
-  async call({ method, path, body, allowStatus = [], local = false, read = false }) {
+  async call({ method, path, body, allowStatus = [], local = false, read = false, signal: cancellation }) {
     const apiBase = this._apiBase();
 
     // If a remote is active, route through the proxy endpoint.
@@ -122,6 +126,7 @@ export class API {
     let res, json, invalidJSON;
     let sessionConfirmed = false;
     for (let attempt = 0; attempt < (safeRead ? 2 : 1); attempt++) {
+      cancellation?.throwIfAborted();
       try {
         [res, json, invalidJSON] = await (safeRead ? this._withDeadline(12000, async signal => {
           const response = await fetch(url, { ...options, signal });
@@ -132,8 +137,9 @@ export class API {
             if (signal.aborted || !(error instanceof SyntaxError)) throw error;
             return [response, undefined, true];
           }
-        }) : this._fetch(url, options).then(response => [response]));
+        }, cancellation) : this._fetch(url, options).then(response => [response]));
       } catch (cause) {
+        cancellation?.throwIfAborted();
         if (safeRead && attempt === 0 && stillCurrent()) continue;
         const error = new Error('Unable to reach the Cascade server.');
         error.cause = cause;
@@ -141,6 +147,7 @@ export class API {
         throw error;
       }
 
+      cancellation?.throwIfAborted();
       if (!safeRead || !stillCurrent()) break;
       if (this._isSessionExpired(res)) {
         if (sessionConfirmed) break;
@@ -152,6 +159,7 @@ export class API {
       break;
     }
 
+    cancellation?.throwIfAborted();
     // If a proxy call fails with an unrecoverable status (401 or 5xx),
     // notify the app so it can switch back to local mode gracefully.
     // This prevents the user from seeing a confusing "login window" when
@@ -1218,16 +1226,16 @@ export class API {
 
   // ── Metrics ────────────────────────────────────────────────────────────────
 
-  async getMetrics() {
-    return this.call({ method: 'get', read: true, path: '/metrics/' });
+  async getMetrics(signal) {
+    return this.call({ method: 'get', read: true, path: '/metrics/', signal });
   }
 
-  async getMetricsHistory({ key, period }) {
-    return this.call({ method: 'get', read: true, path: `/metrics/history?key=${encodeURIComponent(key)}&period=${period}` });
+  async getMetricsHistory({ key, period, signal }) {
+    return this.call({ method: 'get', read: true, path: `/metrics/history?key=${encodeURIComponent(key)}&period=${period}`, signal });
   }
 
-  async getMetricsGatewayDist({ key, period }) {
-    return this.call({ method: 'get', read: true, path: `/metrics/gateway-dist?key=${encodeURIComponent(key)}&period=${period}` });
+  async getMetricsGatewayDist({ key, period, signal }) {
+    return this.call({ method: 'get', read: true, path: `/metrics/gateway-dist?key=${encodeURIComponent(key)}&period=${period}`, signal });
   }
 
 }

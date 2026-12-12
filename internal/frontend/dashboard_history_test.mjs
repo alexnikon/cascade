@@ -5,34 +5,35 @@ import vm from 'node:vm';
 const source = await readFile(new URL('www/js/dashboard.js', import.meta.url), 'utf8');
 function fixture(overrides = {}) {
   const document = { hidden: false, addEventListener() {} };
-  const context = vm.createContext({ document, console, setInterval, clearInterval, setTimeout, clearTimeout, ...overrides });
+  const context = vm.createContext({ document, console, AbortController, setInterval, clearInterval, setTimeout, clearTimeout, ...overrides });
   vm.runInContext(source.replace('export const dashboardMethods', 'globalThis.methods'), context);
-  const state = { ...context.methods, activePage: 'dashboard', dashWidgets: [{ id:'w',type:'monitoring',graphs:['cpu'] }],
+  const state = { ...context.methods, authenticated: true, activePage: 'dashboard', dashWidgets: [{ id:'w',type:'monitoring',graphs:['cpu'] }],
     metricsWidgetPeriod: {}, metricsHistory: {}, metricsAreaSeriesCache: {}, metricsChartHeights: {},
-    $set(o,k,v) { o[k]=v; }, api: {}, metricsKeyLabel: k => k };
+    metricsGatewayDist: {}, metricsGatewaySeriesCache: {},
+    $set(o,k,v) { o[k]=v; }, $delete(o,k) { delete o[k]; }, api: {}, metricsKeyLabel: k => k };
   return { state, document };
 }
 test('five minute history merges server samples and concurrent live samples without duplicates', async () => {
   const {state:s}=fixture(); const now=Math.floor(Date.now()/5000)*5000;
   s.metricsHistory['w:cpu']=[{x:now,y:7}];
   s.api.getMetricsHistory=async()=>({points:[[now-10000,2],[now,8],[now-400000,1]]});
-  await s.metricsLoadHistory('w','cpu','5m');
+  await s.metricsRefreshHistory();
   assert.equal(s.metricsHistory['w:cpu'].length,2);
   assert.equal(s.metricsHistory['w:cpu'][1].y,8);
 });
 test('stale responses cannot populate removed widgets or different periods/pages', async () => {
-  for (const mutate of [s=>s.activePage='interfaces', s=>s.dashWidgets=[], s=>s.metricsWidgetPeriod.w='1h', s=>s._metricsEpoch=1]) {
+  for (const mutate of [s=>s.activePage='interfaces', s=>s.dashWidgets=[], s=>s.metricsWidgetPeriod.w='1h', s=>s.metricsStopPoller()]) {
     const {state:s}=fixture(); let resolve;
     s.api.getMetricsHistory=()=>new Promise(r=>resolve=r);
-    const p=s.metricsLoadHistory('w','cpu','5m'); mutate(s); resolve({points:[[Date.now(),4]]}); await p;
+    const p=s.metricsRefreshHistory(); mutate(s); resolve({points:[[Date.now(),4]]}); await p;
     assert.equal(s.metricsHistory['w:cpu'],undefined);
   }
 });
 test('disabled history and API failure preserve live points', async () => {
   const {state:s}=fixture(); const now=Date.now(); s.metricsHistory['w:cpu']=[{x:now,y:4}];
-  s.api.getMetricsHistory=async()=>({points:[]}); await s.metricsLoadHistory('w','cpu','5m');
+  s.api.getMetricsHistory=async()=>({points:[]}); await s.metricsRefreshHistory();
   assert.equal(s.metricsHistory['w:cpu'][0].y,4);
-  s.api.getMetricsHistory=async()=>{throw Error('offline');}; await s.metricsLoadHistory('w','cpu','5m');
+  s.api.getMetricsHistory=async()=>{throw Error('offline');}; await s.metricsRefreshHistory();
   assert.equal(s.metricsHistory['w:cpu'][0].y,4);
 });
 test('missing live samples produce a visible gap', () => {
@@ -66,11 +67,104 @@ test('a pending period edit saves on the original server before switching', asyn
   assert.deepEqual(writes, [['old', '6h', 'dashboard']]);
   assert.equal(state._metricsPeriodSaveTimer, null);
 });
-test('identical pending requests are shared', async () => {
-  const {state:s}=fixture(); let resolve, calls=0;
-  s.api.getMetricsHistory=()=>{calls++; return new Promise(r=>resolve=r);};
-  const a=s.metricsHistoryRequest('getMetricsHistory','cpu','5m'), b=s.metricsHistoryRequest('getMetricsHistory','cpu','5m');
-  resolve({points:[]}); await Promise.all([a,b]); assert.equal(calls,1);
+test('one history fetch updates all matching widgets and equal data keeps their series', async () => {
+  const { state } = fixture();
+  state.dashWidgets.push({ id: 'other', type: 'monitoring', graphs: ['cpu'] });
+  const payload = { points: [[Date.now(), 27]] };
+  let calls = 0;
+  state.api.getMetricsHistory = async () => { calls++; return payload; };
+  await Promise.all([state.metricsRefreshHistory(), state.metricsRefreshHistory()]);
+  assert.equal(calls, 1);
+  assert.equal(state.metricsHistory['other:cpu'][0].y, 27);
+  const series = state.metricsAreaSeriesCache['w:cpu'];
+  await state.metricsRefreshHistory();
+  assert.equal(calls, 2);
+  assert.equal(state.metricsAreaSeriesCache['w:cpu'], series);
+});
+test('new server history is independent of pending work from the previous selection', async () => {
+  const { state } = fixture();
+  state.activeRemoteId = 'old';
+  state.dashWidgets[0].graphs.push('mem');
+  const widgets = state.dashWidgets;
+  const requests = [];
+  state.api.getMetricsHistory = ({ key, signal }) => new Promise(resolve => {
+    requests.push({ server: state.activeRemoteId, key, signal, resolve });
+  });
+  const old = state.metricsRefreshHistory();
+  state.dashResetServerData();
+  assert.deepEqual(requests.map(r => [r.server, r.key, r.signal.aborted]), [
+    ['old', 'cpu', true], ['old', 'mem', true],
+  ]);
+  state.activeRemoteId = 'new';
+  state.dashWidgets = widgets;
+  const fresh = state.metricsRefreshHistory();
+  for (const request of requests.filter(r => r.server === 'new')) request.resolve({ points: [[Date.now(), 44]] });
+  await fresh;
+  for (const request of requests.filter(r => r.server === 'old')) request.resolve({ points: [[Date.now(), 12]] });
+  await old;
+  assert.equal(state.metricsHistory['w:cpu'][0].y, 44);
+  assert.equal(state.metricsHistory['w:mem'][0].y, 44);
+});
+test('switching one widget period leaves other charts and gateway distribution independent', async () => {
+  const { state } = fixture();
+  const metric = 'gateway:example';
+  state.dashWidgets[0].graphs = [metric];
+  state.dashWidgets.push({ id: 'same', type: 'monitoring', graphs: [metric] });
+  const timestamp = Date.now();
+  let completeLive;
+  state.api.getMetricsHistory = () => new Promise(resolve => { completeLive = resolve; });
+  state.api.getMetricsGatewayDist = async ({ key, period }) => {
+    assert.equal(key, metric);
+    assert.equal(period, '1h');
+    return { buckets: [[timestamp, 1, 0, 0, 1]] };
+  };
+  state.api.putDashboardWidgets = async () => {};
+  const live = state.metricsRefreshHistory();
+  try {
+    await state.metricsOnPeriodChange('w', '1h');
+    completeLive({ points: [[timestamp, 3]] });
+    await live;
+    assert.equal(state.metricsHistory['w:' + metric], undefined);
+    assert.equal(state.metricsWidgetSeries('w', metric)[3].data[0].y, 50);
+    assert.equal(state.metricsWidgetSeries('same', metric)[3].data[0].y, 1);
+  } finally { state.metricsFlushPeriodSave(); }
+});
+test('a disabled history setting skips reads and re-enabling it starts catch-up', async () => {
+  const { state } = fixture();
+  state.metricsSnapshot = { historyEnabled: false };
+  let calls = 0;
+  state.api.getMetricsHistory = async () => { calls++; return { points: [] }; };
+  await state.metricsRefreshHistory();
+  assert.equal(calls, 0);
+  state.api.getMetrics = async () => ({ cpu: 35, historyEnabled: true });
+  await state.metricsTick();
+  assert.equal(calls, 1);
+});
+test('graph settings defer catch-up and request only newly added graphs on save', async () => {
+  const { state } = fixture();
+  const requests = [];
+  state.api.getMetrics = async () => ({ cpu: 10, mem: 20 });
+  state.api.getMetricsHistory = async ({ key }) => { requests.push(key); return { points: [] }; };
+  state.api.putDashboardWidgets = async () => {};
+  state.metricsOpenConfig('w');
+  await state.metricsCloseConfig();
+  assert.deepEqual(requests, []);
+  state.metricsOpenConfig('w');
+  await state.metricsRefreshHistory();
+  assert.deepEqual(requests, []);
+  await state.metricsCloseConfig();
+  assert.deepEqual(requests, ['cpu']);
+  state.metricsOpenConfig('w');
+  state.metricsToggleGraph('mem');
+  await state.metricsSaveConfig();
+  assert.deepEqual(requests, ['cpu', 'mem']);
+});
+test('an empty collector snapshot never prunes chart configuration', () => {
+  const { state } = fixture();
+  state.dashWidgets[0].graphs.push('net:eth0:rx', 'gateway:test');
+  state.api.putDashboardWidgets = () => assert.fail('unexpected layout write');
+  state.metricsPruneUnavailableGraphs({ interfaces: [], gateways: {} });
+  assert.equal(state.dashWidgets[0].graphs.length, 3);
 });
 test('hidden tabs and unrelated pages do not start polling', () => {
   const {state:s,document:d}=fixture(); d.hidden=true; s.metricsStartPoller(); assert.equal(s.metricsPoller,undefined);
@@ -163,17 +257,21 @@ test('returning to the tab fetches fresh metrics while the old request is pendin
   const { state, document } = fixture();
   let releaseOld, releaseNew;
   let calls = 0;
-  state.metricsAvailableKeys = [];
   state.metricsPruneUnavailableGraphs = () => {};
-  state.api.getMetrics = () => ++calls === 1
-    ? new Promise(resolve => { releaseOld = resolve; })
-    : new Promise(resolve => { releaseNew = resolve; });
+  const signals = [];
+  state.api.getMetrics = signal => {
+    signals.push(signal);
+    return ++calls === 1
+      ? new Promise(resolve => { releaseOld = resolve; })
+      : new Promise(resolve => { releaseNew = resolve; });
+  };
   state.api.getMetricsHistory = async () => ({ points: [] });
   state.metricsStartPoller();
   const oldTick = state.metricsTickPromise;
   try {
     document.hidden = true;
     state._metricsVisibilityHandler();
+    assert.equal(signals[0].aborted, true);
     document.hidden = false;
     state._metricsVisibilityHandler();
     const newTick = state.metricsTickPromise;

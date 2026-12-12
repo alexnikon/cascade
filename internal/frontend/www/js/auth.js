@@ -133,9 +133,9 @@ clearAuthentication() {
       this.stopDiagnostics?.();
       this.api._authGeneration = (this.api._authGeneration || 0) + 1;
       this._stopAliasJobPoll?.();
-      this.metricsStopPoller?.();
       clearTimeout(this._metricsPeriodSaveTimer);
       this._metricsPeriodSaveTimer = null;
+      this.dashResetServerData?.();
       this.stopResourcePoller?.();
       this.api.clearRemote();
       this.activeRemoteId = null;

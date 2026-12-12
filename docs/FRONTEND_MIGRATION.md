@@ -60,6 +60,10 @@ PeersWidget renders the read-only peer list and the per-widget filter and sort c
 
 DashboardPage owns the Monitoring controls and the Configure Graphs dialog. Monitoring loads the bundled ApexCharts engine when the first chart is displayed. Each chart updates its own series and options and releases the chart instance when it leaves the Dashboard. Both frontend entries share chart options, history queries, and layout persistence.
 
+## Stage 9.5 implementation
+
+Dashboard cancels its metrics requests when the tab becomes hidden, the page changes, or the active server changes. The visible Dashboard shares one history request per metric and period across widgets and leaves chart series intact when samples are unchanged. On return, server history fills the five-minute window alongside any browser samples. History requests pause while persistence is disabled. Live charts still show gaps where samples are unavailable.
+
 ## Remote Servers implementation
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.

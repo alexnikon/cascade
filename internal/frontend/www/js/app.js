@@ -130,13 +130,11 @@ export const appOptions = {
 
     // ── Monitoring widget ──────────────────────────────────────────────────────
     metricsSnapshot: null,          // latest GET /api/metrics response
-    metricsAvailableKeys: [],       // all keys (populated on first snapshot)
     metricsHistory: {},             // { [widgetId+key]: [{x,y}] } rolling buffer
     metricsGatewayDist: {},         // { [widgetId+key]: [[ts_ms, healthy, degraded, down, adminDown]] }
     metricsGatewaySeriesCache: {},  // { [widgetId+key]: [series] } — stable refs so ApexCharts skips re-render
     metricsAreaSeriesCache: {},     // { [widgetId+key]: [{name, data:[]}] } — stable refs for area charts
     metricsPoller: null,            // setInterval handle
-    metricsHistoryPromise: null,    // prevents overlapping history refreshes
     metricsTickPromise: null,       // prevents overlapping metrics refreshes
     systemInfoPromise: null,        // prevents overlapping system-info refreshes
     resourcePoller: null,           // shared UI resource polling handle

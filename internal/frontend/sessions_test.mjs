@@ -303,6 +303,36 @@ test('timeout aborts a stalled response body and frees the next read', async () 
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test('cancelled metrics history aborts the response body without retry or read failure', async () => {
+  globalThis.window = { location: { pathname: '/', origin: 'http://cascade.test' } };
+  const originalFetch = globalThis.fetch;
+  const api = new API();
+  const controller = new AbortController();
+  const readResults = [];
+  let requests = 0;
+  let reading;
+  const bodyStarted = new Promise(resolve => { reading = resolve; });
+  api._onReadResult = (_, path, ok) => readResults.push([path, ok]);
+  try {
+    globalThis.fetch = async (_url, { signal }) => {
+      requests++;
+      return {
+        status: 200,
+        json: () => new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          reading();
+        }),
+      };
+    };
+    const history = api.getMetricsHistory({ key: 'cpu', period: '5m', signal: controller.signal });
+    await bodyStarted;
+    controller.abort();
+    await assert.rejects(history, { name: 'AbortError' });
+    assert.equal(requests, 1);
+    assert.deepEqual(readResults, []);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test('an old remote failure cannot disconnect a newer selection of the same server', async () => {
   globalThis.window = { location: { pathname: '/', origin: 'http://cascade.test' } };
   const originalFetch = globalThis.fetch;

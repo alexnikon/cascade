@@ -6,6 +6,9 @@ const emptyChartSeries = Object.freeze([]);
 const gatewayStatusNames = ['Admin Down', 'Down', 'Degraded', 'Healthy'];
 const newGatewaySeries = () => gatewayStatusNames.map(name => ({ name, data: [] }));
 const emptyGatewaySeries = newGatewaySeries();
+const liveStep = 5000;
+const liveWindow = 300000;
+const livePoints = liveWindow / liveStep;
 
 export const dashboardMethods = {
 async loadDashboard() {
@@ -29,17 +32,16 @@ async loadDashboard() {
       if (this.natRules.length === 0) this.loadNatRules();
       if (this.dnatRules.length === 0) this.loadDnatRules();
       if (this.aliases.length === 0) this.loadAliases();
-      // Restore saved periods and load history for monitoring widgets
+      // Restore the chart periods before requesting history for this layout.
       for (const w of this.dashWidgets) {
         if (w.type !== 'monitoring') continue;
-        // Restore persisted period (saved in w.period field)
-        if (w.period) this.$set(this.metricsWidgetPeriod, w.id, w.period);
-        const period = this.metricsWidgetPeriod[w.id] || '5m';
-        for (const key of (w.graphs || [])) {
-          if (key.startsWith('gateway:') && period !== '5m') this.metricsLoadGatewayDist(w.id, key, period);
-          else this.metricsLoadHistory(w.id, key, period);
+        const period = w.period || '5m';
+        if (period !== (this.metricsWidgetPeriod[w.id] || '5m')) {
+          for (const key of w.graphs || []) this.metricsClearGraph(w.id, key);
         }
+        this.$set(this.metricsWidgetPeriod, w.id, period);
       }
+      this.metricsRefreshHistory();
       if (this.$options?.componentDashboard) {
         this.dashGridRevision++;
         return;
@@ -295,23 +297,22 @@ metricsStartPoller() {
       if (!this._metricsVisibilityHandler) {
         this._metricsVisibilityHandler = () => {
           if (document.hidden) this.metricsStopPoller();
-          else if (this.activePage === 'dashboard') this.metricsStartPoller();
+          else {
+            this.metricsStartPoller();
+            this.metricsRefreshHistory();
+          }
         };
         document.addEventListener('visibilitychange', this._metricsVisibilityHandler);
       }
-      if (this.authenticated === false || document.hidden || this.activePage !== 'dashboard' || this.metricsPoller) return;
-      this.metricsPoller = setInterval(() => this.metricsTick(), 5000);
+      if (!this.metricsCanPoll() || this.metricsPoller) return;
+      this.metricsPoller = setInterval(() => this.metricsTick(), liveStep);
       this.metricsTick();
-      if (this._metricsHistoryPoller) clearInterval(this._metricsHistoryPoller);
-      this._metricsRefreshHistory();
-      this._metricsHistoryPoller = setInterval(() => this._metricsRefreshHistory(), 30000);
-
+      this._metricsHistoryPoller = setInterval(() => this.metricsRefreshHistory(), 30000);
     },
 
 metricsResetServerData() {
       this.metricsStopPoller();
       this.metricsSnapshot = null;
-      this.metricsAvailableKeys = [];
       this.metricsHistory = {};
       this.metricsGatewayDist = {};
       this.metricsGatewaySeriesCache = {};
@@ -319,9 +320,9 @@ metricsResetServerData() {
     },
 
 metricsStopPoller() {
-      this._metricsEpoch = (this._metricsEpoch || 0) + 1;
+      this._metricsScope?.controller.abort();
+      this._metricsScope = null;
       this.metricsTickPromise = null;
-      this.metricsHistoryPromise = null;
       if (this.metricsPoller) {
         clearInterval(this.metricsPoller);
         this.metricsPoller = null;
@@ -332,39 +333,45 @@ metricsStopPoller() {
       }
     },
 
-async _metricsRefreshHistory() {
-      if (this.metricsConfigWidget || document.hidden) return;
-      if (this.metricsHistoryPromise) return this.metricsHistoryPromise;
-      const epoch = this._metricsEpoch;
-      const promise = (async () => {
-        let widgets = [];
-        if (this.activePage === 'dashboard') {
-          widgets = this.dashWidgets.filter(w => w.type === 'monitoring');
-        }
-        for (const w of widgets) {
-          if (epoch !== this._metricsEpoch) return;
-          const period = this.metricsWidgetPeriod[w.id] || '5m';
+metricsCanPoll() {
+      return this.authenticated === true && this.activePage === 'dashboard' && !document.hidden;
+    },
 
-          const requests = (w.graphs || []).map(key => {
-            if (key.startsWith('gateway:') && period !== '5m') {
-              return this.metricsLoadGatewayDist(w.id, key, period);
-            }
-            return this.metricsLoadHistory(w.id, key, period);
-          });
-          await Promise.all(requests);
-        }
-      })();
-      this.metricsHistoryPromise = promise;
-      try {
-        return await promise;
-      } finally {
-        if (this.metricsHistoryPromise === promise) this.metricsHistoryPromise = null;
+metricsGetScope() {
+      const current = this._metricsScope;
+      if (current && current.server === this.activeRemoteId) return current;
+      current?.controller.abort();
+      return this._metricsScope = {
+        server: this.activeRemoteId,
+        controller: new AbortController(),
+        history: new Map(),
+      };
+    },
+
+metricsScopeCurrent(scope) {
+      return !scope.controller.signal.aborted && this._metricsScope === scope
+        && scope.server === this.activeRemoteId && this.metricsCanPoll();
+    },
+
+metricsRefreshHistory(widgets = this.dashWidgets) {
+      const monitoring = widgets.filter(w => w.type === 'monitoring' && w.graphs?.length);
+      if (!monitoring.length || this.metricsSnapshot?.historyEnabled === false
+          || !this.metricsCanPoll()) return;
+      const scope = this.metricsGetScope();
+      scope.historyDeferred = Boolean(this.metricsConfigWidget);
+      if (scope.historyDeferred) return;
+      const pending = new Set();
+      for (const w of monitoring) {
+        const period = this.metricsWidgetPeriod[w.id] || '5m';
+        for (const key of w.graphs) pending.add(this.metricsHistoryRequest(scope, key, period));
       }
+      return Promise.all(pending);
     },
 
 async metricsTick() {
+      if (this.metricsConfigWidget || !this.metricsCanPoll()) return;
       if (this.metricsTickPromise) return this.metricsTickPromise;
-      const promise = this._metricsTickNow();
+      const promise = this._metricsTickNow(this.metricsGetScope());
       this.metricsTickPromise = promise;
       try {
         return await promise;
@@ -373,100 +380,70 @@ async metricsTick() {
       }
     },
 
-async _metricsTickNow() {
-      if (this.metricsConfigWidget || document.hidden || this.activePage !== 'dashboard') return;
-      const page = this.activePage, epoch = this._metricsEpoch;
+async _metricsTickNow(scope) {
       try {
-        const snap = await this.api.getMetrics();
-        if (document.hidden || page !== this.activePage || epoch !== this._metricsEpoch) return;
+        const snap = await this.api.getMetrics(scope.controller.signal);
+        if (!this.metricsScopeCurrent(scope) || this.metricsConfigWidget) return;
+        const historyDisabled = this.metricsSnapshot?.historyEnabled === false;
         if (snap) snap.frontend = { resourcePollSkipped: this.resourcePollSkipped };
         this.metricsSnapshot = snap;
-
-        // Build available keys list; rebuild static keys on first snapshot,
-        // but always sync gateway keys so newly added/removed gateways appear.
-        if (snap) {
-          if (!this.metricsAvailableKeys.length) {
-            const keys = ['cpu', 'mem'];
-            for (const iface of (snap.interfaces || [])) {
-              keys.push(`net:${iface}:rx`);
-              keys.push(`net:${iface}:tx`);
-            }
-            this.metricsAvailableKeys = keys;
-          }
-          // Gateway keys: add new, remove stale on every tick
-          const gwIds = new Set(Object.keys(snap.gateways || {}));
-          const gwKeys = [...gwIds].map(id => `gateway:${id}`);
-          const withoutGw = this.metricsAvailableKeys.filter(k => !k.startsWith('gateway:'));
-          this.metricsAvailableKeys = [...withoutGw, ...gwKeys];
-          this.metricsPruneUnavailableGraphs(snap);
-        }
+        if (!snap) return;
+        this.metricsPruneUnavailableGraphs(snap);
 
         // Append to rolling buffers for realtime (5m) widgets
-        const now = Math.floor(Date.now() / 5000) * 5000;
-        const MAX_POINTS = 60;
-        const allMonitoringWidgets = [
-          ...this.dashWidgets.filter(w => w.type === 'monitoring'),
-        ];
-        for (const w of allMonitoringWidgets) {
-          const period = this.metricsWidgetPeriod[w.id] || '5m';
-          if (period !== '5m') continue;
+        const now = Math.floor(Date.now() / liveStep) * liveStep;
+        const sampled = new Map();
+        for (const w of this.dashWidgets) {
+          if (w.type !== 'monitoring' || (this.metricsWidgetPeriod[w.id] || '5m') !== '5m') continue;
           for (const key of (w.graphs || [])) {
-            const val = this.metricsValueFromSnap(snap, key);
-            if (val === null) continue;
-            const bufKey = `${w.id}:${key}`;
-            let buf = this.metricsHistory[bufKey];
-            if (!buf) { buf = []; this.$set(this.metricsHistory, bufKey, buf); }
-            buf = buf.filter(p => p.x > now - 300000 && p.x !== now);
-            buf.push({ x: now, y: Math.round(val * 100) / 100 });
-            this.$set(this.metricsHistory, bufKey, buf.slice(-MAX_POINTS));
-            if (key.startsWith('gateway:')) this._updateGatewaySeriesCache(w.id, key);
-            else this._updateAreaSeriesCache(w.id, key);
+            if (!sampled.has(key)) sampled.set(key, this.metricsValueFromSnap(snap, key));
+            const value = sampled.get(key);
+            if (value === null) continue;
+            const previous = this.metricsHistory[`${w.id}:${key}`] || [];
+            const points = previous.filter(p => p.x > now - liveWindow && p.x !== now);
+            points.push({ x: now, y: Math.round(value * 100) / 100 });
+            this.metricsStoreHistory(w.id, key, points.slice(-livePoints));
           }
         }
+        if (historyDisabled && snap.historyEnabled !== false) this.metricsRefreshHistory();
       } catch (e) { /* non-fatal */ }
     },
 
 metricsPruneUnavailableGraphs(snap) {
-      const valid = new Set(['cpu', 'mem']);
-      for (const iface of (snap.interfaces || [])) {
-        valid.add(`net:${iface}:rx`);
-        valid.add(`net:${iface}:tx`);
-      }
-      if (this.gatewaysLoaded) {
-        for (const gateway of this.gateways) valid.add(`gateway:${gateway.id}`);
-      } else {
-        for (const id of Object.keys(snap.gateways || {})) valid.add(`gateway:${id}`);
-      }
-
-      const prunePage = (widgets, page) => {
-        let changed = false;
-        const next = widgets.map(widget => {
-          if (widget.type !== 'monitoring') return widget;
-          const currentGraphs = widget.graphs || [];
-          const graphs = currentGraphs.filter(key => valid.has(key));
-          if (graphs.length === currentGraphs.length) return widget;
-          changed = true;
-          for (const key of currentGraphs.filter(key => !valid.has(key))) {
-            const cacheKey = `${widget.id}:${key}`;
-            this.$delete(this.metricsHistory, cacheKey);
-            this.$delete(this.metricsGatewayDist, cacheKey);
-            this.$delete(this.metricsGatewaySeriesCache, cacheKey);
-            this.$delete(this.metricsAreaSeriesCache, cacheKey);
-            if (this._chartOptionsCache) {
-              const prefix = `${widget.id}:${key}:`;
-              Object.keys(this._chartOptionsCache).forEach(k => {
-                if (k.startsWith(prefix)) delete this._chartOptionsCache[k];
-              });
-            }
-          }
-          return { ...widget, graphs };
-        });
-        if (!changed) return widgets;
-        this.api.putDashboardWidgets(next, page).catch(console.error);
-        return next;
+      // The first snapshot may be empty while the collector or gateway inventory loads.
+      const interfaces = snap.interfaces?.length ? new Set(snap.interfaces) : null;
+      const gateways = this.gatewaysLoaded ? new Set(this.gateways.map(gateway => gateway.id)) : null;
+      const valid = key => {
+        if (key.startsWith('net:')) return !interfaces || interfaces.has(key.slice(4, key.lastIndexOf(':')));
+        if (key.startsWith('gateway:')) return !gateways || gateways.has(key.slice(8));
+        return key === 'cpu' || key === 'mem';
       };
+      let changed = false;
+      const widgets = this.dashWidgets.map(widget => {
+        if (widget.type !== 'monitoring' || !widget.graphs?.length) return widget;
+        const graphs = widget.graphs.filter(valid);
+        if (graphs.length === widget.graphs.length) return widget;
+        changed = true;
+        for (const key of widget.graphs) {
+          if (!valid(key)) this.metricsClearGraph(widget.id, key);
+        }
+        return { ...widget, graphs };
+      });
+      if (!changed) return;
+      this.dashWidgets = widgets;
+      this.api.putDashboardWidgets(widgets, 'dashboard').catch(console.error);
+    },
 
-      this.dashWidgets = prunePage(this.dashWidgets, 'dashboard');
+metricsClearGraph(widgetId, key) {
+      const cacheKey = `${widgetId}:${key}`;
+      this.$delete(this.metricsHistory, cacheKey);
+      this.$delete(this.metricsGatewayDist, cacheKey);
+      this.$delete(this.metricsGatewaySeriesCache, cacheKey);
+      this.$delete(this.metricsAreaSeriesCache, cacheKey);
+      if (!this._chartOptionsCache) return;
+      for (const optionKey of Object.keys(this._chartOptionsCache)) {
+        if (optionKey.startsWith(cacheKey + ':')) delete this._chartOptionsCache[optionKey];
+      }
     },
 
 metricsValueFromSnap(snap, key) {
@@ -501,52 +478,54 @@ metricsKeyLabel(key) {
       return key;
     },
 
-async metricsHistoryRequest(method, key, period) {
-      if (!this._metricsRequests) this._metricsRequests = new Map();
-      const id = JSON.stringify([this.activeRemoteId, this._metricsEpoch, method, key, period]);
-      if (this._metricsRequests.has(id)) return this._metricsRequests.get(id);
-      const request = this.api[method]({ key, period });
-      this._metricsRequests.set(id, request);
-      try { return await request; }
-      finally { if (this._metricsRequests.get(id) === request) this._metricsRequests.delete(id); }
+metricsHistoryRequest(scope, key, period) {
+      const id = JSON.stringify([key, period]);
+      if (!scope.history.has(id)) {
+        const request = this.metricsLoadSeries(scope, key, period).finally(() => scope.history.delete(id));
+        scope.history.set(id, request);
+      }
+      return scope.history.get(id);
     },
 
-metricsRequestValid(widgetId, key, period, page, epoch) {
-      const widgets = this.dashWidgets;
-      return this.activePage === page && !document.hidden && this._metricsEpoch === epoch
-        && (this.metricsWidgetPeriod[widgetId] || '5m') === period
-        && widgets.some(w => w.id === widgetId && (w.graphs || []).includes(key));
-    },
-
-async metricsLoadHistory(widgetId, key, period) {
-      const page = this.activePage, epoch = this._metricsEpoch;
+async metricsLoadSeries(scope, key, period) {
+      const distribution = key.startsWith('gateway:') && period !== '5m';
+      const method = distribution ? 'getMetricsGatewayDist' : 'getMetricsHistory';
       try {
-        const res = await this.metricsHistoryRequest('getMetricsHistory', key, period);
-        if (!this.metricsRequestValid(widgetId, key, period, page, epoch)) return;
-        const cacheKey = `${widgetId}:${key}`;
-        let points = (res.points || []).map(p => ({ x: p[0], y: Math.round(p[1] * 100) / 100 }));
-        if (period === '5m') {
-          const merged = new Map(points.map(p => [p.x, p]));
-          for (const p of this.metricsHistory[cacheKey] || []) {
-            if (!merged.has(p.x)) merged.set(p.x, p);
+        const res = await this.api[method]({ key, period, signal: scope.controller.signal });
+        if (!this.metricsScopeCurrent(scope) || this.metricsSnapshot?.historyEnabled === false) return;
+        const samples = distribution ? res.buckets || []
+          : (res.points || []).map(([x, y]) => ({ x, y: Math.round(y * 100) / 100 }));
+        const cutoff = Date.now() - liveWindow;
+        for (const w of this.dashWidgets) {
+          if (w.type !== 'monitoring' || !w.graphs?.includes(key) || (this.metricsWidgetPeriod[w.id] || '5m') !== period) continue;
+          const cacheKey = `${w.id}:${key}`;
+          if (distribution) {
+            const previous = this.metricsGatewayDist[cacheKey];
+            if (previous?.length === samples.length
+                && samples.every((bucket, i) => bucket.every((value, j) => previous[i][j] === value))) continue;
+            this.$set(this.metricsGatewayDist, cacheKey, samples);
+            this._updateGatewaySeriesCache(w.id, key);
+          } else if (period === '5m') {
+            // Prefer server samples for matching time buckets and retain browser-only points.
+            const merged = new Map((this.metricsHistory[cacheKey] || []).map(point => [point.x, point]));
+            for (const point of samples) merged.set(point.x, point);
+            const points = [...merged.values()].filter(p => p.x > cutoff).sort((a, b) => a.x - b.x).slice(-livePoints);
+            if (points.length) this.metricsStoreHistory(w.id, key, points);
+          } else {
+            this.metricsStoreHistory(w.id, key, samples);
           }
-          points = [...merged.values()].filter(p => p.x > Date.now() - 300000).sort((a,b) => a.x-b.x);
-          if (!points.length) return;
         }
-        this.$set(this.metricsHistory, cacheKey, points);
-        if (key.startsWith('gateway:')) this._updateGatewaySeriesCache(widgetId, key);
-        else this._updateAreaSeriesCache(widgetId, key);
       } catch (e) { /* Preserve existing samples on failure. */ }
     },
 
-async metricsLoadGatewayDist(widgetId, key, period) {
-      const page = this.activePage, epoch = this._metricsEpoch;
-      try {
-        const res = await this.metricsHistoryRequest('getMetricsGatewayDist', key, period);
-        if (!this.metricsRequestValid(widgetId, key, period, page, epoch)) return;
-        this.$set(this.metricsGatewayDist, `${widgetId}:${key}`, res.buckets || []);
-        this._updateGatewaySeriesCache(widgetId, key);
-      } catch (e) { /* Preserve existing samples on failure. */ }
+metricsStoreHistory(widgetId, key, points) {
+      const cacheKey = `${widgetId}:${key}`;
+      const previous = this.metricsHistory[cacheKey];
+      if (previous?.length === points.length
+          && points.every((point, i) => point.x === previous[i].x && point.y === previous[i].y)) return;
+      this.$set(this.metricsHistory, cacheKey, points);
+      if (key.startsWith('gateway:')) this._updateGatewaySeriesCache(widgetId, key);
+      else this._updateAreaSeriesCache(widgetId, key);
     },
 
 metricsGatewayTooltipFormatter(widgetId) {
@@ -600,37 +579,20 @@ _updateGatewaySeriesCache(widgetId, key) {
       this.$set(this.metricsGatewaySeriesCache, `${widgetId}:${key}`, series);
     },
 
-async metricsOnPeriodChange(widgetId, period) {
-      this._metricsEpoch = (this._metricsEpoch || 0) + 1;
-      this.$set(this.metricsWidgetPeriod, widgetId, period);
+metricsOnPeriodChange(widgetId, period) {
       const list = this.dashWidgets;
       const idx = list.findIndex(w => w.id === widgetId);
-      if (idx === -1) return;
+      if (idx === -1 || (this.metricsWidgetPeriod[widgetId] || '5m') === period) return;
       // Persist period into widget layout so it survives page refresh.
       // Debounced: rapid switching won't fire multiple concurrent PUT requests.
       const updated = { ...list[idx], period };
       list.splice(idx, 1, updated);
+      this.$set(this.metricsWidgetPeriod, widgetId, period);
       clearTimeout(this._metricsPeriodSaveTimer);
       this._metricsPeriodSaveTimer = setTimeout(() => this.metricsFlushPeriodSave(), 500);
-      const w = updated;
       // Clear existing buffer so chart doesn't mix realtime and history points
-      for (const key of (w.graphs || [])) {
-        this.$set(this.metricsHistory, `${widgetId}:${key}`, []);
-        this.$set(this.metricsGatewayDist, `${widgetId}:${key}`, []);
-        this.$set(this.metricsGatewaySeriesCache, `${widgetId}:${key}`, []);
-        this.$set(this.metricsAreaSeriesCache, `${widgetId}:${key}`, []);
-        if (this._chartOptionsCache) {
-          const prefix = `${widgetId}:${key}:`;
-          Object.keys(this._chartOptionsCache).forEach(k => { if (k.startsWith(prefix)) delete this._chartOptionsCache[k]; });
-        }
-      }
-      for (const key of (w.graphs || [])) {
-        if (key.startsWith('gateway:') && period !== '5m') {
-          await this.metricsLoadGatewayDist(widgetId, key, period);
-        } else {
-          await this.metricsLoadHistory(widgetId, key, period);
-        }
-      }
+      for (const key of updated.graphs || []) this.metricsClearGraph(widgetId, key);
+      return this.metricsRefreshHistory([updated]);
     },
 
 metricsFlushPeriodSave() {
@@ -649,8 +611,8 @@ _updateAreaSeriesCache(widgetId, key) {
       const period = this.metricsWidgetPeriod[widgetId] || '5m';
       const buf = this.metricsHistory[cacheKey] || [];
       this.$set(this.metricsAreaSeriesCache, cacheKey, [
-        { name: this.metricsKeyLabel(key), data: buf.flatMap((p, i) => period === '5m' && i && p.x - buf[i-1].x > 10000
-          ? [{ x: buf[i-1].x + 5000, y: null }, p] : [p]) },
+        { name: this.metricsKeyLabel(key), data: buf.flatMap((p, i) => period === '5m' && i && p.x - buf[i-1].x > 2 * liveStep
+          ? [{ x: buf[i-1].x + liveStep, y: null }, p] : [p]) },
       ]);
     },
 
@@ -735,6 +697,7 @@ metricsAreaChartOptions(widgetId, key) {
 metricsCloseConfig() {
       this.metricsConfigWidget = null;
       this.metricsTick();
+      if (this._metricsScope?.historyDeferred) return this.metricsRefreshHistory();
     },
 
 metricsOpenConfig(widgetId) {
@@ -754,7 +717,7 @@ metricsToggleGraph(key) {
       else this.metricsConfigDraft.splice(idx, 1);
     },
 
-async metricsSaveConfig() {
+metricsSaveConfig() {
       const widgetId = this.metricsConfigWidget;
       const page = 'dashboard';
       const list = this.dashWidgets;
@@ -762,16 +725,14 @@ async metricsSaveConfig() {
       if (idx === -1) return;
       const title = this.metricsTitleDraft.trim() || '';
       const w = { ...list[idx], graphs: [...this.metricsConfigDraft], graphColors: { ...this.metricsColorDraft }, title };
-      list.splice(idx, 1, w);
-      this._metricsEpoch = (this._metricsEpoch || 0) + 1;
-      this.metricsCloseConfig();
-      this.api.putDashboardWidgets(this.dashWidgets, page).catch(console.error);
-      // Load server samples for newly added graphs, including the live window.
-      const period = this.metricsWidgetPeriod[widgetId] || '5m';
-      for (const key of w.graphs) {
-        if (key.startsWith('gateway:') && period !== '5m') await this.metricsLoadGatewayDist(widgetId, key, period);
-        else await this.metricsLoadHistory(widgetId, key, period);
+      const previous = list[idx].graphs || [];
+      for (const key of previous) {
+        if (!w.graphs.includes(key)) this.metricsClearGraph(widgetId, key);
       }
+      list.splice(idx, 1, w);
+      this.api.putDashboardWidgets(this.dashWidgets, page).catch(console.error);
+      const deferred = this.metricsCloseConfig();
+      return deferred || this.metricsRefreshHistory([{ ...w, graphs: w.graphs.filter(key => !previous.includes(key)) }]);
     },
 
     // ── Diagnostics page ─────────────────────────────────────────────────────
