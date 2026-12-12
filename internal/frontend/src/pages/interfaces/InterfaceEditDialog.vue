@@ -288,7 +288,7 @@ const showInterfaceEdit = defineModel('showInterfaceEdit');
                 <!-- I1-I5 (optional) -->
                 <div class="dark:border-purple-700" style="margin-top:12px; padding-top:12px; border-top:1px solid #e9d5ff;">
                   <p class="text-xs font-medium dark:text-neutral-300 mb-2">I1-I5 (optional, advanced)</p>
-                  <div class="grid grid-cols-5 gap-2">
+                  <div class="grid grid-cols-1 gap-2">
                     <div>
                       <label class="block text-xs font-medium dark:text-neutral-300 mb-1">I1</label>
                       <input v-model="interfaceEdit.settings.i1" type="text" placeholder="1-100"

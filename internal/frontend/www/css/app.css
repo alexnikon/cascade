@@ -772,7 +772,7 @@ select.content-select,
   outline: 2px solid var(--control-focus);
   outline-offset: 2px;
 }
-#app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--action-primary); }
+#app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--control-selection); }
 #app :is(input, select, textarea):disabled { cursor: not-allowed; opacity: 0.65; }
 
 #app :is(.ui-badge, .user-badge) {

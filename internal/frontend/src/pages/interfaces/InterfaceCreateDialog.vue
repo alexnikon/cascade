@@ -251,7 +251,7 @@ const showInterfaceCreate = defineModel('showInterfaceCreate');
                     <p class="text-xs text-purple-600 dark:text-purple-400 mb-2 font-medium">
                       I1–I5 — Protocol Imitation <span class="font-normal opacity-75">(optional, leave empty to disable)</span>
                     </p>
-                    <div class="grid grid-cols-5 gap-2">
+                    <div class="grid grid-cols-1 gap-2">
                       <div>
                         <label class="block text-xs font-medium dark:text-neutral-300 mb-1">I1</label>
                         <input v-model="interfaceCreate.settings.i1" type="text" placeholder="e.g. 1-100"
