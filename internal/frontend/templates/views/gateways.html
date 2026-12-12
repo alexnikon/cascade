@@ -179,7 +179,7 @@
                 <!-- Tiers -->
                 <div v-if="grp.gateways && grp.gateways.length > 0" style="display:flex; flex-direction:column; gap:4px;">
                   <!-- Group by tier -->
-                  <div v-for="tier in [...new Set(grp.gateways.map(e => e.tier))].sort()" :key="tier"
+                  <div v-for="tier in [...new Set(grp.gateways.map(e => e.tier))].sort((a, b) => a - b)" :key="tier"
                     class="flex items-center gap-2 text-sm text-gray-600 dark:text-neutral-300">
                     <span class="text-xs text-gray-400 dark:text-neutral-500 font-mono shrink-0" style="min-width:40px;">
                       Tier {{tier}}:

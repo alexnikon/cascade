@@ -101,6 +101,7 @@ func isFrontendStaticPath(path string) bool {
 	return path == "/manifest.json" ||
 		path == "/sw.js" ||
 		strings.HasPrefix(path, "/js/") ||
+		strings.HasPrefix(path, "/build/assets/") ||
 		strings.HasPrefix(path, "/css/") ||
 		strings.HasPrefix(path, "/img/") ||
 		strings.HasPrefix(path, "/docs/")

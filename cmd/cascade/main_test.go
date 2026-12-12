@@ -17,6 +17,7 @@ func TestFrontendStaticPaths(t *testing.T) {
 		{path: "/manifest.json", static: true},
 		{path: "/sw.js", static: true},
 		{path: "/js/pwa.js", static: true},
+		{path: "/build/assets/main-a1.js", static: true},
 		{path: "/img/pwa-icon-512.png", static: true},
 	}
 

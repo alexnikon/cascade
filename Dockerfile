@@ -1,7 +1,17 @@
 # ============================================================
 # Cascade — Go/Fiber build
 # ============================================================
-# Stage 1: Build Go binary
+# Compile frontend assets on the builder's architecture.
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS frontend-builder
+WORKDIR /app/internal/frontend
+COPY internal/frontend/package.json internal/frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY internal/frontend/vite.config.mjs ./
+COPY internal/frontend/src/ ./src/
+COPY internal/frontend/www/js/ ./www/js/
+RUN npm run build
+
+# Build the Go binary with the generated frontend assets.
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
 
 WORKDIR /app
@@ -11,6 +21,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
+COPY --from=frontend-builder /app/internal/frontend/www/build/ ./internal/frontend/www/build/
 
 # Version metadata injected at build time so the binary knows its own version.
 # ARG VERSION defaults to "dev" for local builds without explicit --build-arg.

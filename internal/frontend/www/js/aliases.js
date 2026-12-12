@@ -1,6 +1,5 @@
 /**
- * Aliases feature methods for the Vue 2 application.
- * Methods intentionally operate on the Vue instance passed as this.
+ * Alias methods shared by both frontend entries.
  */
 export const aliasMethods = {
 async loadClientGroups() {
@@ -58,7 +57,7 @@ async createInlineClientGroup() {
       }
     },
 
-_resetAliasCreate() {
+resetAliasCreate() {
       this.aliasCreate = {
         name: '', description: '', type: 'network', entries: '', ipsetEntries: '', memberIds: [],
         genSource: 'country', genCountry: '', genAsn: '', genAsnList: '',
@@ -69,19 +68,19 @@ _resetAliasCreate() {
 
     // Return only host/network aliases (candidates for group membership).
 
-_aliasGroupCandidates() {
+aliasGroupCandidates() {
       return this.aliases.filter(a => a.type === 'host' || a.type === 'network');
     },
 
     // Return only port aliases (candidates for port-group membership).
 
-_portAliasCandidates() {
+portAliasCandidates() {
       return this.aliases.filter(a => a.type === 'port');
     },
 
     // Return port and port-group aliases for firewall rule port selectors.
 
-_portAliasOptions() {
+portAliasOptions() {
       return this.aliases.filter(a => a.type === 'port' || a.type === 'port-group');
     },
 
@@ -90,7 +89,7 @@ _portAliasOptions() {
     // server and arrives on the alias object as `domainStatus`. It is never
     // persisted, so it can be absent right after creation.
 
-_domainStatusLabel(alias) {
+domainStatusLabel(alias) {
       const st = alias && alias.domainStatus;
       if (!st) return { text: 'Starting…', tone: 'muted' };
       if (st.suffixCount && !Object.values(st.dnsProxy || {}).some(s => s.ready)) return { text: 'Needs Cascade DNS', tone: 'muted' };
@@ -102,7 +101,7 @@ _domainStatusLabel(alias) {
 
     // Local-time formatting for lastUpdate / nextUpdate; '—' when unset.
 
-_domainTime(value) {
+domainTime(value) {
       if (!value) return '—';
       const d = new Date(value);
       return isNaN(d.getTime()) ? '—' : d.toLocaleTimeString();
@@ -164,7 +163,7 @@ async createAlias() {
         const res = await this.api.createAlias(data);
         const created = res.alias || res; // The server returns { alias: {...} }.
         this.showAliasCreate = false;
-        this._resetAliasCreate();
+        this.resetAliasCreate();
         await this.loadAliases();
 
         // For ipset, upload content with manual input taking precedence over a file.
@@ -260,15 +259,16 @@ async openAliasEdit(alias) {
       // For small manually-entered ipsets: pre-populate textarea from kernel.
       // Criteria: no generatorOpts (not generated) AND entryCount <= 200.
       if (alias.type === 'ipset' && !alias.generatorOpts && alias.entryCount <= 200) {
-        this.aliasEdit.ipsetEntriesLoading = true;
+        const form = this.aliasEdit;
+        form.ipsetEntriesLoading = true;
         try {
           const res = await this.api.getAliasEntries({ id: alias.id });
-          this.aliasEdit.ipsetEntries = (res.entries || []).join('\n');
-          this.aliasEdit.ipsetEntriesLoaded = true;
+          form.ipsetEntries = (res.entries || []).join('\n');
+          form.ipsetEntriesLoaded = true;
         } catch (e) {
-          this.aliasEdit.ipsetEntries = '';
+          form.ipsetEntries = '';
         } finally {
-          this.aliasEdit.ipsetEntriesLoading = false;
+          form.ipsetEntriesLoading = false;
         }
       }
     },
@@ -359,12 +359,12 @@ _aliasRefreshConfig(form) {
       return { enabled: form.autoRefreshEnabled, days: form.autoRefreshDays };
     },
 
-_hasAliasGenerationSource(form) {
+hasAliasGenerationSource(form) {
       return Boolean(({ country: form.genCountry, asn: form.genAsn, 'asn-list': form.genAsnList }[form.genSource] || '').trim());
     },
 
 _aliasGenerationOptions(form) {
-      if (!this._hasAliasGenerationSource(form)) return null;
+      if (!this.hasAliasGenerationSource(form)) return null;
       return {
         source: form.genSource,
         country: form.genSource === 'country' ? form.genCountry : '',
@@ -445,7 +445,7 @@ _pollAliasJob(aliasId, jobId) {
       this._aliasPollTimer = setTimeout(poll, 3000);
     },
 
-_aliasLabel(aliasId) {
+aliasLabel(aliasId) {
       if (!aliasId || aliasId === 'any') return 'Any';
       const a = this.aliases.find(x => x.id === aliasId);
       return a ? a.name : aliasId;

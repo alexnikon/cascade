@@ -184,13 +184,6 @@ export class API {
     return json;
   }
 
-  async getLang() {
-    return this.call({
-      method: 'get',
-      path: '/lang',
-    });
-  }
-
   async getRememberMeEnabled() {
     return this.call({
       method: 'get',

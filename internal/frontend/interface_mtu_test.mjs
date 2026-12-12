@@ -3,8 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 async function methods(file, name) {
-  const source = (await readFile(new URL(`./www/js/${file}`, import.meta.url), 'utf8'))
-    .replace("import { i18n } from './i18n.js';", 'const i18n = {};');
+  const source = await readFile(new URL(`./www/js/${file}`, import.meta.url), 'utf8');
   return (await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`))[name];
 }
 const interfaces = await methods('interfaces.js', 'interfaceMethods');
@@ -62,6 +61,6 @@ test('opening a new form resets a prior explicit MTU to auto', () => {
     interfaceCreate: { mtu: 1500 },
     generateHeaderProtectionKey: () => 'test-key',
   };
-  context._resetInterfaceCreate();
+  context.resetInterfaceCreate();
   assert.equal(context.interfaceCreate.mtu, 0);
 });

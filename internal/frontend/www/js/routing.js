@@ -69,7 +69,7 @@ async testRoute() {
      * Mark an unknown match as the default gateway.
      */
 
-_routeGatewayLabel(ip) {
+routeGatewayLabel(ip) {
       if (!ip) return '—';
       const gw = (this.gateways || []).find(g => g.gatewayIP === ip);
       if (gw) return `${ip} (${gw.name})`;
@@ -108,7 +108,7 @@ async createRoute() {
 
     // Helper: display label for next-hop column in static routes table
 
-_routeNextHopLabel(route) {
+routeNextHopLabel(route) {
       if (route.gatewayGroupId) {
         const grp = (this.gatewayGroups || []).find(g => g.id === route.gatewayGroupId);
         return grp ? grp.name : route.gatewayGroupId;

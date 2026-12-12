@@ -6,7 +6,7 @@
           <div>
 
             <!-- Utility cards row -->
-            <div class="diag-utilities-grid" class="diag-utilities-grid">
+            <div class="diag-utilities-grid">
 
             <!-- Ping section -->
             <div class="diag-utility-card rounded-lg"
@@ -163,7 +163,7 @@
                   Clear
                 </button>
               </div>
-              <pre class="diag-utility-terminal ping-terminal rounded"
+              <pre ref="legacyDiagnosticTerminal" class="diag-utility-terminal ping-terminal rounded"
                 style="background:#111; color:#22c55e; font-family:'Courier New',Courier,monospace; font-size:0.8rem; line-height:1.5; padding:16px; min-height:80px; max-height:480px; overflow-y:auto; white-space:pre-wrap; word-break:break-all; border:1px solid #333;">{{ terminalLines.join('\n') }}<span v-if="pingRunning || traceRunning" style="animation:blink 1s step-end infinite;">▋</span></pre>
             </div>
 

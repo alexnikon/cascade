@@ -105,7 +105,7 @@ test('peers header owns the borderless view action and editors are absent', asyn
   const interfaces = await readFile(new URL('templates/views/interfaces.html', import.meta.url), 'utf8');
   assert.doesNotMatch(interfaces, /peerEditName|peerEditExpireDate|updatePeerName|updatePeerExpireDate/);
   assert.match(interfaces, /updatePeerAddress/);
-  assert.match(interfaces, /peer\.expiredAt \| expiredDateFormat/);
+  assert.match(interfaces, /expiredDateFormat\(peer\.expiredAt\)/);
   const css = await readFile(new URL('www/css/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.dash-peers-toolbar \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*justify-content: flex-start;/);
   assert.match(css, /\.dash-peers-view-action \{[^}]*border: none;/);

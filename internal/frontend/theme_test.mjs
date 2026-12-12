@@ -9,22 +9,21 @@ const Vue = require('./www/js/vendor/vue.min.js');
 const source = await readFile(new URL('www/js/app.js', import.meta.url), 'utf8');
 const navigationSource = await readFile(new URL('www/js/navigation.js', import.meta.url), 'utf8');
 const { navigationMethods } = await import(`data:text/javascript;base64,${Buffer.from(navigationSource).toString('base64')}`);
-let config;
 const context = {
-  Vue: function (options) { config = options; },
+  config: null,
   VueApexCharts: {}, localStorage: {},
   window: { matchMedia: () => ({ matches: false }) },
 };
 for (const match of source.matchAll(/^import \{([^}]+)\}/gm)) {
   for (const name of match[1].split(',').map(name => name.trim())) context[name] = {};
 }
-vm.runInNewContext(source.replace(/^import .*;\n/gm, ''), context);
+vm.runInNewContext(source.replace(/^import .*;\n/gm, '').replace('export const appOptions =', 'config ='), context);
 
 test('system appearance invalidates cached Vue styles without a reload', async () => {
   const applied = [];
   const app = new Vue({
     data: { uiTheme: 'auto', systemDark: false },
-    computed: { theme: config.computed.theme },
+    computed: { theme: context.config.computed.theme },
     methods: { ...navigationMethods, setTheme: theme => applied.push(theme) },
   });
   const observed = [];
@@ -60,8 +59,8 @@ test('Amnezia panels reset on reopening without clearing edited parameters', asy
       interfaceEdit: { settings: { h1: '456' } },
     },
     watch: {
-      showInterfaceCreate: config.watch.showInterfaceCreate,
-      showInterfaceEdit: config.watch.showInterfaceEdit,
+      showInterfaceCreate: context.config.watch.showInterfaceCreate,
+      showInterfaceEdit: context.config.watch.showInterfaceEdit,
     },
   });
   app.showInterfaceCreate = true;

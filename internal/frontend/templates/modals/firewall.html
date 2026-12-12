@@ -84,7 +84,7 @@
                   <select v-content-select v-if="firewallCreate.source.portMode === 'alias'" v-model="firewallCreate.source.portAliasId"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-1 text-sm">
                     <option value="">— select port alias —</option>
-                    <option v-for="a in _portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    <option v-for="a in portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
                   </select>
                 </div>
               </div>
@@ -134,7 +134,7 @@
                   <select v-content-select v-if="firewallCreate.destination.portMode === 'alias'" v-model="firewallCreate.destination.portAliasId"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-1 text-sm">
                     <option value="">— select port alias —</option>
-                    <option v-for="a in _portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    <option v-for="a in portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
                   </select>
                 </div>
               </div>
@@ -307,7 +307,7 @@
                   <select v-content-select v-if="firewallEdit.source.portMode === 'alias'" v-model="firewallEdit.source.portAliasId"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-1 text-sm">
                     <option value="">— select port alias —</option>
-                    <option v-for="a in _portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    <option v-for="a in portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
                   </select>
                 </div>
               </div>
@@ -357,7 +357,7 @@
                   <select v-content-select v-if="firewallEdit.destination.portMode === 'alias'" v-model="firewallEdit.destination.portAliasId"
                     class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-1 text-sm">
                     <option value="">— select port alias —</option>
-                    <option v-for="a in _portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    <option v-for="a in portAliasOptions()" :key="a.id" :value="a.id">{{ a.name }}</option>
                   </select>
                 </div>
               </div>

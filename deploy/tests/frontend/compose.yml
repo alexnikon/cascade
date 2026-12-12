@@ -1,0 +1,31 @@
+# Local preview with its own network namespace and persistent test data.
+services:
+  cascade-optimization:
+    image: ${CASCADE_PREVIEW_IMAGE:-cascade:optimization-local}
+    platform: linux/amd64
+    container_name: ${CASCADE_PREVIEW_CONTAINER:-cascade-optimization}
+    build:
+      context: ../../..
+      args:
+        VERSION: optimization-local
+    ports:
+      - "127.0.0.1:${CASCADE_PREVIEW_PORT:-18445}:8888"
+    environment:
+      BIND_ADDR: 0.0.0.0
+      PORT: 8888
+      WG_QUICK_USERSPACE_IMPLEMENTATION: amneziawg-go
+      WG_HOST: 127.0.0.1
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - optimization-data:/etc/wireguard/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8888/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+volumes:
+  optimization-data:

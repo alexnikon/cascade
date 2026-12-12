@@ -47,3 +47,6 @@ docker-compose.override.yml
 /docs/OPTIMIZATION.md
 /docs/BACKUP_RESTORE_CHECK.md
 /docs/installer-validation.md
+
+/internal/frontend/node_modules/
+/internal/frontend/www/build/

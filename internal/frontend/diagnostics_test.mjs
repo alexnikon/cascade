@@ -20,15 +20,17 @@ function fixture() {
   const state = { ...context.methods, api: {},
     pingHost: '127.0.0.1', pingSource: 'lo', pingCount: 3, pingSize: 64, pingTos: 16, pingDf: true,
     traceHost: '127.0.0.1', traceType: 'tcp', traceSource: 'lo',
-    terminalLines: [], $nextTick(fn) { fn(); }, showToast: message => messages.push(message),
+    terminalLines: [], $refs: {}, $nextTick(fn) { fn(); }, showToast: message => messages.push(message),
   };
   return { state, streams, messages };
 }
 
 test('Diagnostics loads utilities directly and Dashboard keeps its graph configuration', async () => {
   const view = await readFile(new URL('templates/views/diagnostics.html', import.meta.url), 'utf8');
+  const page = await readFile(new URL('src/pages/DiagnosticsPage.vue', import.meta.url), 'utf8');
   const header = await readFile(new URL('templates/components/header.html', import.meta.url), 'utf8');
   assert.doesNotMatch(view, /diagActiveTab|diagWidgets|apexchart|Add Graph|[Tt]cpdump/);
+  assert.doesNotMatch(page, /diagActiveTab|diagWidgets|apexchart|Add Graph|[Tt]cpdump/);
   assert.doesNotMatch(header, /diagActiveTab|diagAddWidget|>\s*(Graphs|Utilities)\s*</);
   const dashboard = await readFile(new URL('templates/views/dashboard.html', import.meta.url), 'utf8');
   assert.match(dashboard, /apexchart/);
@@ -45,6 +47,10 @@ test('Ping and Traceroute pass the selected interface and retain the proxy prefi
   const trace = new URL(f.streams[1].url);
   assert.equal(trace.searchParams.get('source'), 'lo');
   assert.equal(trace.searchParams.get('type'), 'tcp');
+  const terminal = { scrollTop: 0, scrollHeight: 120 };
+  f.state.$refs.legacyDiagnosticTerminal = terminal;
+  f.streams[1].line('trace output');
+  assert.equal(terminal.scrollTop, terminal.scrollHeight);
   f.state.pingStop(); f.state.traceStop();
   assert.equal(f.streams[0].closed, true);
   assert.equal(f.streams[1].closed, true);

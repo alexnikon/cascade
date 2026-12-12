@@ -200,7 +200,7 @@ _natFormSource(form) {
 
     /** Aliases usable as L3 NAT sources (host/network/group/ipset, excluding port types). */
 
-_natIpAliases() {
+natIpAliases() {
       return (this.aliases || []).filter(a =>
         ['host', 'network', 'group', 'ipset'].includes(a.type)
       );
@@ -210,7 +210,7 @@ _natIpAliases() {
      * Display type text for the rules table.
      */
 
-_natRuleTypeLabel(rule) {
+natRuleTypeLabel(rule) {
       if (rule.type === 'MASQUERADE') return 'MASQUERADE';
       return `SNAT → ${rule.toSource}`;
     },

@@ -1,5 +1,5 @@
 /**
- * Navigation feature methods for the Vue 2 application.
+ * Navigation feature methods shared by both frontend entry points.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const navigationMethods = {
@@ -22,6 +22,15 @@ handlePrefersChange(event) {
       }
     },
     // Sidebar navigation
+selectSidebarServer(id) {
+      if (id === '__local__') return this.switchToLocal();
+      const remote = this.remotes.find(remote => remote.id === id);
+      if (remote) return this.switchToRemote(remote);
+    },
+
+getMobileMenuButton() {
+      return this.$refs.sectionToolbar?.menuButton ?? this.$refs.mobileMenuButton;
+    },
 
 toggleMobileNav() {
       if (!this.isCompactViewport) return;
@@ -30,7 +39,7 @@ toggleMobileNav() {
         return;
       }
       this.mobileNavOpen = true;
-      this.$nextTick(() => this.$refs.mobileMenuButton?.focus({ preventScroll: true }));
+      this.$nextTick(() => this.getMobileMenuButton()?.focus({ preventScroll: true }));
     },
 
 closeMobileNav(restoreFocus = true) {
@@ -38,15 +47,15 @@ closeMobileNav(restoreFocus = true) {
       this.mobileNavOpen = false;
       if (restoreFocus) {
         this.$nextTick(() => {
-          this.$refs.mobileMenuButton?.focus({ preventScroll: true });
+          this.getMobileMenuButton()?.focus({ preventScroll: true });
         });
       }
     },
 
 onMobileNavKeydown(event) {
       if (!this.mobileNavOpen || event.key !== 'Tab') return;
-      const nav = this.$refs.mobileNav;
-      const toggle = this.$refs.mobileMenuButton;
+      const nav = this.$refs.sidebar?.element ?? this.$refs.mobileNav;
+      const toggle = this.getMobileMenuButton();
       if (!nav || !toggle) return;
       const focusable = Array.from(nav.querySelectorAll(
         'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled])'

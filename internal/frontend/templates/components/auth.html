@@ -87,13 +87,13 @@
 
           <div class="auth-field">
             <label for="login-password">Password</label>
-            <input id="login-password" type="password" name="password" :placeholder="$t('password')" v-model="password"
+            <input id="login-password" type="password" name="password" placeholder="Password" v-model="password"
               autocomplete="current-password" required />
           </div>
 
           <button type="submit" :disabled="authenticating" :aria-busy="String(authenticating)"
-            :aria-label="authenticating ? 'Signing in' : $t('signIn')" class="auth-primary">
-            <span v-if="!authenticating">{{$t('signIn')}}</span>
+            :aria-label="authenticating ? 'Signing in' : 'Sign In'" class="auth-primary">
+            <span v-if="!authenticating">Sign In</span>
             <svg class="auth-spinner" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
               fill="currentColor" v-else>
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

@@ -101,7 +101,7 @@
                             <!-- Last seen -->
                             <span class="text-gray-400 dark:text-neutral-500 whitespace-nowrap"
                               :title="peer.latestHandshakeAt ? 'Last seen: ' + dateTime(new Date(peer.latestHandshakeAt)) : 'Never connected'">
-                              {{!uiTrafficStats ? " · " : ""}}{{peer.latestHandshakeAt ? $options.filters.timeago(new Date(peer.latestHandshakeAt)) : 'Never'}}
+                              {{!uiTrafficStats ? " · " : ""}}{{peer.latestHandshakeAt ? relativeTime(new Date(peer.latestHandshakeAt)) : 'Never'}}
                             </span>
                             <!-- Runtime endpoint: full IP:port for interconnect, IP only for client -->
                             <span v-if="peer.runtimeEndpoint"
@@ -394,7 +394,7 @@
                           <!-- Last seen -->
                           <span class="text-gray-400 dark:text-neutral-500 whitespace-nowrap"
                             :title="peer.latestHandshakeAt ? 'Last seen: ' + dateTime(new Date(peer.latestHandshakeAt)) : 'Never connected'">
-                            {{!uiTrafficStats ? " · " : ""}}{{peer.latestHandshakeAt ? $options.filters.timeago(new Date(peer.latestHandshakeAt)) : 'Never'}}
+                            {{!uiTrafficStats ? " · " : ""}}{{peer.latestHandshakeAt ? relativeTime(new Date(peer.latestHandshakeAt)) : 'Never'}}
                           </span>
                           <!-- Runtime endpoint: full IP:port for interconnect, IP only for client -->
                           <span v-if="peer.runtimeEndpoint"
@@ -405,7 +405,7 @@
                         </div>
                         <!-- Expire Date -->
                         <div class="block md:inline-block pb-1 md:pb-0 text-gray-500 dark:text-neutral-400 text-xs">
-                          <span class="inline-block">{{peer.expiredAt | expiredDateFormat}}</span>
+                          <span class="inline-block">{{expiredDateFormat(peer.expiredAt)}}</span>
                         </div>
                       </div>
 
@@ -1284,7 +1284,7 @@
     <div class="peer-action-group">
       <!-- Download Config -->
       <button :disabled="!peer.downloadableConfig"
-        @click="if(peer.downloadableConfig) downloadPeerConfig(peer)"
+        @click="peer.downloadableConfig && downloadPeerConfig(peer)"
         class="peer-action-button"
         :class="{ 'is-disabled': !peer.downloadableConfig }"
         :title="!peer.downloadableConfig ? 'No private key' : 'Download config'">

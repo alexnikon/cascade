@@ -5,7 +5,6 @@
 'use strict';
 
 import { API } from './api.js';
-import { i18n } from './i18n.js';
 import { bytes, commonMethods, formatBitRate } from './utils.js';
 import { notificationMethods } from './notifications.js';
 import { authMethods } from './auth.js';
@@ -25,14 +24,12 @@ import { settingsMethods } from './settings.js';
 import { generatorMethods, generatorWatchers } from './awg-generator.js';
 import { wizardMethods } from './wizards.js';
 import { contentSelectDirective } from './select-width.js';
-new Vue({
-  el: '#app',
+export const appOptions = {
   directives: { 'content-select': contentSelectDirective },
   components: {
     apexchart: VueApexCharts,
   },
-  i18n,
-  data: {
+  data() { return {
     authenticated: null,
     authenticating: false,
     versionInfo: null,       // populated by loadVersionInfo() — version + update status
@@ -320,8 +317,6 @@ new Vue({
       expiredPeerRateDown: 0,          // kbps downstream; 0 = no limit
       expiredPeerRateUp:   0,          // kbps upstream;   0 = no limit
       expiredPeerGroupId:  '',         // client-group alias ID; '' = don't move
-      // UI preferences
-      lang: 'en',
       // Runtime-only (returned by GET, not sent in PUT)
       hostname:         '',
       resolvedPublicIP: '',
@@ -843,7 +838,7 @@ new Vue({
       {code:'ZW',name:'Zimbabwe'},
     ],
 
-  },
+  }; },
   methods: {
     bytes,
     formatBitRate,
@@ -865,17 +860,14 @@ new Vue({
     ...settingsMethods,
     ...generatorMethods,
     ...wizardMethods,
-  },
-  filters: {
-    bytes,
-    timeago: (value) => {
-      return timeago.format(value, i18n.locale);
+    relativeTime(value) {
+      return timeago.format(value, 'en');
     },
-    expiredDateFormat: (value) => {
-      if (value === null) return i18n.t('Permanent');
+    expiredDateFormat(value) {
+      if (value === null) return 'Permanent';
       const dateTime = new Date(value);
       const options = { year: 'numeric', month: 'long', day: 'numeric' };
-      return dateTime.toLocaleDateString(i18n.locale, options);
+      return dateTime.toLocaleDateString('en', options);
     },
   },
   mounted() {
@@ -998,14 +990,6 @@ new Vue({
           };
       });
 
-    Promise.resolve().then(async () => {
-      const lang = await this.api.getLang();
-      if (lang !== localStorage.getItem('lang') && i18n.availableLocales.includes(lang)) {
-        localStorage.setItem('lang', lang);
-        i18n.locale = lang;
-      }
-
-    }).catch((err) => console.error(err));
   },
   beforeDestroy() {
     this.stopDiagnostics();
@@ -1085,6 +1069,9 @@ new Vue({
     },
   },
   computed: {
+    themeLabel() {
+      return { dark: 'Dark theme', light: 'Light theme', auto: 'Auto theme' }[this.uiTheme];
+    },
     // Browser tab title: routerName if set, otherwise hostname, otherwise 'Cascade'.
     pageTitle() {
       return this.globalSettings.routerName || this.globalSettings.hostname || 'Cascade';
@@ -1139,4 +1126,4 @@ new Vue({
       return this.uiTheme;
     },
   },
-});
+};

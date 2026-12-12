@@ -1,0 +1,16 @@
+{
+  "name": "cascade-frontend",
+  "private": true,
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@vue/compat": "3.5.47",
+    "gridstack": "10.3.1",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "vite": "8.4.2"
+  }
+}

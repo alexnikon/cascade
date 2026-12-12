@@ -9,10 +9,13 @@ import (
 	"bytes"
 	"embed"
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
 	"net/http"
+	"strings"
 )
 
 //go:embed all:www all:templates
@@ -46,6 +49,41 @@ var requiredTemplateNames = []string{
 }
 
 var pageTemplate = template.Must(parseTemplates(assets))
+
+type buildAssets struct {
+	Entry string
+	CSS   []string
+}
+
+func readBuildAssets(fsys fs.FS) (buildAssets, error) {
+	data, err := fs.ReadFile(fsys, "www/build/manifest.json")
+	if errors.Is(err, fs.ErrNotExist) {
+		// Direct Go builds can still serve the legacy frontend during migration.
+		return buildAssets{}, nil
+	}
+	if err != nil {
+		return buildAssets{}, err
+	}
+	var manifest map[string]struct {
+		File string   `json:"file"`
+		CSS  []string `json:"css"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return buildAssets{}, err
+	}
+	entry := manifest["src/main.js"]
+	for _, file := range append([]string{entry.File}, entry.CSS...) {
+		if !fs.ValidPath(file) || !strings.HasPrefix(file, "assets/") {
+			return buildAssets{}, fmt.Errorf("invalid Vite asset path %q", file)
+		}
+		if _, err := fs.Stat(fsys, "www/build/"+file); err != nil {
+			return buildAssets{}, err
+		}
+	}
+	return buildAssets{Entry: entry.File, CSS: entry.CSS}, nil
+}
+
+var frontendBuild, frontendBuildErr = readBuildAssets(assets)
 
 func parseTemplates(fsys fs.FS) (*template.Template, error) {
 	tmpl := template.New("frontend").Delims("[[", "]]").Funcs(template.FuncMap{
@@ -84,8 +122,15 @@ func parseTemplates(fsys fs.FS) (*template.Template, error) {
 // templates. Vue's {{ ... }} expressions remain literal because Go templates
 // use the alternate [[ ... ]] delimiters above.
 func RenderIndex() ([]byte, error) {
+	if frontendBuildErr != nil {
+		return nil, fmt.Errorf("read frontend build: %w", frontendBuildErr)
+	}
+	return renderIndex(frontendBuild)
+}
+
+func renderIndex(build buildAssets) ([]byte, error) {
 	var rendered bytes.Buffer
-	if err := pageTemplate.ExecuteTemplate(&rendered, "base", nil); err != nil {
+	if err := pageTemplate.ExecuteTemplate(&rendered, "base", build); err != nil {
 		return nil, err
 	}
 	return rendered.Bytes(), nil

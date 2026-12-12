@@ -61,7 +61,7 @@ async createTunnelInterface() {
 
         const newIface = await this.api.createTunnelInterface(payload);
         this.showInterfaceCreate = false;
-        this._resetInterfaceCreate();
+        this.resetInterfaceCreate();
 
         await this.loadTunnelInterfaces();
         this.loadNatInterfaces();
@@ -98,7 +98,7 @@ async quickCreateTunnelInterface() {
 
         const data = await this.api.call({ method: 'post', path: '/tunnel-interfaces/quick-create', body });
         this.showInterfaceCreate = false;
-        this._resetInterfaceCreate();
+        this.resetInterfaceCreate();
         await this.loadTunnelInterfaces();
         this.loadNatInterfaces();
         this.loadFirewallInterfaces();
@@ -300,10 +300,10 @@ async generateAndFillInterfaceParams() {
       }
     },
 
-    // _resetInterfaceCreate resets the create-modal state including createMode.
+    // resetInterfaceCreate resets the create-modal state including createMode.
     // Called after both quick-create and manual create complete.
 
-_resetInterfaceCreate() {
+resetInterfaceCreate() {
       this.createMode = 'quick';
       this.interfaceCreate = {
 		name: '', protocol: 'amneziawg-3.1', address: '', listenPort: '',

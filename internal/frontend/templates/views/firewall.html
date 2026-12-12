@@ -53,14 +53,14 @@
                   <th class="tc"></th>
                 </tr>
               </thead>
-              <tbody id="fw-rules-tbody">
+              <tbody id="fw-rules-tbody" ref="legacyFirewallRulesBody">
                 <template v-for="rule in firewallRules" :key="rule.id">
 
                 <!-- Separator row -->
                 <tr v-if="rule.ruleType === 'separator'" :data-id="rule.id" class="dark:border-neutral-600" style="border-top-width:1px;">
                   <td class="drag-handle" style="cursor:grab; text-align:center; color:#9ca3af; user-select:none; padding:0 2px; width:24px;">⠿</td>
                   <td colspan="10" style="padding:0;">
-                    <div :style="_sepRowStyle(rule.separatorColor)"
+                    <div :style="sepRowStyle(rule.separatorColor)"
                       style="padding:6px 10px; display:flex; align-items:center; gap:8px;">
                       <span style="font-size:0.7rem; opacity:0.5; user-select:none;">▸</span>
                       <span :style="theme === 'dark' ? 'color:var(--light-control-border, #d1d5db);' : 'color:#374151;'"
@@ -119,13 +119,13 @@
                       @click.stop="openAliasFromBadge(rule.source.aliasId)"
                       @mouseenter="showAliasTooltip($event, rule.source.aliasId)"
                       @mouseleave="hideAliasTooltip()">
-                      {{ _aliasLabel(rule.source.aliasId) }}
+                      {{ aliasLabel(rule.source.aliasId) }}
                     </span>
-                    <span v-else class="font-mono text-gray-600 dark:text-neutral-400">{{ _firewallEndpointLabel(rule.source) }}</span>
+                    <span v-else class="font-mono text-gray-600 dark:text-neutral-400">{{ firewallEndpointLabel(rule.source) }}</span>
                     <span v-if="rule.source && rule.source.portAliasId"
                       class="ui-badge font-semibold rounded ml-1"
                       style="padding:1px 6px; display:inline-block; background:var(--badge-purple-bg); color:var(--badge-purple-text); font-size:0.65rem;">
-                      :{{ _aliasLabel(rule.source.portAliasId) }}
+                      :{{ aliasLabel(rule.source.portAliasId) }}
                     </span>
                     <span v-else-if="rule.source && rule.source.port" class="text-gray-400 font-mono">:{{ rule.source.port }}</span>
                   </td>
@@ -139,25 +139,25 @@
                       @click.stop="openAliasFromBadge(rule.destination.aliasId)"
                       @mouseenter="showAliasTooltip($event, rule.destination.aliasId)"
                       @mouseleave="hideAliasTooltip()">
-                      {{ _aliasLabel(rule.destination.aliasId) }}
+                      {{ aliasLabel(rule.destination.aliasId) }}
                     </span>
-                    <span v-else class="font-mono text-gray-600 dark:text-neutral-400">{{ _firewallEndpointLabel(rule.destination) }}</span>
+                    <span v-else class="font-mono text-gray-600 dark:text-neutral-400">{{ firewallEndpointLabel(rule.destination) }}</span>
                     <span v-if="rule.destination && rule.destination.portAliasId"
                       class="ui-badge font-semibold rounded ml-1"
                       style="padding:1px 6px; display:inline-block; background:var(--badge-purple-bg); color:var(--badge-purple-text); font-size:0.65rem;">
-                      :{{ _aliasLabel(rule.destination.portAliasId) }}
+                      :{{ aliasLabel(rule.destination.portAliasId) }}
                     </span>
                     <span v-else-if="rule.destination && rule.destination.port" class="text-gray-400 font-mono">:{{ rule.destination.port }}</span>
                   </td>
                   <!-- Action badge -->
                   <td class="text-center tc">
-                    <span class="ui-badge text-xs font-bold rounded" :style="_firewallActionStyle(rule.action, rule.enabled)" style="padding:3px 8px;">
+                    <span class="ui-badge text-xs font-bold rounded" :style="firewallActionStyle(rule.action, rule.enabled)" style="padding:3px 8px;">
                       {{ rule.action ? rule.action.toUpperCase() : '—' }}
                     </span>
                   </td>
                   <!-- Gateway -->
                   <td class="text-xs text-gray-600 dark:text-neutral-400 tc" style=" max-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                    {{ _firewallGatewayLabel(rule) }}
+                    {{ firewallGatewayLabel(rule) }}
                   </td>
                   <!-- Actions -->
                   <td style="padding:10px 8px;">

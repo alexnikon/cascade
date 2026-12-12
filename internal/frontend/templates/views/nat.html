@@ -107,7 +107,7 @@
                     :style="rule.type === 'MASQUERADE'
                       ? 'background:var(--badge-blue-bg); color:var(--badge-blue-text);'
                       : 'background:var(--badge-orange-bg); color:var(--badge-orange-text);'">
-                    {{ _natRuleTypeLabel(rule) }}
+                    {{ natRuleTypeLabel(rule) }}
                   </span>
                 </div>
 
@@ -437,7 +437,7 @@
                       class="border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-2 py-1 text-sm"
                       style="min-width:160px;">
                       <option value="">— select alias —</option>
-                      <option v-for="a in _natIpAliases()" :key="a.id" :value="a.id">{{ a.name }}</option>
+                      <option v-for="a in natIpAliases()" :key="a.id" :value="a.id">{{ a.name }}</option>
                     </select>
                   </label>
                 </div>
@@ -558,7 +558,7 @@
                       class="border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-2 py-1 text-sm"
                       style="min-width:160px;">
                       <option value="">— select alias —</option>
-                      <option v-for="a in _natIpAliases()" :key="a.id" :value="a.id">{{ a.name }}</option>
+                      <option v-for="a in natIpAliases()" :key="a.id" :value="a.id">{{ a.name }}</option>
                     </select>
                   </label>
                 </div>

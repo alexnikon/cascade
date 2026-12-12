@@ -78,66 +78,66 @@
           <!-- Administrative web access -->
           <section class="content-panel shadow-md rounded-lg bg-white dark:bg-neutral-700 overflow-hidden" data-testid="web-access-settings">
             <div class="panel-header p-5 border-b dark:border-neutral-600">
-              <h2 class="text-xl font-medium dark:text-neutral-200">{{ $t('webAccess.title') }}</h2>
-              <p class="text-sm text-gray-500 dark:text-neutral-400 mt-1">{{ $t('webAccess.description') }}</p>
+              <h2 class="text-xl font-medium dark:text-neutral-200">Web access</h2>
+              <p class="text-sm text-gray-500 dark:text-neutral-400 mt-1">Restrict the panel to an administrative VPN, trusted source IPs, or both.</p>
             </div>
             <div class="p-5" style="display:flex; flex-direction:column; gap:16px;">
-              <p v-if="!webAccess.supported" role="status" class="text-sm text-orange-600 dark:text-orange-400">{{ $t('webAccess.unsupported') }}</p>
-              <p v-if="!webAccess.canManage" class="text-sm text-gray-500 dark:text-neutral-400">{{ $t('webAccess.adminOnly') }}</p>
+              <p v-if="!webAccess.supported" role="status" class="text-sm text-orange-600 dark:text-orange-400">Requires the updated Caddy configuration, Linux host networking, and a backend bound to localhost.</p>
+              <p v-if="!webAccess.canManage" class="text-sm text-gray-500 dark:text-neutral-400">Manage this policy as an administrator from an allowed connection.</p>
               <p v-if="webAccess.state.error" role="alert" class="text-sm text-red-600">{{ webAccess.state.error }}</p>
               <fieldset :disabled="!webAccess.supported || !webAccess.canManage || webAccess.state.pending || webAccessBusy" style="min-width:0; display:flex; flex-direction:column; gap:16px;">
                 <label class="flex items-center gap-2 text-sm dark:text-neutral-200">
-                  <input type="checkbox" v-model="webAccessDraft.vpnEnabled"> {{ $t('webAccess.enabled') }}
+                  <input type="checkbox" v-model="webAccessDraft.vpnEnabled"> Panel only through VPN
                 </label>
                 <label v-if="webAccessDraft.vpnEnabled" class="block text-sm dark:text-neutral-200">
-                  {{ $t('webAccess.interface') }}
+                  Administrative VPN interface
                   <select v-content-select v-model="webAccessDraft.interfaceId" class="settings-content-select mt-1 px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500">
-                    <option value="" disabled>{{ $t('webAccess.selectInterface') }}</option>
+                    <option value="" disabled>Select an interface</option>
                     <option v-for="iface in webAccess.interfaces" :key="iface.id" :value="iface.id" :disabled="!iface.enabled">
                       {{ iface.name }} · {{ iface.id }} · {{ iface.address }}
                     </option>
                   </select>
                 </label>
                 <label class="flex items-center gap-2 text-sm dark:text-neutral-200">
-                  <input type="checkbox" v-model="webAccessDraft.panelIPsEnabled"> {{ $t('webAccess.trustedPanelIPs') }}
+                  <input type="checkbox" v-model="webAccessDraft.panelIPsEnabled"> Trusted panel IPs
                 </label>
                 <div v-if="webAccessDraft.panelIPsEnabled">
-                  <p class="text-xs text-gray-500 dark:text-neutral-400 mb-3">{{ $t('webAccess.panelIPsHelp') }}</p>
+                  <p class="text-xs text-gray-500 dark:text-neutral-400 mb-3">Enter the public IP of the connection you use to access Cascade and select its incoming interface.</p>
                   <div v-for="(entry, index) in webAccessDraft.trustedPanelIPs" :key="index" class="web-access-client web-access-panel-ip">
-                    <label>{{ $t('webAccess.clientIP') }}<input v-model="entry.ip" placeholder="203.0.113.2" spellcheck="false"></label>
-                    <label>{{ $t('webAccess.ingress') }}
+                    <label>Source IP<input v-model="entry.ip" placeholder="203.0.113.2" spellcheck="false"></label>
+                    <label>Incoming interface
                       <select v-content-select v-model="entry.interface" class="settings-content-select mt-1 px-3 py-2 border rounded">
-                        <option value="" disabled>{{ $t('webAccess.selectInterface') }}</option>
+                        <option value="" disabled>Select an interface</option>
                         <option v-for="name in webAccess.ingressInterfaces || []" :key="name" :value="name">{{ name }}</option>
                       </select>
                     </label>
-                    <button @click="webAccessDraft.trustedPanelIPs.splice(index, 1)" type="button" class="button-danger web-access-remove">{{ $t('webAccess.remove') }}</button>
+                    <button @click="webAccessDraft.trustedPanelIPs.splice(index, 1)" type="button" class="button-danger web-access-remove">Remove</button>
                   </div>
-                  <button @click="webAccessDraft.trustedPanelIPs.push({ip: '', interface: ''})" type="button" class="text-sm text-purple-600 dark:text-purple-400">{{ $t('webAccess.addPanelIP') }}</button>
+                  <button @click="webAccessDraft.trustedPanelIPs.push({ip: '', interface: ''})" type="button" class="text-sm text-purple-600 dark:text-purple-400">Add trusted IP</button>
                 </div>
                 <div v-if="webAccessDraft.vpnEnabled || webAccessDraft.panelIPsEnabled">
-                  <h3 class="text-sm font-medium dark:text-neutral-200">{{ $t('webAccess.clients') }}</h3>
-                  <p class="text-xs text-gray-500 dark:text-neutral-400 mt-1 mb-3">{{ $t('webAccess.clientsHelp') }}</p>
+                  <h3 class="text-sm font-medium dark:text-neutral-200">Trusted API clients</h3>
+                  <p class="text-xs text-gray-500 dark:text-neutral-400 mt-1 mb-3">Add each managing Cascade server and wgbot host separately. An exact source IP, its incoming interface, and a valid API token are required. These exceptions never open the panel.</p>
                   <div v-for="(client, index) in webAccessDraft.clients" :key="index" class="web-access-client">
-                    <label>{{ $t('webAccess.clientName') }}<input v-model="client.name" maxlength="100" :aria-label="$t('webAccess.clientName')"></label>
-                    <label>{{ $t('webAccess.clientIP') }}<input v-model="client.ip" placeholder="203.0.113.10" :aria-label="$t('webAccess.clientIP')" spellcheck="false"></label>
-                    <label>{{ $t('webAccess.ingress') }}<input v-model="client.interface" placeholder="ens1" :aria-label="$t('webAccess.ingress')" spellcheck="false"></label>
-                    <button @click="webAccessDraft.clients.splice(index, 1)" type="button" class="button-danger web-access-remove">{{ $t('webAccess.remove') }}</button>
+                    <label>Name<input v-model="client.name" maxlength="100" aria-label="Name"></label>
+                    <label>Source IP<input v-model="client.ip" placeholder="203.0.113.10" aria-label="Source IP" spellcheck="false"></label>
+                    <label>Incoming interface<input v-model="client.interface" placeholder="ens1" aria-label="Incoming interface" spellcheck="false"></label>
+                    <button @click="webAccessDraft.clients.splice(index, 1)" type="button" class="button-danger web-access-remove">Remove</button>
                   </div>
-                  <button @click="webAccessDraft.clients.push({ name: '', ip: '', interface: '' })" type="button" class="text-sm text-purple-600 dark:text-purple-400">{{ $t('webAccess.addClient') }}</button>
+                  <button @click="webAccessDraft.clients.push({ name: '', ip: '', interface: '' })" type="button" class="text-sm text-purple-600 dark:text-purple-400">Add API client</button>
                 </div>
-                <p v-if="webAccessDraft.vpnEnabled" class="text-sm text-gray-500 dark:text-neutral-400">{{ $t('webAccess.certificateHelp') }}</p>
-                <button @click="changeWebAccess('trial')" :disabled="webAccessDraft.panelIPsEnabled && !webAccessDraft.trustedPanelIPs.length" type="button" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm self-start disabled:opacity-50">{{ $t('webAccess.apply') }}</button>
+                <p v-if="webAccessDraft.vpnEnabled" class="text-sm text-gray-500 dark:text-neutral-400">Keep the current HTTPS address and route its public IP through this VPN. The certificate, decoy site, and bot public pages remain available.</p>
+                <button @click="changeWebAccess('trial')" :disabled="webAccessDraft.panelIPsEnabled && !webAccessDraft.trustedPanelIPs.length" type="button" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm self-start disabled:opacity-50">Try for 120 seconds</button>
               </fieldset>
               <div v-if="webAccess.state.pending" class="p-3 border rounded dark:border-neutral-500" role="status">
-                <p class="text-sm dark:text-neutral-200">{{ $t('webAccess.pending') }}</p>
+                <p class="text-sm dark:text-neutral-200">Confirm from an allowed connection before this time. Otherwise the previous policy is restored automatically.</p>
                 <p class="text-sm dark:text-neutral-300" v-if="webAccess.state.expiresAt">{{ new Date(webAccess.state.expiresAt).toLocaleTimeString() }}</p>
                 <div class="flex flex-wrap gap-3 mt-3">
-                  <button @click="changeWebAccess('confirm')" :disabled="webAccessBusy || !webAccess.canManage" class="px-3 py-2 bg-purple-600 text-white rounded text-sm">{{ $t('webAccess.confirm') }}</button>
-                  <button @click="changeWebAccess('cancel')" :disabled="webAccessBusy || !webAccess.canManage" class="text-sm dark:text-neutral-200">{{ $t('webAccess.cancel') }}</button>
+                  <button @click="changeWebAccess('confirm')" :disabled="webAccessBusy || !webAccess.canManage" class="px-3 py-2 bg-purple-600 text-white rounded text-sm">Confirm policy</button>
+                  <button @click="changeWebAccess('cancel')" :disabled="webAccessBusy || !webAccess.canManage" class="text-sm dark:text-neutral-200">Restore previous policy</button>
                 </div>
               </div>
-              <button @click="loadWebAccess" type="button" class="text-sm text-purple-600 dark:text-purple-400 self-start">{{ $t('webAccess.refresh') }}</button>
+              <button @click="loadWebAccess" type="button" class="text-sm text-purple-600 dark:text-purple-400 self-start">Refresh access status</button>
             </div>
           </section>
 

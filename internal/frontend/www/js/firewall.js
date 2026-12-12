@@ -1,5 +1,5 @@
 /**
- * Firewall feature methods for the Vue 2 application.
+ * Firewall feature methods shared by both frontend entries.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const firewallMethods = {
@@ -18,17 +18,13 @@ async loadFirewallRules() {
       } finally {
         this.firewallRulesLoading = false;
       }
-      // $nextTick must be AFTER finally so firewallRulesLoading=false is already
-      // flushed to DOM before we look for tbody#fw-rules-tbody.
-      this.$nextTick(() => this._initSortable());
+      // The Vue 3 page manages its own Sortable instance.
+      this.$nextTick(() => this._initLegacyFirewallSortable());
     },
 
-    // Initialise (or re-initialise) Sortable.js on the firewall rules tbody.
-    // Called after every loadFirewallRules() via $nextTick so the DOM is up-to-date.
-
-_initSortable() {
+_initLegacyFirewallSortable() {
       if (typeof Sortable === 'undefined') return;
-      const tbody = document.getElementById('fw-rules-tbody');
+      const tbody = this.$refs.legacyFirewallRulesBody;
       if (!tbody) return;
       if (this._sortableInstance) {
         this._sortableInstance.destroy();
@@ -47,13 +43,14 @@ _initSortable() {
           clearTimeout(this._reorderTimer);
           this._reorderTimer = setTimeout(() => {
             const ids = Array.from(tbody.querySelectorAll('tr[data-id]')).map(tr => tr.dataset.id);
-            this._reorderFirewallRules(ids);
+            this.reorderFirewallRules(ids);
           }, 120);
         },
       });
     },
 
-async _reorderFirewallRules(ids) {
+async reorderFirewallRules(ids) {
+      this.firewallRulesLoading = true;
       try {
         await this.api.reorderFirewallRules(ids);
         await this.loadFirewallRules();
@@ -268,7 +265,7 @@ async saveSeparator() {
 
     // Returns inline style for a separator row based on its color value.
 
-_sepRowStyle(color) {
+sepRowStyle(color) {
       const map = {
         '':       { border: '#6b7280', bg: '#f3f4f6', darkBg: '#404040' },
         'red':    { border: '#ef4444', bg: '#fff0f0', darkBg: '#4a1a1a' },
@@ -284,18 +281,18 @@ _sepRowStyle(color) {
       return `background:${bg}; border-left:3px solid ${c.border};`;
     },
 
-_firewallEndpointLabel(ep) {
+firewallEndpointLabel(ep) {
       if (!ep || ep.type === 'any') return 'Any';
       const inv = ep.invert ? 'NOT ' : '';
       let label = '';
-      if (ep.type === 'alias') label = inv + this._aliasLabel(ep.aliasId);
+      if (ep.type === 'alias') label = inv + this.aliasLabel(ep.aliasId);
       else if (ep.type === 'cidr') label = inv + (ep.value || '');
       else label = 'Any';
       if (ep.port) label += ':' + ep.port;
       return label;
     },
 
-_firewallGatewayLabel(rule) {
+firewallGatewayLabel(rule) {
       if (rule.gatewayGroupId) {
         const g = (this.gatewayGroups || []).find(x => x.id === rule.gatewayGroupId);
         return g ? `Group: ${g.name}` : '—';
@@ -307,7 +304,7 @@ _firewallGatewayLabel(rule) {
       return '—';
     },
 
-_firewallActionStyle(action, enabled) {
+firewallActionStyle(action, enabled) {
       if (!enabled) {
         // Disabled rule — muted grey badge regardless of action.
         return 'background:var(--badge-neutral-bg); color:var(--badge-neutral-text);';

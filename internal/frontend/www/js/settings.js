@@ -2,7 +2,6 @@
  * Settings feature methods for the Vue 2 application.
  * Methods intentionally operate on the Vue instance passed as this.
  */
-import { i18n } from './i18n.js';
 
 export const settingsMethods = {
 async loadActiveSessions() {
@@ -86,7 +85,7 @@ async changeWebAccess(action) {
           this._webAccessRefresh = setTimeout(() => this.loadWebAccess(),
             Math.max(0, Date.parse(this.webAccess.state.expiresAt) - Date.now()) + 1000);
         }
-        this.showToast(this.$t(action === 'trial' ? 'webAccess.trialStarted' : 'webAccess.saved'));
+        this.showToast(action === 'trial' ? 'Trial started. Confirm from an allowed connection.' : 'Web access policy updated.');
       } catch (err) {
         this.showToast(err.message, 'error');
       } finally {
@@ -217,10 +216,6 @@ async loadSettings() {
         await this.loadWebAccess();
         await this.loadAliases();
         if (!isCurrent()) return;
-        if (settings.lang && i18n.availableLocales.includes(settings.lang)) {
-          i18n.locale = settings.lang;
-          localStorage.setItem('lang', settings.lang);
-        }
         const { templates } = await this.api.getTemplates();
         if (isCurrent()) this.templates = templates;
       } catch (err) {
@@ -363,11 +358,6 @@ async saveSettings() {
         const updated = await this.api.updateSettings(storable);
         // Merge response back (includes fresh resolvedPublicIP / hostname).
         this.globalSettings = { ...this.globalSettings, ...updated };
-        // Apply language change immediately.
-        if (updated.lang && i18n.availableLocales.includes(updated.lang)) {
-          i18n.locale = updated.lang;
-          localStorage.setItem('lang', updated.lang);
-        }
         this.settingsSaved = true;
         setTimeout(() => { this.settingsSaved = false; }, 2500);
       } catch (err) {

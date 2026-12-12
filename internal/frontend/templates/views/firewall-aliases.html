@@ -59,9 +59,9 @@
                     <span v-else-if="alias.type === 'client-group'">{{ alias.entryCount }} peers</span>
                     <span v-else-if="alias.type === 'domain'">
                       {{ (alias.entries || []).length }} domains ·
-                      <span :class="_domainStatusLabel(alias).tone === 'error' ? 'text-red-500' :
-                                    _domainStatusLabel(alias).tone === 'ok'    ? 'text-green-600' : 'text-gray-400'">
-                        {{ _domainStatusLabel(alias).text }}
+                      <span :class="domainStatusLabel(alias).tone === 'error' ? 'text-red-500' :
+                                    domainStatusLabel(alias).tone === 'ok'    ? 'text-green-600' : 'text-gray-400'">
+                        {{ domainStatusLabel(alias).text }}
                       </span>
                       <button @click="toggleDomainDetails(alias)"
                         class="text-xs text-blue-500 ml-1"
@@ -102,11 +102,11 @@
                       </div>
                       <div class="dark:text-neutral-300">
                         <div class="text-gray-400 dark:text-neutral-500 uppercase" style="font-size:10px;">Last update</div>
-                        {{ _domainTime((alias.domainStatus || {}).lastUpdate) }}
+                        {{ domainTime((alias.domainStatus || {}).lastUpdate) }}
                       </div>
                       <div class="dark:text-neutral-300">
                         <div class="text-gray-400 dark:text-neutral-500 uppercase" style="font-size:10px;">Next update</div>
-                        {{ _domainTime((alias.domainStatus || {}).nextUpdate) }}
+                        {{ domainTime((alias.domainStatus || {}).nextUpdate) }}
                       </div>
                       <div style="flex:1; min-width:180px;">
                         <div class="text-gray-400 dark:text-neutral-500 uppercase" style="font-size:10px;">Domains</div>
@@ -211,11 +211,11 @@
               <!-- Group: member checklist -->
               <div v-if="aliasCreate.type === 'group'">
                 <label class="text-sm font-medium dark:text-neutral-300">Members (host/network aliases)</label>
-                <div v-if="_aliasGroupCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
+                <div v-if="aliasGroupCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
                   No host/network aliases yet. Create them first.
                 </div>
                 <div v-else class="mt-1 rounded" style="border:1px solid var(--light-control-border, #d1d5db); max-height:180px; overflow-y:auto;">
-                  <label v-for="a in _aliasGroupCandidates()" :key="a.id"
+                  <label v-for="a in aliasGroupCandidates()" :key="a.id"
                     class="flex items-center gap-3 text-sm dark:text-neutral-300 cursor-pointer"
                     style="padding:8px 12px; border-bottom:1px solid rgba(0,0,0,0.06);">
                     <input type="checkbox" :value="a.id" v-model="aliasCreate.memberIds" />
@@ -227,11 +227,11 @@
               <!-- Port-Group: member checklist -->
               <div v-if="aliasCreate.type === 'port-group'">
                 <label class="text-sm font-medium dark:text-neutral-300">Members (port aliases)</label>
-                <div v-if="_portAliasCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
+                <div v-if="portAliasCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
                   No port aliases yet. Create them first (type: Port).
                 </div>
                 <div v-else class="mt-1 rounded" style="border:1px solid var(--light-control-border, #d1d5db); max-height:180px; overflow-y:auto;">
-                  <label v-for="a in _portAliasCandidates()" :key="a.id"
+                  <label v-for="a in portAliasCandidates()" :key="a.id"
                     class="flex items-center gap-3 text-sm dark:text-neutral-300 cursor-pointer"
                     style="padding:8px 12px; border-bottom:1px solid rgba(0,0,0,0.06);">
                     <input type="checkbox" :value="a.id" v-model="aliasCreate.memberIds" />
@@ -311,7 +311,7 @@
                 <input v-if="aliasCreate.genSource === 'asn-list'" v-model="aliasCreate.genAsnList"
                   type="text" placeholder="12345,20485,3216"
                   class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm font-mono" />
-                <div v-if="_hasAliasGenerationSource(aliasCreate) && !aliasCreate.file && !aliasCreate.ipsetEntries.trim()" class="ipset-refresh-options">
+                <div v-if="hasAliasGenerationSource(aliasCreate) && !aliasCreate.file && !aliasCreate.ipsetEntries.trim()" class="ipset-refresh-options">
                   <label class="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" v-model="aliasCreate.autoRefreshEnabled">
                     Auto-refresh
@@ -413,11 +413,11 @@
               <!-- Group: member checklist -->
               <div v-if="aliasEdit.type === 'group'">
                 <label class="text-sm font-medium dark:text-neutral-300">Members (host/network aliases)</label>
-                <div v-if="_aliasGroupCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
+                <div v-if="aliasGroupCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
                   No host/network aliases available.
                 </div>
                 <div v-else class="mt-1 rounded" style="border:1px solid var(--light-control-border, #d1d5db); max-height:220px; overflow-y:auto;">
-                  <label v-for="a in _aliasGroupCandidates()" :key="a.id"
+                  <label v-for="a in aliasGroupCandidates()" :key="a.id"
                     class="flex items-center gap-3 text-sm dark:text-neutral-300 cursor-pointer"
                     style="padding:8px 12px; border-bottom:1px solid rgba(0,0,0,0.06);">
                     <input type="checkbox" :value="a.id" v-model="aliasEdit.memberIds" />
@@ -429,11 +429,11 @@
               <!-- Port-Group: member checklist -->
               <div v-if="aliasEdit.type === 'port-group'">
                 <label class="text-sm font-medium dark:text-neutral-300">Members (port aliases)</label>
-                <div v-if="_portAliasCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
+                <div v-if="portAliasCandidates().length === 0" class="text-sm text-gray-400 dark:text-neutral-500 mt-1">
                   No port aliases available.
                 </div>
                 <div v-else class="mt-1 rounded" style="border:1px solid var(--light-control-border, #d1d5db); max-height:220px; overflow-y:auto;">
-                  <label v-for="a in _portAliasCandidates()" :key="a.id"
+                  <label v-for="a in portAliasCandidates()" :key="a.id"
                     class="flex items-center gap-3 text-sm dark:text-neutral-300 cursor-pointer"
                     style="padding:8px 12px; border-bottom:1px solid rgba(0,0,0,0.06);">
                     <input type="checkbox" :value="a.id" v-model="aliasEdit.memberIds" />
@@ -479,7 +479,7 @@
                 <input v-if="aliasEdit.genSource === 'asn-list'" v-model="aliasEdit.genAsnList"
                   type="text" placeholder="12345,20485,3216"
                   class="w-full border border-gray-300 dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-100 rounded px-3 py-2 text-sm font-mono mb-2" />
-                <div v-if="aliasEdit.generatorOpts || _hasAliasGenerationSource(aliasEdit)" class="flex flex-wrap items-center gap-2 my-2">
+                <div v-if="aliasEdit.generatorOpts || hasAliasGenerationSource(aliasEdit)" class="flex flex-wrap items-center gap-2 my-2">
                   <label class="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" v-model="aliasEdit.autoRefreshEnabled">
                     Auto-refresh

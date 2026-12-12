@@ -58,7 +58,7 @@
               <div v-if="routeTestResult" class="mt-2 rounded" style="padding:10px 12px; background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15);">
                 <div class="text-sm" style="display:flex; flex-direction:column; gap:4px;">
                   <div><span class="text-gray-500" style="min-width:80px;display:inline-block;">gateway</span>
-                    <span class="font-mono font-medium">{{ _routeGatewayLabel(routeTestResult.gateway) }}</span></div>
+                    <span class="font-mono font-medium">{{ routeGatewayLabel(routeTestResult.gateway) }}</span></div>
                   <div><span class="text-gray-500" style="min-width:80px;display:inline-block;">dev</span>
                     <span class="font-mono">{{ routeTestResult.dev || '—' }}</span></div>
                 </div>
@@ -87,7 +87,7 @@
               </div>
 
               <!-- Error state -->
-              <div v-if="!kernelRoutesLoading && kernelRoutesError" class="text-sm" class="alert-error">
+              <div v-if="!kernelRoutesLoading && kernelRoutesError" class="text-sm alert-error">
                 ⚠️ Error: {{ kernelRoutesError }}
               </div>
 
@@ -181,7 +181,7 @@
                     <svg style="width:10px;height:10px;" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v1h8v-1zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-1a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v1h-3zM4.75 14.094A5.973 5.973 0 004 17v1H1v-1a3 3 0 013.75-2.906z"/>
                     </svg>
-                    {{ _routeNextHopLabel(route) }}
+                    {{ routeNextHopLabel(route) }}
                   </span>
                   <!-- Gateway badge -->
                   <span class="ui-badge" v-else-if="route.gatewayId"
@@ -189,7 +189,7 @@
                     <svg style="width:10px;height:10px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
                     </svg>
-                    {{ _routeNextHopLabel(route) }}
+                    {{ routeNextHopLabel(route) }}
                   </span>
                   <!-- Manual IP -->
                   <span v-else class="font-mono text-sm text-gray-600 dark:text-neutral-400">

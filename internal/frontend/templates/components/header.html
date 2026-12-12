@@ -8,6 +8,19 @@
             </div>
           </header>
 
+[[ if .Entry ]]
+<section-toolbar v-else ref="sectionToolbar"
+  :server-label="activeServerLabel" :title="sectionTitle" :mobile-nav-open="mobileNavOpen"
+  :show-actions="activePage !== 'settings' && !(activePage === 'routing' && activeRoutingTab !== 'static') && activePage !== 'diagnostics' && !(activePage === 'dashboard' && isCompactViewport)"
+  @toggle-navigation="toggleMobileNav()">
+  <template v-slot:actions>
+[[ template "toolbar-actions" . ]]
+  </template>
+  <template v-slot:tabs>
+[[ template "toolbar-tabs" . ]]
+  </template>
+</section-toolbar>
+[[ else ]]
 <header v-if="!isWizardPage" class="section-toolbar">
   <div class="section-toolbar-row">
             [[ template "mobile-menu-button" . ]]
@@ -17,6 +30,27 @@
       <h1 class="section-title dark:text-neutral-200">{{ sectionTitle }}</h1>
     </div>
     <div v-if="activePage !== 'settings' && !(activePage === 'routing' && activeRoutingTab !== 'static') && activePage !== 'diagnostics' && !(activePage === 'dashboard' && isCompactViewport)" class="section-toolbar-controls" :inert="mobileNavOpen">
+[[ template "toolbar-actions" . ]]
+    </div>
+  </div>
+[[ template "toolbar-tabs" . ]]
+
+</header>
+[[ end ]]
+<div class="app-main-content" :inert="mobileNavOpen" :class="{ 'dashboard-main-content': activePage === 'dashboard' }">
+[[ end ]]
+
+[[ define "mobile-menu-button" ]]
+<button ref="mobileMenuButton" type="button" class="mobile-menu-button"
+  :aria-label="mobileNavOpen ? 'Close navigation' : 'Open navigation'" aria-controls="app-navigation"
+  :aria-expanded="String(mobileNavOpen)" @click="toggleMobileNav()">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+  </svg>
+</button>
+[[ end ]]
+
+[[ define "toolbar-actions" ]]
 <div v-if="activePage === 'dashboard'" class="section-toolbar-actions"><div class="dashboard-toolbar flex items-center justify-between">
 
             <div class="flex gap-2">
@@ -53,7 +87,7 @@
           </div>
 </div>
 <div v-if="activePage === 'interfaces'" class="section-toolbar-actions interfaces-toolbar-actions">
-  <button @click="_resetInterfaceCreate(); showInterfaceCreate = true"
+  <button @click="resetInterfaceCreate(); showInterfaceCreate = true"
     class="btn flex items-center gap-1 rounded-lg text-sm font-medium transition"
     :style="{ background: theme === 'dark' ? '#15803d' : '#16a34a', color: 'white' }"
     title="Create new interface">
@@ -81,7 +115,7 @@
     + New Group
   </button>
 </div>
-<div v-if="activePage === 'firewall-aliases'" class="section-toolbar-actions"><button @click="showAliasCreate = true; _resetAliasCreate()"
+<div v-if="activePage === 'firewall-aliases'" class="section-toolbar-actions"><button @click="showAliasCreate = true; resetAliasCreate()"
               class="bg-blue-600 text-white rounded-lg font-medium text-sm transition btn">
               + Add Alias
             </button>
@@ -115,8 +149,9 @@
 </div>
 
 [[ template "firewall-toolbar" . ]]
-    </div>
-  </div>
+[[ end ]]
+
+[[ define "toolbar-tabs" ]]
 <div class="section-toolbar-tabs" :inert="mobileNavOpen" v-if="activePage === 'interfaces'">
             <!-- "All" dashboard tab: selected when no interface is active -->
             <button @click="activeInterfaceId = null"
@@ -168,17 +203,4 @@
               Port Forwarding
             </button>
           </div>
-
-</header>
-<div class="app-main-content" :inert="mobileNavOpen" :class="{ 'dashboard-main-content': activePage === 'dashboard' }">
-[[ end ]]
-
-[[ define "mobile-menu-button" ]]
-<button ref="mobileMenuButton" type="button" class="mobile-menu-button"
-  :aria-label="mobileNavOpen ? 'Close navigation' : 'Open navigation'" aria-controls="app-navigation"
-  :aria-expanded="String(mobileNavOpen)" @click="toggleMobileNav()">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
-  </svg>
-</button>
 [[ end ]]

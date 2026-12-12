@@ -70,7 +70,69 @@ func readFrontendJavaScript(t *testing.T) string {
 
 func renderedIndex(t *testing.T) ([]byte, error) {
 	t.Helper()
-	return RenderIndex()
+	return renderIndex(buildAssets{})
+}
+
+func TestViteBuildSelectsCompiledShell(t *testing.T) {
+	fsys := fstest.MapFS{
+		"www/build/manifest.json":      {Data: []byte(`{"src/main.js":{"file":"assets/main-a1.js","css":["assets/main-b2.css"]}}`)},
+		"www/build/assets/main-a1.js":  {},
+		"www/build/assets/main-b2.css": {},
+	}
+	build, err := readBuildAssets(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := renderIndex(build)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`<app-shell v-else-if="authenticated === true"`,
+		`v-slot:sidebar`,
+		`<app-sidebar ref="sidebar"`,
+		`<section-toolbar v-else ref="sectionToolbar"`,
+		`<diagnostics-page v-if="activePage === 'diagnostics'"`,
+		`<nat-page v-if="activePage === 'nat'"`,
+		`<routing-page v-if="activePage === 'routing'"`,
+		`<gateways-page v-if="activePage === 'gateways'"`,
+		`<firewall-page v-if="activePage === 'firewall'"`,
+		`<firewall-aliases-page v-if="activePage === 'firewall-aliases'"`,
+		`href="/build/assets/main-b2.css"`,
+		`src="/build/assets/main-a1.js"`,
+	} {
+		if !bytes.Contains(page, []byte(want)) {
+			t.Errorf("compiled frontend does not contain %s", want)
+		}
+	}
+	for _, old := range []string{"vue.min.js", "vue-i18n", "gridstack@10.3.1", "js/legacy.js"} {
+		if bytes.Contains(page, []byte(old)) {
+			t.Errorf("compiled frontend still loads %s", old)
+		}
+	}
+	for _, old := range []string{
+		`<nav id="app-navigation"`,
+		`<header v-if="!isWizardPage" class="section-toolbar"`,
+		`class="diag-utilities-grid"`,
+		`<div v-if="showRouteCreate && activePage === 'routing'"`,
+		`<div v-if="showRouteEdit && activePage === 'routing'"`,
+		`<div v-if="showGatewayCreate"`,
+		`<div v-if="showGroupEdit"`,
+		`<div v-if="showNatRuleCreate && activePage === 'nat'"`,
+		`ref="legacyFirewallRulesBody"`,
+		`<div v-if="showFirewallCreate && activePage === 'firewall'"`,
+		`<div v-if="showAliasCreate && activePage === 'firewall-aliases'"`,
+		`<div v-if="showAliasEdit && activePage === 'firewall-aliases'"`,
+		`<div v-if="showSeparatorModal"`,
+	} {
+		if bytes.Contains(page, []byte(old)) {
+			t.Errorf("compiled frontend also renders legacy markup %s", old)
+		}
+	}
+	delete(fsys, "www/build/assets/main-a1.js")
+	if _, err := readBuildAssets(fsys); err == nil {
+		t.Error("manifest referring to a missing entry should fail")
+	}
 }
 
 func TestFrontendTemplatesParseAndRender(t *testing.T) {
@@ -108,7 +170,7 @@ func TestSidebarLogosAreEmbedded(t *testing.T) {
 }
 
 func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
-	content, err := RenderIndex()
+	content, err := renderIndex(buildAssets{})
 	if err != nil {
 		t.Fatalf("render frontend index: %v", err)
 	}
@@ -125,7 +187,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 		`v-if="showTOTPSetupModal"`,
 		`v-if="showNewTokenModal"`,
 		`src="./js/pwa.js"`,
-		`<script type="module" src="./js/app.js"></script>`,
+		`<script type="module" src="./js/legacy.js"></script>`,
 	} {
 		if !strings.Contains(index, expected) {
 			t.Errorf("rendered frontend does not contain %q", expected)
@@ -133,7 +195,7 @@ func TestFrontendRenderedPagePreservesCriticalDOMContracts(t *testing.T) {
 	}
 	if pwa := strings.Index(index, `src="./js/pwa.js"`); pwa < 0 {
 		t.Fatal("rendered frontend does not contain the PWA helper")
-	} else if app := strings.Index(index, `<script type="module" src="./js/app.js"></script>`); app < pwa {
+	} else if app := strings.Index(index, `<script type="module" src="./js/legacy.js"></script>`); app < pwa {
 		t.Fatal("application module is loaded before the PWA helper")
 	}
 }
@@ -142,7 +204,6 @@ func TestFrontendAppUsesNativeModules(t *testing.T) {
 	app := readEmbedded(t, "www/js/app.js")
 	for _, expected := range []string{
 		"import { API } from './api.js';",
-		"import { i18n } from './i18n.js';",
 		"    bytes,",
 		"...interfaceMethods,",
 		"...pollerMethods,",
@@ -153,7 +214,6 @@ func TestFrontendAppUsesNativeModules(t *testing.T) {
 	}
 	for _, path := range []string{
 		"www/js/api.js",
-		"www/js/i18n.js",
 		"www/js/interfaces.js",
 		"www/js/poller.js",
 	} {
@@ -161,13 +221,7 @@ func TestFrontendAppUsesNativeModules(t *testing.T) {
 			t.Fatalf("read imported frontend module %s: %v", path, err)
 		}
 	}
-	settings, err := assets.ReadFile("www/js/settings.js")
-	if err != nil {
-		t.Fatalf("read settings module: %v", err)
-	}
-	if !strings.Contains(string(settings), "import { i18n } from './i18n.js';") {
-		t.Fatal("settings module does not import the shared i18n instance")
-	}
+
 }
 
 func TestFrontendRefreshPathsHaveRuntimeGuards(t *testing.T) {
@@ -350,11 +404,7 @@ func TestFrontendNavigationThemeAndDashboardDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read index.html: %v", err)
 	}
-	i18nContent, err := assets.ReadFile("www/js/i18n.js")
-	if err != nil {
-		t.Fatalf("read i18n.js: %v", err)
-	}
-	app, index, translations := readFrontendJavaScript(t), string(indexContent), string(i18nContent)
+	app, index := readFrontendJavaScript(t), string(indexContent)
 
 	for _, expected := range []string{
 		`const themes = ['light', 'dark', 'auto'];`,
@@ -381,7 +431,7 @@ func TestFrontendNavigationThemeAndDashboardDefaults(t *testing.T) {
 		`placeholder="10.10.0.0/16"`,
 		`(e.g. 10.10.0.1/24)`,
 		`>Window (sec)</label>`,
-		`:aria-label="$t(` + "`" + `theme.${uiTheme}` + "`" + `)"`,
+		`:aria-label="themeLabel"`,
 		`>{{ uiTheme }}</span>`,
 		`.dashboard-toolbar {`,
 		`position: relative;`,
@@ -409,7 +459,7 @@ func TestFrontendNavigationThemeAndDashboardDefaults(t *testing.T) {
 		"UI_CHART_TYPES", "CHART_COLORS", "uiChartType", "uiShowCharts",
 		"toggleCharts", "updateCharts", "transferTxSeries", "transferRxSeries",
 	} {
-		if strings.Contains(app, obsolete) || strings.Contains(index, obsolete) || strings.Contains(translations, obsolete) {
+		if strings.Contains(app, obsolete) || strings.Contains(index, obsolete) {
 			t.Errorf("legacy peer chart symbol %q is still embedded", obsolete)
 		}
 	}
@@ -1474,7 +1524,7 @@ func TestFrontendPWAIntegration(t *testing.T) {
 	}
 	swSource := string(sw)
 	for _, expected := range []string{
-		"const CACHE_VERSION = 'cascade-static-v2';",
+		"const CACHE_VERSION = 'cascade-static-v3';",
 		"request.mode === 'navigate'",
 		"isDynamicPath(url.pathname)",
 		"caches.delete(key)",
@@ -1511,7 +1561,7 @@ func TestFrontendDomainAliasUI(t *testing.T) {
 		`v-if="aliasEdit.type === 'domain'"`,
 		"Domains (one per line)",
 		"refreshDomainAlias(alias)",
-		"_domainStatusLabel(alias)",
+		"domainStatusLabel(alias)",
 		"domainStatus || {}).ipv4Count",
 		"domainStatus || {}).ipv6Count",
 		"v-model=\"firewallCreate.applyToLocal\"",
@@ -1534,7 +1584,7 @@ func TestFrontendDomainAliasUI(t *testing.T) {
 	}
 
 	for _, expected := range []string{
-		"_domainStatusLabel(alias)",
+		"domainStatusLabel(alias)",
 		"toggleDomainDetails(alias)",
 		"applyToLocal:      Boolean(form.applyToLocal)",
 		"aliasDomainOpenId",

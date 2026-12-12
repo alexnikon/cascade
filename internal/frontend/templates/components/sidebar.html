@@ -12,7 +12,7 @@
             <template v-if="remotes.length">
               <select class="nav-server-select" aria-label="Server" :title="activeServerLabel"
                 :value="activeRemoteId || '__local__'"
-                @change="$event.target.value === '__local__' ? switchToLocal() : switchToRemote(remotes.find(r => r.id === $event.target.value))">
+                @change="selectSidebarServer($event.target.value)">
                 <option value="__local__">🏠 {{ localServerName || (!activeRemoteId ? pageTitle : 'Local') }}</option>
                 <option v-for="r in remotes" :key="r.id" :value="r.id">🌎 {{ r.name }}</option>
               </select>
@@ -75,8 +75,8 @@
               <!-- Theme toggle -->
               <button type="button" @click="toggleTheme"
                 class="flex items-center justify-center h-8 px-2 gap-1.5 rounded-full bg-gray-200 dark:bg-neutral-700 transition"
-                :title="$t(`theme.${uiTheme}`)"
-                :aria-label="$t(`theme.${uiTheme}`)">
+                :title="themeLabel"
+                :aria-label="themeLabel">
                 <svg v-if="uiTheme === 'light'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
                 </svg>
@@ -94,7 +94,7 @@
               <span v-if="requiresPassword"
                 class="text-xs text-gray-400 dark:text-neutral-400 cursor-pointer"
                 @click="logout">
-                {{$t("logout")}}
+                Logout
               </span>
             </div>
             <!-- Version row -->

@@ -5,12 +5,13 @@
 // Bump this value when the set or behavior of cached frontend assets changes.
 // The service worker script itself is served with no-cache so new workers are
 // discovered without relying on a long-lived browser cache entry.
-const CACHE_VERSION = 'cascade-static-v2';
+const CACHE_VERSION = 'cascade-static-v3';
 const STATIC_CACHE = CACHE_VERSION;
 
 const STATIC_PATHS = [
   '/css/',
   '/js/',
+  '/build/assets/',
   '/img/',
   '/docs/',
 ];

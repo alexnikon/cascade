@@ -59,3 +59,25 @@ test('a rejected regeneration leaves the edited list open for retry', async () =
   assert.equal(app.aliasEdit.genAsnList, '64500, 64501, 64502');
   assert.deepEqual(calls.at(-1), ['toast', 'Generation is already running', 'error']);
 });
+
+test('late IPSet entries stay with the editor that requested them', async () => {
+  let resolveEntries;
+  const app = {
+    ...aliasMethods,
+    countries: [],
+    api: {
+      getAliasEntries: () => new Promise(resolve => { resolveEntries = resolve; }),
+    },
+  };
+  const opening = app.openAliasEdit({ id: 'set', name: 'Set', type: 'ipset', entryCount: 1 });
+  assert.equal(app.aliasEdit.ipsetEntriesLoading, true);
+
+  await app.openAliasEdit({ id: 'host', name: 'Host', type: 'host', entries: ['192.0.2.1'] });
+  resolveEntries({ entries: ['198.51.100.0/24'] });
+  await opening;
+
+  assert.equal(app.aliasEdit.id, 'host');
+  assert.equal(app.aliasEdit.entries, '192.0.2.1');
+  assert.equal(app.aliasEdit.ipsetEntries, '');
+  assert.equal(app.aliasEdit.ipsetEntriesLoaded, false);
+});

@@ -18,10 +18,12 @@ diagnosticsURL(path) {
 appendDiagnosticLine(line) {
       this.terminalLines.push(line);
       if (this.terminalLines.length > 2000) this.terminalLines.splice(0, this.terminalLines.length - 2000);
-      this.$nextTick(() => {
-        const el = this.$el && this.$el.querySelector('.ping-terminal');
-        if (el) el.scrollTop = el.scrollHeight;
-      });
+      if (this.$refs.legacyDiagnosticTerminal) {
+        this.$nextTick(() => {
+          const terminal = this.$refs.legacyDiagnosticTerminal;
+          if (terminal) terminal.scrollTop = terminal.scrollHeight;
+        });
+      }
     },
 
 startDiagnosticStream(kind, params) {

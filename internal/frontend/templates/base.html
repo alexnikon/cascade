@@ -6,8 +6,14 @@
   <title>Cascade</title>
   <meta charset="utf-8"/>
   <link href="./css/app.css" rel="stylesheet">
+[[ if .Entry ]]
+[[ range .CSS ]]
+  <link rel="stylesheet" href="/build/[[ . ]]">
+[[ end ]]
+[[ else ]]
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-extra.min.css"/>
+[[ end ]]
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./img/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="./img/apple-touch-icon.png">
@@ -1389,11 +1395,30 @@
 [[ template "first-run" . ]]
 
       <!-- ==================== Main App ==================== -->
+[[ if .Entry ]]
+      <app-shell v-else-if="authenticated === true" :mobile-nav-open="mobileNavOpen"
+        @keydown="onMobileNavKeydown($event)" @close-navigation="closeMobileNav()">
+        <template v-slot:sidebar>
+          <app-sidebar ref="sidebar" logo-dark="[[ sidebarLogo true ]]" logo-light="[[ sidebarLogo false ]]"
+            :theme="theme" :ui-theme="uiTheme" :theme-label="themeLabel"
+            :is-compact-viewport="isCompactViewport" :mobile-nav-open="mobileNavOpen"
+            :remotes="remotes" :active-remote-id="activeRemoteId" :active-server-label="activeServerLabel"
+            :local-server-name="localServerName" :page-title="pageTitle" :settings-server-key="settingsServerKey"
+            :global-settings="globalSettings" :sidebar-menu="sidebarMenu" :active-page="activePage"
+            :requires-password="requiresPassword" :version-info="versionInfo" :update-checking="updateChecking"
+            :update-banner-dismissed="updateBannerDismissed"
+            @select-server="selectSidebarServer($event)" @select-page="switchPage($event)"
+            @copy-public-ip="copyPublicIP()" @toggle-theme="toggleTheme()" @logout="logout()"
+            @check-for-updates="checkForUpdates()" @dismiss-update="updateBannerDismissed = true">
+          </app-sidebar>
+        </template>
+[[ else ]]
       <div v-else-if="authenticated === true" class="flex app-shell"
         :class="{ 'mobile-nav-open': mobileNavOpen }" @keydown="onMobileNavKeydown($event)">
         <div class="app-layout">
 [[ template "sidebar" . ]]
         <div class="app-screen">
+[[ end ]]
 [[ template "header" . ]]
 
 <div class="section-scroll-content" :class="{ 'dashboard-scroll-content': activePage === 'dashboard', 'wizard-scroll-content': isWizardPage }">
@@ -1403,44 +1428,147 @@
   <button type="button" class="ml-2 underline" @click="retryPageData()">Retry</button>
 </div>
 [[ template "dashboard" . ]]
+[[ if .Entry ]]
+<diagnostics-page v-if="activePage === 'diagnostics'" key="page-diagnostics"
+  v-model:ping-host="pingHost" v-model:ping-source="pingSource" v-model:ping-count="pingCount"
+  v-model:ping-size="pingSize" v-model:ping-tos="pingTos" v-model:ping-df="pingDf"
+  v-model:trace-host="traceHost" v-model:trace-source="traceSource" v-model:trace-type="traceType"
+  :theme="theme" :ping-router-ifaces="pingRouterIfaces" :terminal-lines="terminalLines"
+  :ping-running="pingRunning" :trace-running="traceRunning"
+  @start-ping="pingStart()" @stop-ping="pingStop()" @start-trace="traceStart()"
+  @stop-trace="traceStop()" @clear-output="pingClear()">
+</diagnostics-page>
+[[ else ]]
 [[ template "diagnostics" . ]]
+[[ end ]]
 [[ template "interfaces" . ]]
 [[ template "settings" . ]]
+[[ if .Entry ]]
+<gateways-page v-if="activePage === 'gateways'" key="page-gateways"
+  v-model:show-gateway-create="showGatewayCreate" v-model:show-gateway-edit="showGatewayEdit"
+  v-model:show-group-create="showGroupCreate" v-model:show-group-edit="showGroupEdit"
+  :gateways="gateways" :gateway-groups="gatewayGroups" :gateways-loaded="gatewaysLoaded"
+  :gateways-loading="gatewaysLoading" :gateways-error="gatewaysError"
+  :gateway-status-color="gatewayStatusColor" :gateway-status-label="gatewayStatusLabel"
+  :gateway-name-by-id="gatewayNameById" :gateway-status-by-id="gatewayStatusById"
+  :gateway-create="gatewayCreate" :gateway-edit="gatewayEdit" :group-create="groupCreate" :group-edit="groupEdit"
+  :system-interfaces="systemInterfaces" :global-settings="globalSettings" :gateway-mutation-in-flight="gatewayMutationInFlight"
+  @toggle-gateway="toggleGatewayAdminDown" @edit-gateway="openGatewayEdit($event); loadSystemInterfaces()"
+  @delete-gateway="deleteGateway" @create-gateway="createGateway()" @save-gateway="saveGatewayEdit()"
+  @edit-group="openGroupEdit" @delete-group="deleteGatewayGroup"
+  @create-group="createGatewayGroup()" @save-group="saveGroupEdit()"
+  @add-group-gateway="addGroupGatewayEntry" @remove-group-gateway="removeGroupGatewayEntry">
+</gateways-page>
+[[ else ]]
 [[ template "gateways" . ]]
+[[ end ]]
 [[ template "remotes" . ]]
+[[ if .Entry ]]
+<routing-page v-if="activePage === 'routing'" key="page-routing"
+  v-model:routing-table="routingTable" v-model:route-test-src="routeTestSrc" v-model:route-test-ip="routeTestIp"
+  v-model:show-route-create="showRouteCreate" v-model:show-route-edit="showRouteEdit"
+  :active-routing-tab="activeRoutingTab" :routing-tables="routingTables" :kernel-routes="kernelRoutes"
+  :kernel-routes-loading="kernelRoutesLoading" :kernel-routes-error="kernelRoutesError"
+  :route-test-result="routeTestResult" :route-test-matched-rule="routeTestMatchedRule"
+  :route-test-loading="routeTestLoading" :route-test-error="routeTestError"
+  :route-gateway-label="routeGatewayLabel" :route-next-hop-label="routeNextHopLabel"
+  :static-routes="staticRoutes" :route-create="routeCreate" :route-edit="routeEdit"
+  :nat-interfaces="natInterfaces" :gateways="gateways" :gateway-groups="gatewayGroups"
+  @test-route="testRoute()" @load-kernel-routes="loadKernelRoutes()"
+  @create-route="createRoute()" @edit-route="openEditRoute" @save-route="saveEditRoute()"
+  @toggle-route="toggleRoute" @delete-route="deleteRoute">
+</routing-page>
+<nat-page v-if="activePage === 'nat'" key="page-nat"
+  v-model:show-nat-rule-create="showNatRuleCreate" v-model:show-nat-rule-edit="showNatRuleEdit"
+  v-model:show-dnat-modal="showDnatModal" v-model:nat-rule-create="natRuleCreate"
+  v-model:nat-rule-edit="natRuleEdit" v-model:dnat-form="dnatForm"
+  :active-nat-tab="activeNatTab" :nat-rules="natRules" :dnat-rules="dnatRules"
+  :nat-interfaces="natInterfaces" :aliases="aliases" :ip-aliases="natIpAliases()"
+  :nat-rules-loading="natRulesLoading" :dnat-loading="dnatLoading" :dnat-edit-mode="dnatEditMode"
+  :port-pool="globalSettings.portPool" :port-in-pool="portInPool" :nat-rule-type-label="natRuleTypeLabel"
+  @open-alias="openAliasFromBadge" @show-alias-tooltip="showAliasTooltip" @hide-alias-tooltip="hideAliasTooltip"
+  @open-interface="goToInterface" @edit-outbound="openNatRuleEdit" @delete-outbound="deleteNatRule"
+  @toggle-outbound="toggleNatRule" @create-outbound="createNatRule()" @save-outbound="saveNatRule()"
+  @edit-forwarding="openEditDnat" @delete-forwarding="deleteDnat" @toggle-forwarding="toggleDnat"
+  @save-forwarding="saveDnat()">
+</nat-page>
+[[ else ]]
 [[ template "routing" . ]]
 [[ template "nat" . ]]
+[[ end ]]
+[[ if .Entry ]]
+<firewall-aliases-page v-if="activePage === 'firewall-aliases'" key="page-firewall-aliases"
+  v-model:show-alias-create="showAliasCreate" v-model:show-alias-edit="showAliasEdit"
+  :aliases="aliases" :aliases-loading="aliasesLoading" :alias-domain-open-id="aliasDomainOpenId"
+  :alias-refreshing-id="aliasRefreshingId" :alias-generating-id="aliasGeneratingId"
+  :alias-generate-job-status="aliasGenerateJobStatus" :alias-create="aliasCreate" :alias-edit="aliasEdit"
+  :host-and-network-aliases="aliasGroupCandidates()" :port-aliases="portAliasCandidates()"
+  :countries="countries" :theme="theme" :domain-status-label="domainStatusLabel" :domain-time="domainTime"
+  :has-alias-generation-source="hasAliasGenerationSource" @toggle-details="toggleDomainDetails"
+  @edit-alias="openAliasEdit" @delete-alias="deleteAlias" @refresh-domain="refreshDomainAlias"
+  @create-alias="createAlias()" @save-alias="saveAliasEdit()"
+  @generate-alias="startAliasGenerate" @upload-alias="uploadAliasFile">
+</firewall-aliases-page>
+<firewall-page v-if="activePage === 'firewall'" key="page-firewall"
+  v-model:show-firewall-create="showFirewallCreate" v-model:show-firewall-edit="showFirewallEdit"
+  v-model:show-separator-modal="showSeparatorModal" v-model:default-policy="globalSettings.defaultFwPolicy"
+  :firewall-rules="firewallRules" :firewall-rules-loading="firewallRulesLoading"
+  :firewall-pending="firewallPending" :theme="theme" :sep-row-style="sepRowStyle"
+  :alias-label="aliasLabel" :firewall-endpoint-label="firewallEndpointLabel"
+  :firewall-gateway-label="firewallGatewayLabel" :firewall-action-style="firewallActionStyle"
+  :firewall-create="firewallCreate" :firewall-edit="firewallEdit" :firewall-interfaces="firewallInterfaces"
+  :aliases="aliases" :port-aliases="portAliasOptions()" :gateways="gateways" :gateway-groups="gatewayGroups"
+  :separator-edit="separatorEdit" :separator-edit-id="separatorEditId" :separator-colors="separatorColors"
+  @open-alias="openAliasFromBadge" @show-alias-tooltip="showAliasTooltip" @hide-alias-tooltip="hideAliasTooltip"
+  @move-rule="moveFirewallRule" @reorder-rules="reorderFirewallRules" @edit-rule="openFirewallEdit"
+  @delete-rule="deleteFirewallRule" @toggle-rule="toggleFirewallRule"
+  @edit-separator="openEditSeparator" @save-separator="saveSeparator()"
+  @create-rule="createFirewallRule()" @save-rule="saveFirewallEdit()" @save-default-policy="saveDefaultFwPolicy()">
+</firewall-page>
+[[ else ]]
 [[ template "firewall-aliases" . ]]
 [[ template "firewall" . ]]
 [[ template "firewall-modals" . ]]
+[[ end ]]
 [[ template "peer-modals" . ]]
 [[ template "wizards" . ]]
         </div><!-- /section-scroll-content -->
         </div><!-- /app-main-content -->
         </main><!-- /Content Area -->
+[[ if .Entry ]]
+      </app-shell>
+[[ else ]]
           <div v-if="mobileNavOpen" class="mobile-nav-backdrop" aria-hidden="true" @click="closeMobileNav()"></div>
         </div><!-- /app-screen -->
         </div><!-- /app-layout -->
       </div><!-- /authenticated === true && !showFirstRunSetup (flex h-screen) -->
+[[ end ]]
 [[ template "login" . ]]
 [[ template "global-modals" . ]]
 [[ template "monitoring-modal" . ]]
 [[ template "notifications" . ]]
+[[ if not .Entry ]]
 [[ template "separator-modal" . ]]
+[[ end ]]
 
 
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
   <script src="./js/vendor/sortable.min.js"></script>
+[[ if not .Entry ]]
+  <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
   <script src="./js/vendor/vue.min.js"></script>
-  <script src="./js/vendor/vue-i18n.min.js"></script>
+[[ end ]]
   <script src="./js/vendor/apexcharts.min.js"></script>
   <script src="./js/vendor/vue-apexcharts.min.js"></script>
   <script src="./js/vendor/sha256.min.js"></script>
   <script src="./js/vendor/timeago.full.min.js"></script>
   <script src="./js/pwa.js"></script>
-  <script type="module" src="./js/app.js"></script>
+[[ if .Entry ]]
+  <script type="module" src="/build/[[ .Entry ]]"></script>
+[[ else ]]
+  <script type="module" src="./js/legacy.js"></script>
+[[ end ]]
 </body>
 
 </html>
