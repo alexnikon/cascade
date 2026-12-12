@@ -4,6 +4,12 @@ import { GridStack } from 'gridstack';
 import 'gridstack/dist/gridstack.min.css';
 import 'gridstack/dist/gridstack-extra.min.css';
 import WidgetCard from './dashboard/WidgetCard.vue';
+import ServerInfoWidget from './dashboard/ServerInfoWidget.vue';
+import GatewaysWidget from './dashboard/GatewaysWidget.vue';
+import PeersSummaryWidget from './dashboard/PeersSummaryWidget.vue';
+import InterfacesWidget from './dashboard/InterfacesWidget.vue';
+import TrafficWidget from './dashboard/TrafficWidget.vue';
+import NatWidget from './dashboard/NatWidget.vue';
 
 defineOptions({ compatConfig: { MODE: 3 } });
 const props = defineProps({
@@ -11,8 +17,28 @@ const props = defineProps({
   state: String,
   revision: Number,
   label: Function,
+  systemInfo: Object,
+  gateways: Array,
+  gatewaysLoading: Boolean,
+  gatewaysLoaded: Boolean,
+  gatewaysError: String,
+  gatewayStatusColor: Function,
+  gatewayStatusLabel: Function,
+  peers: Array,
+  interfaces: Array,
+  interfacesLoading: Boolean,
+  interfacesLoaded: Boolean,
+  interfacesError: String,
+  natRules: Array,
+  dnatRules: Array,
+  aliases: Array,
+  formatBytes: Function,
+  protocolLabel: Function,
 });
-const emit = defineEmits(['mount-grid', 'destroy-grid', 'scale', 'remove', 'retry']);
+const emit = defineEmits([
+  'mount-grid', 'destroy-grid', 'scale', 'remove', 'retry',
+  'toggle-gateway', 'toggle-outbound', 'toggle-forward',
+]);
 const grid = useTemplateRef('grid');
 
 // GridStack retains DOM references and compares instances by identity.
@@ -38,7 +64,19 @@ onBeforeUnmount(() => emit('destroy-grid'));
             <WidgetCard :widget="w" :label="label(w.type)"
               @scale="emit('scale', w.id, $event)" @remove="emit('remove', w.id)">
               <template #actions><slot name="actions" :w="w" /></template>
-              <slot :w="w" />
+              <ServerInfoWidget v-if="w.type === 'server-info'" :info="systemInfo" :format-bytes="formatBytes" />
+              <GatewaysWidget v-else-if="w.type === 'gateways'" :gateways="gateways"
+                :loading="gatewaysLoading" :loaded="gatewaysLoaded" :error="gatewaysError"
+                :status-color="gatewayStatusColor" :status-label="gatewayStatusLabel"
+                @toggle="emit('toggle-gateway', $event)" />
+              <PeersSummaryWidget v-else-if="w.type === 'peers-summary'" :peers="peers" :interface-count="interfaces.length" />
+              <InterfacesWidget v-else-if="w.type === 'interfaces'" :interfaces="interfaces" :peers="peers"
+                :loading="interfacesLoading" :loaded="interfacesLoaded" :error="interfacesError"
+                :format-bytes="formatBytes" :protocol-label="protocolLabel" />
+              <TrafficWidget v-else-if="w.type === 'traffic'" :peers="peers" :format-bytes="formatBytes" />
+              <NatWidget v-else-if="w.type === 'nat'" :nat-rules="natRules" :dnat-rules="dnatRules" :aliases="aliases"
+                @toggle-outbound="emit('toggle-outbound', $event)" @toggle-forward="emit('toggle-forward', $event)" />
+              <slot v-else :w="w" />
             </WidgetCard>
           </div>
         </div>
@@ -50,3 +88,48 @@ onBeforeUnmount(() => emit('destroy-grid'));
     </div>
   </div>
 </template>
+
+<style>
+.dashboard-page {
+  --dashboard-info-divider: #f3f4f6;
+  --dashboard-summary-surface: var(--light-inset, #f9fafb);
+  --dashboard-summary-label: #6b7280;
+}
+.dark .dashboard-page {
+  --dashboard-info-divider: #525252;
+  --dashboard-summary-surface: #525252;
+  --dashboard-summary-label: #d4d4d4;
+}
+.dashboard-status-toggle {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.dashboard-status-toggle:focus-visible {
+  box-shadow: 0 0 0 3px var(--focus-ring, #60a5fa);
+}
+.dashboard-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.dashboard-summary-tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  gap: 4px;
+  min-width: 80px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--dashboard-summary-surface);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-summary-tile dt { color: var(--dashboard-summary-label); font-size: 0.75rem; line-height: 1rem; }
+.dashboard-summary-traffic .dashboard-summary-tile { min-width: 100px; }
+</style>

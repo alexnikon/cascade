@@ -48,6 +48,10 @@ The migrated pages retry a failed module load once. If the page still fails to l
 
 DashboardPage loads GridStack and its styles on demand. A post-render watcher adopts the grid when both the component and layout are ready. WidgetCard provides the common header, text scale and removal controls. Scoped slots keep widget bodies and specialized actions shared with the direct Go entry during migration. Compact view preserves desktop geometry. New widgets start below the existing rows.
 
+## Stage 9.2 implementation
+
+Server Info, Gateways, Peers Summary, Interfaces, Traffic, and NAT render in Dashboard's lazy Vue 3 module. The widgets use the shared data and actions. The Interfaces widget aggregates transfer counters in one pass over peers, and the Traffic widget computes both totals together. Gateway and NAT status dots are keyboard-operable buttons. The direct Go entry still renders the original widgets.
+
 ## Remote Servers implementation
 
 Remote Servers and its Add, Edit, and Speed Test dialogs use separate Vue 3 components. Remote selection, credential handling, and request routing continue to use the shared application state and existing APIs. The direct Go build retains the legacy templates.

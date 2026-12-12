@@ -1430,8 +1430,16 @@
 [[ if .Entry ]]
 <dashboard-page v-if="activePage === 'dashboard'" key="page-dashboard"
   :state="dashLayoutState" :widgets="dashWidgets" :revision="dashGridRevision"
+  :system-info="dashSystemInfo"
+  :gateways="gateways" :gateways-loading="gatewaysLoading" :gateways-loaded="gatewaysLoaded" :gateways-error="gatewaysError"
+  :gateway-status-color="gatewayStatusColor" :gateway-status-label="gatewayStatusLabel"
+  :peers="allPeers" :interfaces="tunnelInterfaces"
+  :interfaces-loading="interfacesLoading" :interfaces-loaded="interfacesLoaded" :interfaces-error="interfacesError"
+  :nat-rules="natRules" :dnat-rules="dnatRules" :aliases="aliases"
+  :format-bytes="dashFmtBytes" :protocol-label="dashProtoLabel"
   :label="dashWidgetLabel" @mount-grid="dashInitGrid" @destroy-grid="dashDestroyGrid()"
-  @retry="loadDashboard()" @scale="dashAdjustFontScale" @remove="dashRemoveWidget">
+  @retry="loadDashboard()" @scale="dashAdjustFontScale" @remove="dashRemoveWidget"
+  @toggle-gateway="toggleGatewayAdminDown" @toggle-outbound="toggleNatRule" @toggle-forward="toggleDnat">
   <template v-slot:actions="{ w }">
     <template v-if="w.type === 'monitoring'">
       <select v-content-select :value="metricsWidgetPeriod[w.id]||'5m'" @change="metricsOnPeriodChange(w.id, $event.target.value)"

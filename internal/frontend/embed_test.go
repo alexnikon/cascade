@@ -94,6 +94,8 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`<app-sidebar ref="sidebar"`,
 		`<section-toolbar v-else ref="sectionToolbar"`,
 		`<dashboard-page v-if="activePage === 'dashboard'"`,
+		`<template v-if="w.type === 'peers'">`,
+		`<template v-else-if="w.type === 'monitoring'">`,
 		`<diagnostics-page v-if="activePage === 'diagnostics'"`,
 		`<nat-page v-if="activePage === 'nat'"`,
 		`<routing-page v-if="activePage === 'routing'"`,
@@ -120,6 +122,8 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 	for _, old := range []string{
 		`<nav id="app-navigation"`,
 		`<header v-if="!isWizardPage" class="section-toolbar"`,
+		`<template v-if="w.type === 'server-info'">`,
+		`<template v-else-if="w.type === 'nat'">`,
 		`class="diag-utilities-grid"`,
 		`<div v-if="showRouteCreate && activePage === 'routing'"`,
 		`<div v-if="showRouteEdit && activePage === 'routing'"`,
@@ -1661,6 +1665,23 @@ func TestDashboardElasticRangeStaysOutsideGridStack(t *testing.T) {
 	for _, block := range regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatch(index, -1) {
 		if strings.Contains(block[1], ".grid-stack") && regexp.MustCompile(`min-height\s*:\s*(?:calc\(|[^;]*%)`).MatchString(block[2]) {
 			t.Errorf("GridStack cannot parse a computed percentage/calc minimum height: %s", block[0])
+		}
+	}
+}
+
+func TestLegacyDashboardKeepsWidgetBodyChain(t *testing.T) {
+	page, err := renderedIndex(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`<template v-if="w.type === 'server-info'">`,
+		`<template v-else-if="w.type === 'nat'">`,
+		`<template v-else-if="w.type === 'peers'">`,
+		`<template v-else-if="w.type === 'monitoring'">`,
+	} {
+		if !bytes.Contains(page, []byte(want)) {
+			t.Errorf("legacy Dashboard is missing %s", want)
 		}
 	}
 }
