@@ -93,6 +93,7 @@ func TestViteBuildSelectsCompiledShell(t *testing.T) {
 		`v-slot:sidebar`,
 		`<app-sidebar ref="sidebar"`,
 		`<section-toolbar v-else ref="sectionToolbar"`,
+		`<dashboard-page v-if="activePage === 'dashboard'"`,
 		`<diagnostics-page v-if="activePage === 'diagnostics'"`,
 		`<nat-page v-if="activePage === 'nat'"`,
 		`<routing-page v-if="activePage === 'routing'"`,
@@ -1635,7 +1636,18 @@ func TestFrontendDomainAliasUI(t *testing.T) {
 }
 
 func TestDashboardElasticRangeStaysOutsideGridStack(t *testing.T) {
-	index := readEmbedded(t, "www/index.html")
+	legacy, err := renderedIndex(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := string(legacy)
+	page, err := os.ReadFile("src/pages/DashboardPage.vue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`class="dashboard-grid-surface">\s*<div class="grid-stack" id="dashboard-grid"`).Match(page) {
+		t.Fatal("compiled Dashboard lost its elastic scroll surface")
+	}
 	wrapper := regexp.MustCompile(`(?s)<div v-else-if="dashLayoutState === 'ready'" class="dashboard-grid-surface">\s*(?:<!--[^>]*-->\s*)?<div class="grid-stack" id="dashboard-grid">`)
 	if !wrapper.MatchString(index) {
 		t.Fatal("dashboard grid is not inside its dedicated elastic scroll surface")

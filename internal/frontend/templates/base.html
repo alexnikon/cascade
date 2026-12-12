@@ -1427,7 +1427,41 @@
   Some data could not be loaded.
   <button type="button" class="ml-2 underline" @click="retryPageData()">Retry</button>
 </div>
+[[ if .Entry ]]
+<dashboard-page v-if="activePage === 'dashboard'" key="page-dashboard"
+  :state="dashLayoutState" :widgets="dashWidgets" :revision="dashGridRevision"
+  :label="dashWidgetLabel" @mount-grid="dashInitGrid" @destroy-grid="dashDestroyGrid()"
+  @retry="loadDashboard()" @scale="dashAdjustFontScale" @remove="dashRemoveWidget">
+  <template v-slot:actions="{ w }">
+    <template v-if="w.type === 'monitoring'">
+      <select v-content-select :value="metricsWidgetPeriod[w.id]||'5m'" @change="metricsOnPeriodChange(w.id, $event.target.value)"
+        class="text-xs dark:text-neutral-300 rounded"
+        style="cursor:pointer;"
+        :style="{ color: theme==='dark'?'#d4d4d4':'#374151' }">
+        <option value="5m">5m</option>
+        <option value="1h">1h</option>
+        <option value="6h">6h</option>
+        <option value="24h">24h</option>
+        <option value="7d">7d</option>
+        <option value="30d">30d</option>
+      </select>
+      <button @click="metricsOpenConfig(w.id)" title="Configure graphs"
+        style="opacity:0.6; background:none; border:none; cursor:pointer; padding:0 3px; line-height:1; color:inherit; font-size:0.85rem;">⚙</button>
+    </template>
+    <button v-if="w.type === 'peers'" type="button"
+      @pointerdown.stop @mousedown.stop @touchstart.stop
+      @click.stop="dashPeersViewDirty(w.id) ? dashSavePeersView(w.id) : dashResetPeersView(w.id)"
+      class="dash-peers-view-action"
+      :class="{ 'is-dirty': dashPeersViewDirty(w.id) }"
+      :title="dashPeersViewDirty(w.id) ? 'Save filter and sort' : 'Reset filter and sort'">{{ dashPeersViewDirty(w.id) ? 'Save' : 'Reset' }}</button>
+  </template>
+  <template v-slot:default="{ w }">
+    [[ template "dashboard-body" . ]]
+  </template>
+</dashboard-page>
+[[ else ]]
 [[ template "dashboard" . ]]
+[[ end ]]
 [[ if .Entry ]]
 <diagnostics-page v-if="activePage === 'diagnostics'" key="page-diagnostics"
   v-model:ping-host="pingHost" v-model:ping-source="pingSource" v-model:ping-count="pingCount"

@@ -44,7 +44,9 @@ The legacy Firewall Aliases and Routing templates now call methods with public V
 
 The migrated pages retry a failed module load once. If the page still fails to load, it offers a full reload to fetch the current build. Reload requires confirmation because the current tab may contain unsaved work.
 
-Schedule the Dashboard migration last, after the remaining frontend and PWA work.
+## Stage 9.1 implementation
+
+DashboardPage loads GridStack and its styles on demand. A post-render watcher adopts the grid when both the component and layout are ready. WidgetCard provides the common header, text scale and removal controls. Scoped slots keep widget bodies and specialized actions shared with the direct Go entry during migration. Compact view preserves desktop geometry. New widgets start below the existing rows.
 
 ## Remote Servers implementation
 

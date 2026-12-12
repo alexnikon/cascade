@@ -291,3 +291,39 @@ test('only the active GridStack instance may save resized geometry', async () =>
   assert.equal(saved[0][0].h, 5);
   assert.equal(saved[0][0].title, 'B');
 });
+
+test('the compiled dashboard schedules grid adoption after layout load and reset', async () => {
+  const { state } = fixture();
+  const saved = [{ id: 'old', type: 'traffic', x: 2, y: 6, w: 4, h: 4, fontScale: 1.2 }];
+  Object.assign(state, {
+    $options: { componentDashboard: true },
+    authenticated: true,
+    dashGridRevision: 0,
+    natRules: [{}], dnatRules: [{}], aliases: [{}],
+    api: {
+      async getDashboardWidgets() { return { widgets: saved }; },
+      async putDashboardWidgets() {},
+    },
+    dashInitGrid() { assert.fail('the page must mount before grid adoption'); },
+  });
+  await state.loadDashboard();
+  assert.equal(state.dashGridRevision, 1);
+  assert.deepEqual(state.dashWidgets, saved);
+  state.dashResetLayout();
+  assert.equal(state.dashGridRevision, 2);
+  assert.deepEqual(state.dashWidgets, state.dashDefaultWidgets());
+});
+
+test('adding a widget persists once even during initial grid save suppression', () => {
+  const { state } = fixture();
+  const writes = [];
+  Object.assign(state, {
+    dashWidgets: [{ id: 'old', type: 'traffic', x: 0, y: 4, w: 6, h: 5 }],
+    $nextTick(callback) { callback(); },
+    api: { async putDashboardWidgets(widgets) { writes.push(widgets); } },
+  });
+  state.dashAddWidget('nat');
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0][1].y, 9);
+  assert.equal(writes[0][1].type, 'nat');
+});

@@ -1,7 +1,4 @@
 import { configureCompat, createApp, defineAsyncComponent } from 'vue';
-import { GridStack } from 'gridstack';
-import 'gridstack/dist/gridstack.min.css';
-import 'gridstack/dist/gridstack-extra.min.css';
 import { retryPageLoad } from './page-loading.mjs';
 import AppShell from './AppShell.vue';
 import AppSidebar from './components/AppSidebar.vue';
@@ -12,7 +9,7 @@ import { appOptions } from '../www/js/app.js';
 // The remaining page markup still uses Vue 2 template and instance APIs.
 // Keep compatibility scoped to this transitional entry point.
 configureCompat({ MODE: 2 });
-window.GridStack = GridStack;
+appOptions.componentDashboard = true;
 const app = createApp(appOptions);
 app.component('app-shell', AppShell);
 app.component('app-sidebar', AppSidebar);
@@ -21,6 +18,7 @@ function loadPage(loader) {
   return defineAsyncComponent({ loader, errorComponent: PageLoadError, onError: retryPageLoad });
 }
 
+app.component('dashboard-page', loadPage(() => import('./pages/DashboardPage.vue')));
 app.component('diagnostics-page', loadPage(() => import('./pages/DiagnosticsPage.vue')));
 app.component('nat-page', loadPage(() => import('./pages/NatPage.vue')));
 app.component('firewall-page', loadPage(() => import('./pages/FirewallPage.vue')));

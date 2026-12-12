@@ -1,5 +1,5 @@
 /**
- * Dashboard feature methods for the Vue 2 application.
+ * Dashboard feature methods shared by both frontend entries.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const dashboardMethods = {
@@ -35,13 +35,17 @@ async loadDashboard() {
           else this.metricsLoadHistory(w.id, key, period);
         }
       }
+      if (this.$options?.componentDashboard) {
+        this.dashGridRevision++;
+        return;
+      }
       await this.$nextTick();
       if (isCurrent()) this.dashInitGrid();
     },
 
-dashInitGrid() {
+dashInitGrid(element, createGrid) {
       this.dashDestroyGrid();
-      const el = document.getElementById('dashboard-grid');
+      const el = element || document.getElementById('dashboard-grid');
       if (!el) return;
 
       // Responsive GridStack teardown can leave gs-1 classes and compact DOM
@@ -67,7 +71,8 @@ dashInitGrid() {
       // which would cause dashSaveLayout to overwrite correct positions with wrong ones.
       // We use a flag to suppress saves during init and enable them after a short delay.
       this._dashSaveEnabled = false;
-      const grid = GridStack.init({
+      const init = createGrid || ((options, target) => GridStack.init(options, target));
+      const grid = init({
         column: 12,
         columnOpts: {
           breakpointForWindow: true,
@@ -89,7 +94,7 @@ dashInitGrid() {
       this.dashGrid = grid;
 
       // Enable saving after GridStack's init-time change events have all fired
-      setTimeout(() => {
+      this._dashGridTimer = setTimeout(() => {
         if (this.dashGrid !== grid) return;
         this._dashSaveEnabled = true;
         this.dashInitResizeObservers();
@@ -101,6 +106,8 @@ dashInitGrid() {
     },
 
 dashDestroyGrid() {
+      if (this._dashGridTimer) clearTimeout(this._dashGridTimer);
+      this._dashGridTimer = null;
       this._dashSaveEnabled = false;
       const grid = this.dashGrid;
       this.dashGrid = null;
@@ -199,17 +206,25 @@ dashWidgetLabel(type) {
 
 dashAddWidget(type) {
       const id = 'w-' + type + '-' + Date.now();
-      const newW = { id, type, x: 0, y: 0, w: 4, h: 4 };
+      const bottom = this.dashWidgets.reduce((end, widget) => Math.max(end, widget.y + widget.h), 0);
+      const newW = { id, type, x: 0, y: bottom, w: 4, h: 4 };
       this.dashWidgets.push(newW);
+      this.api.putDashboardWidgets(this.dashWidgets).catch(console.error);
       this.$nextTick(() => {
         if (!this.dashGrid) return;
         // Vue has rendered the new item; tell GridStack to adopt it
         const el = document.querySelector(`[gs-id="${id}"]`);
         if (el) {
-          this.dashGrid.makeWidget(el);
+          const saving = this._dashSaveEnabled;
+          this._dashSaveEnabled = false;
+          try {
+            this.dashGrid.makeWidget(el);
+          } finally {
+            this._dashSaveEnabled = saving;
+          }
           // Observe the new widget for resize scaling
           if (this._dashResizeObs) {
-            const content = el.querySelector('.grid-stack-item-content');
+            const content = el.querySelector('.monitoring-body');
             if (content) this._dashResizeObs.observe(content);
           }
         }
@@ -236,6 +251,10 @@ dashResetLayout() {
       const defaults = this.dashDefaultWidgets();
       this.dashWidgets = defaults;
       this.api.putDashboardWidgets(defaults).catch(console.error);
+      if (this.$options?.componentDashboard) {
+        this.dashGridRevision++;
+        return;
+      }
       // Wait for Vue to render the new items, then init GridStack
       const generation = this._dashboardLoadGeneration;
       this.$nextTick(() => {

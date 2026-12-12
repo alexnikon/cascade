@@ -115,6 +115,7 @@ export const appOptions = {
     // ── Dashboard ──────────────────────────────────────────────────────────────
     dashLayoutState: 'loading',
     dashWidgets: [],          // [{id, type, x, y, w, h}]
+    dashGridRevision: 0,
     dashGrid: null,           // GridStack instance
     dashShowAddMenu: false,
     dashSystemInfo: null,

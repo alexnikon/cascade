@@ -53,6 +53,21 @@
                   <div class="dash-card-body" :class="{ 'monitoring-body': w.type === 'monitoring', 'monitoring-body-fit': w.type === 'monitoring' && (w.graphs || []).length <= 2 }"
                     :style="{ zoom: w.type !== 'monitoring' && w.fontScale ? w.fontScale : null }">
 
+                    [[ template "dashboard-body" . ]]
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div><!-- /dashboard-grid-surface -->
+          </div><!-- /dashboard-scroll -->
+        </div><!-- /activePage === 'dashboard' -->
+
+        <!-- ============================================================== -->
+[[ end ]]
+
+[[ define "dashboard-body" ]]
                     <!-- ── server-info ── -->
                     <template v-if="w.type === 'server-info'">
                       <div v-if="dashSystemInfo" style="display:flex; flex-direction:column; gap:8px;">
@@ -412,15 +427,4 @@
                     <template v-else>
                       <div class="text-sm text-gray-400 dark:text-neutral-500">Unknown widget type: {{ w.type }}</div>
                     </template>
-
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          </div><!-- /dashboard-grid-surface -->
-          </div><!-- /dashboard-scroll -->
-        </div><!-- /activePage === 'dashboard' -->
-
-        <!-- ============================================================== -->
 [[ end ]]
