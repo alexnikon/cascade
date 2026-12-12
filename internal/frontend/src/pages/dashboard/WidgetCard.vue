@@ -12,13 +12,13 @@ defineEmits(['scale', 'remove']);
           <slot name="actions" />
           <template v-if="widget.type !== 'monitoring'">
             <button @click="$emit('scale', -0.1)" title="Smaller text"
-              style="opacity:0.55; background:none; border:none; cursor:pointer; padding:0 2px; line-height:1; color:inherit; font-size:0.8rem;">−</button>
+              style="opacity:0.55; background:none; border:none; cursor:pointer; padding:0 2px; line-height:1; color:inherit; font-size:0.8rem;" class="icon-action">−</button>
             <span style="opacity:0.4; font-size:0.65rem; min-width:2.2em; text-align:center;">{{ Math.round((widget.fontScale || 1) * 100) }}%</span>
             <button @click="$emit('scale', 0.1)" title="Larger text"
-              style="opacity:0.55; background:none; border:none; cursor:pointer; padding:0 2px; line-height:1; color:inherit; font-size:0.8rem;">+</button>
+              style="opacity:0.55; background:none; border:none; cursor:pointer; padding:0 2px; line-height:1; color:inherit; font-size:0.8rem;" class="icon-action">+</button>
           </template>
           <button @click="$emit('remove')" title="Remove widget"
-            style="opacity:0.5; background:none; border:none; cursor:pointer; padding:0; line-height:1; color:inherit; margin-left:2px;">✕</button>
+            style="opacity:0.5; background:none; border:none; cursor:pointer; padding:0; line-height:1; color:inherit; margin-left:2px;" class="icon-action">✕</button>
         </div>
       </div>
       <div class="dash-card-body" :class="{

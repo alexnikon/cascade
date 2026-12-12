@@ -106,13 +106,13 @@ watch(() => props.terminalLines, () => {
       <!-- Action buttons -->
       <div class="diag-utility-actions" style="display:flex; gap:8px;">
         <button @click="$emit('start-ping')" :disabled="pingRunning || !pingHost.trim()"
-          class="ui-standard-action text-sm text-white rounded"
+          class="action-primary ui-standard-action text-sm text-white rounded"
           style="border:none; cursor:pointer; font-weight:500;"
           :style="{ background: pingRunning || !pingHost.trim() ? '#6b7280' : '#2563eb', cursor: pingRunning || !pingHost.trim() ? 'not-allowed' : 'pointer' }">
           {{ pingRunning ? 'Pinging…' : 'Ping' }}
         </button>
         <button v-if="pingRunning" @click="$emit('stop-ping')"
-          class="text-sm rounded"
+          class="action-danger text-sm rounded"
           style="padding:7px 16px; border:none; cursor:pointer; font-weight:500; background:#ef4444; color:#fff;">
           Stop
         </button>
@@ -167,13 +167,13 @@ watch(() => props.terminalLines, () => {
       <!-- Action buttons -->
       <div class="diag-utility-actions" style="display:flex; gap:8px;">
         <button @click="$emit('start-trace')" :disabled="traceRunning || !traceHost.trim()"
-          class="ui-standard-action text-sm text-white rounded"
+          class="action-primary ui-standard-action text-sm text-white rounded"
           style="border:none; cursor:pointer; font-weight:500;"
           :style="{ background: traceRunning || !traceHost.trim() ? '#6b7280' : '#2563eb', cursor: traceRunning || !traceHost.trim() ? 'not-allowed' : 'pointer' }">
           {{ traceRunning ? 'Tracing…' : traceType === 'mtr' ? 'Run MTR' : 'Traceroute' }}
         </button>
         <button v-if="traceRunning" @click="$emit('stop-trace')"
-          class="text-sm rounded"
+          class="action-danger text-sm rounded"
           style="padding:7px 16px; border:none; cursor:pointer; font-weight:500; background:#ef4444; color:#fff;">
           Stop
         </button>

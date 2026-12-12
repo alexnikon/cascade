@@ -454,7 +454,6 @@ func TestFrontendDarkThemeHasReadableTextDefaults(t *testing.T) {
 		`text-red-600 dark:text-red-400`,
 		`class="toast-card"`,
 		`:aria-live="toast.type === 'error' ? 'assertive' : 'polite'"`,
-		`theme === 'dark' ? 'padding:4px 20px; color:#d4d4d4;'`,
 	} {
 		if !strings.Contains(index, expected) {
 			t.Errorf("index.html does not contain dark-theme safeguard %q", expected)
@@ -595,24 +594,23 @@ func TestFrontendUsesConsistentButtonRadius(t *testing.T) {
 			t.Errorf("app.css does not preserve intentional inline radius %s", radius)
 		}
 	}
-	if !strings.Contains(css, "button.ui-tab-button {\n  border-radius: 0 !important;") {
-		t.Error("app.css does not remove the radius from tab buttons")
-	}
-	if !strings.Contains(css, "button.interface-filter-button {\n  border-radius: 0.5rem !important;") {
-		t.Error("app.css does not preserve the Interfaces filter radius")
+	for _, expected := range []string{
+		"min-block-size: var(--form-control-height, 25px) !important;",
+		"border-radius: var(--form-field-radius) !important;",
+		"#app .auth-screen { --form-control-height: 35px; }",
+		`[aria-pressed="true"]`,
+	} {
+		if !strings.Contains(css, expected) {
+			t.Errorf("app.css does not contain shared button contract %q", expected)
+		}
 	}
 	if got := strings.Count(index, `class="interface-filter-button font-medium transition text-sm"`); got != 2 {
 		t.Errorf("Interfaces filter button count = %d, want 2", got)
 	}
-	if got := strings.Count(strings.ReplaceAll(index, "btn interface-import-button ", "btn "), `class="btn flex items-center gap-1 rounded-lg text-sm font-medium transition"`); got != 2 {
-		t.Errorf("Interfaces primary action button count = %d, want 2", got)
-	}
 	for _, expected := range []string{
-		`.awg-generator-segmented button.is-active {`,
-		`.dark .awg-generator-segmented button.is-active {`,
-		`.awg-generator-segmented button.is-active {`,
-		`background: #16a34a;`,
-		`border-radius: 7px;`,
+		`button @click="resetInterfaceCreate(); showInterfaceCreate = true"`,
+		`class="btn interface-import-button`,
+		`.awg-generator-footer-row, .awg-generator-actions {`,
 		`@click="generateForm.protocolVersion='2.0'" :class="{ 'is-active': generateForm.protocolVersion === '2.0' }"`,
 		`class="rounded-lg overflow-hidden dark:border-neutral-500"`,
 	} {
@@ -785,8 +783,8 @@ func TestInterfacesPeerStatusAndEditHover(t *testing.T) {
 		`grid-auto-columns: var(--row-action-size);`,
 		`grid-auto-flow: column;`,
 		`.dark .peer-action-group,`,
-		`.peer-action-button:not(.icon-delete):not(:disabled):not(.is-disabled):hover,`,
-		`color: var(--accent-blue, #2563eb) !important;`,
+		`:is(.peer-action-button, .interface-peer-action, .icon-action):not(:disabled, .is-disabled):active`,
+		`filter: brightness(0.85);`,
 		`.peer-action-button:focus-visible,`,
 		`pointer-events: none;`,
 	} {
@@ -1229,8 +1227,6 @@ func TestFrontendLoginAndLayoutRegressions(t *testing.T) {
 		`awg-generator-footer`,
 		`class="firewall-toolbar section-toolbar-actions"`,
 		`class="section-toolbar"`,
-		`#app .section-toolbar :is(.section-toolbar-controls, .section-toolbar-tabs) button {`,
-		"block-size: 32px;\n    min-block-size: 32px;\n    padding: 0 12px;",
 		`.app-main.section-layout { display: flex; flex-direction: column; overflow: hidden; }`,
 		`<meta name="color-scheme" content="light dark">`,
 		`window.applyCascadeTheme = (theme, mediaQuery = systemScheme) => {`,

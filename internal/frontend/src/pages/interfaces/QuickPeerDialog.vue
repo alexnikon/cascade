@@ -61,8 +61,7 @@ const showQuickPeerCreate = defineModel('showQuickPeerCreate');
           <label class="block text-sm font-medium dark:text-neutral-300">Client Group</label>
           <button @click="inlineGroupShowQuick = !inlineGroupShowQuick; inlineGroupInput = ''"
             title="Create new group"
-            class="flex items-center justify-center w-5 h-5 rounded text-white text-sm font-bold leading-none"
-            style="background:#16a34a; flex-shrink:0;">+</button>
+            class="action-primary shrink-0 text-sm font-bold">+</button>
         </div>
         <div v-if="inlineGroupShowQuick" class="flex gap-2 mb-2">
           <input v-model="inlineGroupInput"
@@ -72,7 +71,7 @@ const showQuickPeerCreate = defineModel('showQuickPeerCreate');
             @keyup.esc="inlineGroupShowQuick = false; inlineGroupInput = ''"
             class="flex-1 px-2 py-1 border rounded text-sm dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
           <button @click="createInlineClientGroup()"
-            class="px-2 py-1 rounded text-white text-sm"
+            class="action-primary px-2 py-1 rounded text-white text-sm"
             style="background:#16a34a;">Add</button>
         </div>
         <select v-content-select v-model="peerCreateGroupId"

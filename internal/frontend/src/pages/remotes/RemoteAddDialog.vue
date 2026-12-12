@@ -15,7 +15,7 @@ defineEmits([
   <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel modal-panel-md">
     <div class="modal-header flex items-center justify-between">
       <h2 class="text-lg font-semibold dark:text-neutral-200">Add Remote Server</h2>
-      <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200" style="font-size:1.25rem; line-height:1;">✕</button>
+      <button @click="$emit('close')" class="icon-action text-gray-400" style="font-size:1.25rem; line-height:1;">✕</button>
     </div>
     <div class="modal-body">
       <!-- Step 1: credentials -->
@@ -109,7 +109,7 @@ defineEmits([
         class="rounded-lg text-sm font-medium btn dark:text-neutral-300 modal-action modal-action-cancel"
         style="background:#f3f4f6;">Cancel</button>
       <button @click="$emit('add')" :disabled="remoteAddLoading"
-        class="text-white rounded-lg text-sm font-medium btn"
+        class="action-primary text-white rounded-lg text-sm font-medium btn"
         :style="remoteAddLoading ? 'background:#9ca3af; cursor:not-allowed;' : 'background:#2563eb;'">
         {{ remoteAddLoading ? 'Connecting…' : (remoteAddNeedsTotp ? 'Verify & Add' : 'Add Server') }}
       </button>

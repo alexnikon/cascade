@@ -39,23 +39,17 @@ const staticRouteTables = computed(() => props.routingTables.filter(table => tab
         <label class="text-sm font-medium dark:text-neutral-300">Next-hop</label>
         <div class="flex gap-1 mt-1">
           <button @click="form.viaMode = 'manual'"
-            :style="form.viaMode === 'manual'
-              ? 'background:#2563eb;color:#fff;border:1px solid #2563eb;'
-              : 'background:transparent;color:#6b7280;border:1px solid var(--light-control-border, #d1d5db);'"
+            :aria-pressed="form.viaMode === 'manual'"
             style="flex:1;padding:5px 0;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">
             Manual IP
           </button>
           <button @click="form.viaMode = 'gateway'"
-            :style="form.viaMode === 'gateway'
-              ? 'background:#059669;color:#fff;border:1px solid #059669;'
-              : 'background:transparent;color:#6b7280;border:1px solid var(--light-control-border, #d1d5db);'"
+            :aria-pressed="form.viaMode === 'gateway'"
             style="flex:1;padding:5px 0;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">
             Gateway
           </button>
           <button @click="form.viaMode = 'group'"
-            :style="form.viaMode === 'group'
-              ? 'background:#d97706;color:#fff;border:1px solid #d97706;'
-              : 'background:transparent;color:#6b7280;border:1px solid var(--light-control-border, #d1d5db);'"
+            :aria-pressed="form.viaMode === 'group'"
             style="flex:1;padding:5px 0;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">
             GW Group
           </button>

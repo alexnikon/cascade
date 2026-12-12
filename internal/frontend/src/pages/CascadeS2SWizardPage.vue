@@ -79,10 +79,10 @@ const activePage = defineModel('activePage');
         <div style="display:flex; gap:8px;">
           <button @click="wizardS2S.addRemoteMode = 'password'"
                   style="flex:1; padding:6px; border-radius:6px; font-size:0.8rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.addRemoteMode === 'password' ? 'border-color:#3b82f6; background:#eff6ff; color:#1d4ed8;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">Login / Password</button>
+                  :aria-pressed="wizardS2S.addRemoteMode === 'password'">Login / Password</button>
           <button @click="wizardS2S.addRemoteMode = 'token'"
                   style="flex:1; padding:6px; border-radius:6px; font-size:0.8rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.addRemoteMode === 'token' ? 'border-color:#3b82f6; background:#eff6ff; color:#1d4ed8;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">API Token</button>
+                  :aria-pressed="wizardS2S.addRemoteMode === 'token'">API Token</button>
         </div>
         <template v-if="wizardS2S.addRemoteMode === 'password'">
           <input v-model="wizardS2S.addRemoteUser" type="text" placeholder="Username"
@@ -101,7 +101,7 @@ const activePage = defineModel('activePage');
       </div>
       <div style="display:flex; gap:8px; margin-top:12px;">
         <button @click="wizardS2SAddRemote" :disabled="wizardS2S.addRemoteLoading"
-                style="padding:7px 16px; border-radius:6px; border:none; cursor:pointer; font-size:0.85rem; background:#3b82f6; color:#fff; font-weight:600;">
+                style="padding:7px 16px; border-radius:6px; border:none; cursor:pointer; font-size:0.85rem; background:#3b82f6; color:#fff; font-weight:600;" class="action-primary">
           {{ wizardS2S.addRemoteLoading ? 'Connecting…' : 'Add' }}
         </button>
         <button @click="wizardS2S.showAddRemote = false"
@@ -111,7 +111,7 @@ const activePage = defineModel('activePage');
     </div>
 
     <div style="display:flex; justify-content:flex-end;">
-      <button class="ui-standard-action text-sm" @click="wizardS2S.step = 2"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardS2S.step = 2"
               :disabled="!wizardS2S.remoteId"
               style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#3b82f6; color:#fff;"
               :style="!wizardS2S.remoteId ? 'opacity:0.4;cursor:not-allowed;' : ''">Next →</button>
@@ -151,7 +151,7 @@ const activePage = defineModel('activePage');
     <div style="display:flex; justify-content:space-between;">
       <button class="ui-standard-action text-sm" @click="wizardS2S.step = 1" style="border-radius:8px; cursor:pointer; background:transparent;"
               :style="{ border: '1px solid ' + (theme==='dark' ? '#525252' : 'var(--light-control-border, #d1d5db)'), color: theme==='dark' ? '#9ca3af' : '#6b7280' }">← Back</button>
-      <button class="ui-standard-action text-sm" @click="wizardS2S.step = 3" :disabled="!wizardS2S.selectedIfaceIds.length"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardS2S.step = 3" :disabled="!wizardS2S.selectedIfaceIds.length"
               style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#3b82f6; color:#fff;">Next →</button>
     </div>
   </div><!-- /step 2 -->
@@ -192,7 +192,7 @@ const activePage = defineModel('activePage');
     <div style="display:flex; justify-content:space-between;">
       <button class="ui-standard-action text-sm" @click="wizardS2S.step = 2" style="border-radius:8px; cursor:pointer; background:transparent;"
               :style="{ border: '1px solid ' + (theme==='dark' ? '#525252' : 'var(--light-control-border, #d1d5db)'), color: theme==='dark' ? '#9ca3af' : '#6b7280' }">← Back</button>
-      <button class="ui-standard-action text-sm" @click="wizardS2S.step = 4" style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#3b82f6; color:#fff;">Next →</button>
+      <button class="action-primary ui-standard-action text-sm" @click="wizardS2S.step = 4" style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#3b82f6; color:#fff;">Next →</button>
     </div>
   </div><!-- /step 3 -->
 
@@ -226,13 +226,13 @@ const activePage = defineModel('activePage');
         <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;">
           <button @click="wizardS2S.protocol = 'wireguard'"
                   style="padding:8px; border-radius:6px; font-size:0.85rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.protocol === 'wireguard' ? 'border-color:#3b82f6; background:#eff6ff; color:#1d4ed8;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">WireGuard</button>
+                  :aria-pressed="wizardS2S.protocol === 'wireguard'">WireGuard</button>
           <button @click="wizardS2S.protocol = 'amneziawg-2.0'"
                   style="padding:8px; border-radius:6px; font-size:0.85rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.protocol === 'amneziawg-2.0' ? 'border-color:#3b82f6; background:#eff6ff; color:#1d4ed8;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">AWG 2.0</button>
+                  :aria-pressed="wizardS2S.protocol === 'amneziawg-2.0'">AWG 2.0</button>
           <button @click="wizardS2S.protocol = 'amneziawg-3.1'"
                   style="padding:8px; border-radius:6px; font-size:0.85rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.protocol === 'amneziawg-3.1' ? 'border-color:#16a34a; background:#f0fdf4; color:#15803d;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">AWG 3.1</button>
+                  :aria-pressed="wizardS2S.protocol === 'amneziawg-3.1'">AWG 3.1</button>
         </div>
       </div>
       <!-- MSS clamping -->
@@ -246,10 +246,10 @@ const activePage = defineModel('activePage');
         <div style="display:flex; gap:8px;">
           <button @click="wizardS2S.fallback = 'drop'"
                   style="flex:1; padding:7px; border-radius:6px; font-size:0.85rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.fallback === 'drop' ? 'border-color:#ef4444; background:#fef2f2; color:#b91c1c;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">Drop (secure)</button>
+                  :aria-pressed="wizardS2S.fallback === 'drop'">Drop (secure)</button>
           <button @click="wizardS2S.fallback = 'allow'"
                   style="flex:1; padding:7px; border-radius:6px; font-size:0.85rem; cursor:pointer; border:2px solid;"
-                  :style="wizardS2S.fallback === 'allow' ? 'border-color:#10b981; background:#f0fdf4; color:#065f46;' : 'border-color:var(--light-control-border, #d1d5db); background:transparent; color:#6b7280;'">Allow (failover)</button>
+                  :aria-pressed="wizardS2S.fallback === 'allow'">Allow (failover)</button>
         </div>
       </div>
       <!-- Names -->
@@ -299,7 +299,7 @@ const activePage = defineModel('activePage');
     <div style="display:flex; justify-content:space-between;">
       <button class="ui-standard-action text-sm" @click="wizardS2S.step = 3" style="border-radius:8px; cursor:pointer; background:transparent;"
               :style="{ border: '1px solid ' + (theme==='dark' ? '#525252' : 'var(--light-control-border, #d1d5db)'), color: theme==='dark' ? '#9ca3af' : '#6b7280' }">← Back</button>
-      <button class="ui-standard-action text-sm" @click="wizardS2S.step = 5; wizardS2SApply()"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardS2S.step = 5; wizardS2SApply()"
               style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#10b981; color:#fff;">
         Apply ✓
       </button>
@@ -383,17 +383,17 @@ const activePage = defineModel('activePage');
       <div v-if="wizardS2S.createdLocalIfaceId" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span class="text-sm dark:text-neutral-200">Local interface: {{ wizardS2S.localIfaceName }}</span>
         <button @click="activePage = 'interfaces'; activeInterfaceId = wizardS2S.createdLocalIfaceId"
-                style="padding:5px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.8rem; font-weight:600; background:#10b981; color:#fff;">Open</button>
+                style="padding:5px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.8rem; font-weight:600; background:#10b981; color:#fff;" class="action-primary">Open</button>
       </div>
       <div v-if="wizardS2S.createdGatewayId" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span class="text-sm dark:text-neutral-200">Gateway: {{ wizardS2S.gatewayName }}</span>
         <button @click="activePage = 'gateways'"
-                style="padding:5px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.8rem; font-weight:600; background:#6366f1; color:#fff;">Open</button>
+                style="padding:5px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.8rem; font-weight:600; background:#6366f1; color:#fff;" class="action-primary">Open</button>
       </div>
       <div v-if="wizardS2S.createdFwRuleId" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span class="text-sm dark:text-neutral-200">PBR rule: {{ wizardS2S.fwRuleName }}</span>
         <button @click="activePage = 'firewall'"
-                style="padding:5px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.8rem; font-weight:600; background:#6366f1; color:#fff;">Open</button>
+                style="padding:5px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.8rem; font-weight:600; background:#6366f1; color:#fff;" class="action-primary">Open</button>
       </div>
     </div>
 
@@ -402,7 +402,7 @@ const activePage = defineModel('activePage');
               style="padding:9px 20px; border-radius:8px; cursor:pointer; font-size:0.85rem; font-weight:600; background:transparent;"
               :style="{ border: '1px solid ' + (theme==='dark' ? '#525252' : 'var(--light-control-border, #d1d5db)'), color: theme==='dark' ? '#9ca3af' : '#6b7280' }">← Run again</button>
       <button @click="activePage = 'interfaces'"
-              style="padding:9px 20px; border-radius:8px; border:none; cursor:pointer; font-size:0.85rem; font-weight:600; background:#3b82f6; color:#fff;">Go to Interfaces</button>
+              style="padding:9px 20px; border-radius:8px; border:none; cursor:pointer; font-size:0.85rem; font-weight:600; background:#3b82f6; color:#fff;" class="action-primary">Go to Interfaces</button>
     </div>
   </div><!-- /step 5 -->
 

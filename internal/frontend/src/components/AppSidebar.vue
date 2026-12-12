@@ -29,7 +29,6 @@ defineEmits([
 ]);
 
 const element = ref(null);
-const hoverPage = ref(null);
 defineExpose({ element });
 </script>
 
@@ -93,10 +92,8 @@ defineExpose({ element });
       <!-- Regular menu item -->
       <button v-else
         @click="$emit('select-page', page.id)"
-        @mouseenter="hoverPage = page.id"
-        @mouseleave="hoverPage = null"
+        :aria-current="activePage === page.id ? 'page' : undefined"
         :class="activePage === page.id ? 'bg-gray-200 dark:bg-neutral-600 text-gray-900 dark:text-white font-semibold' : 'text-gray-600 dark:text-neutral-400'"
-        :style="hoverPage === page.id && activePage !== page.id ? 'background-color: rgba(0,0,0,0.05);' : ''"
         class="w-full text-left text-sm cursor-pointer rounded transition"
         style="padding: 10px 12px; margin-bottom: 2px; display: block;">
         {{ page.label }}
@@ -174,7 +171,7 @@ defineExpose({ element });
           ↑ {{ versionInfo.latestVersion }}
         </span>
         <button @click="$emit('dismiss-update')" title="Dismiss"
-          style="display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; border:none; background:rgba(0,0,0,0.15); color:#9ca3af; font-size:10px; cursor:pointer; padding:0; line-height:1;">×</button>
+          style="display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; border:none; background:rgba(0,0,0,0.15); color:#9ca3af; font-size:10px; cursor:pointer; padding:0; line-height:1;" class="icon-action">×</button>
       </span>
     </div>
   </div>

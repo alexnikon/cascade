@@ -28,14 +28,6 @@ button[style*="border-radius: 7px"] {
   border-radius: 7px !important;
 }
 
-button.ui-tab-button {
-  border-radius: 0 !important;
-}
-
-button.interface-filter-button {
-  border-radius: 0.5rem !important;
-}
-
 .user-identity {
   align-items: center;
   display: flex;
@@ -448,28 +440,6 @@ button.interface-filter-button {
 :root { --list-separator: var(--light-divider, #e5e7eb); }
 .dark { --list-separator: rgba(255, 255, 255, 0.07); }
 
-/* Destructive actions retain their meaning in either appearance. */
-button.button-danger,
-.dark button.button-danger {
-  background: #dc2626 !important;
-  color: #fff !important;
-  border-color: transparent !important;
-  border-radius: 6px;
-  cursor: pointer;
-}
-button.button-danger:hover:not(:disabled),
-.dark button.button-danger:hover:not(:disabled) {
-  background: #b91c1c !important;
-  color: #fff !important;
-}
-button.button-danger:focus-visible {
-  outline: 2px solid #ef4444;
-  outline-offset: 2px;
-}
-button.button-danger:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 button.button-danger svg { color: inherit; }
 
 button.widget-remove-button { min-width: 20px; min-height: 20px; }
@@ -561,22 +531,18 @@ button.rule-switch[aria-checked="true"] { background: #16a34a; }
 .dark .interface-peer-action {
   background: transparent !important;
   border: 0 !important;
-  transition: color 150ms ease;
+  transition: filter 120ms ease-out, translate 120ms ease-out;
 }
 button.icon-delete,
-.dark button.icon-delete,
-button.icon-delete:hover:not(:disabled),
-.dark button.icon-delete:hover:not(:disabled) {
+.dark button.icon-delete {
   background: transparent !important;
   border: 0 !important;
-  color: #dc2626 !important;
+  color: var(--action-danger-ink) !important;
 }
-.peer-action-button:not(.icon-delete):not(:disabled):not(.is-disabled):hover,
-.dark .peer-action-button:not(.icon-delete):not(:disabled):not(.is-disabled):hover,
-.interface-peer-action:hover,
-.dark .interface-peer-action:hover {
-  background: transparent !important;
-  color: var(--accent-blue, #2563eb) !important;
+:is(.peer-action-button, .interface-peer-action, .icon-action):not(:disabled, .is-disabled):active {
+  translate: 0 1px;
+  filter: brightness(0.85);
+  transition-duration: 0s;
 }
 .peer-action-button:focus-visible,
 .interface-peer-action:focus-visible,
@@ -607,36 +573,6 @@ button.icon-delete:hover:not(:disabled),
   .settings-card-table td.api-token-actions { padding-right: 0; }
   .settings-card-table td.api-token-actions > button { justify-self: end; }
 }
-
-/* Consistent modal actions, including legacy dialogs with inline colors. */
-button.modal-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: 40px;
-  padding: 8px 16px !important;
-  border: 1px solid transparent !important;
-  border-radius: 6px !important;
-  font-size: 14px !important;
-  font-weight: 400 !important;
-  line-height: 20px;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-button.modal-action-cancel {
-  background: transparent !important;
-  color: #374151 !important;
-  border-color: #d1d5db !important;
-}
-.dark button.modal-action-cancel { color: #e5e5e5 !important; border-color: #737373 !important; }
-button.modal-action-cancel:hover:not(:disabled) { background: #f9fafb !important; }
-.dark button.modal-action-cancel:hover:not(:disabled) { background: #525252 !important; }
-button.modal-action-save { background: #9333ea !important; color: #fff !important; }
-button.modal-action-save:hover:not(:disabled) { background: #7e22ce !important; }
-button.modal-action:disabled { opacity: 0.5; cursor: not-allowed; }
-button.modal-action:focus-visible { outline: 2px solid var(--accent-blue, #2563eb); outline-offset: 2px; }
-@media (max-width: 1023px) { button.modal-action { min-height: 44px; } }
 
 /* Kernel routes use one header band and aligned, evenly spaced columns. */
 .kernel-routes-table-scroll { overflow-x: auto; border-radius: 6px; }
@@ -681,12 +617,8 @@ select.content-select,
   transition: background-color 150ms ease, color 150ms ease;
 }
 .dark .interface-transfer-tab { background: #525252; color: #e5e5e5; }
-.interface-transfer-tab:hover { background: #d1d5db; }
-.dark .interface-transfer-tab:hover { background: #636366; }
 .interface-transfer-tab.is-active { background: #2563eb; color: #fff; }
 .dark .interface-transfer-tab.is-active { background: var(--accent-blue); }
-.interface-transfer-tab.is-active:hover { background: #1d4ed8; }
-.dark .interface-transfer-tab.is-active:hover { background: #0071e3; }
 .interface-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .interface-file-name { min-width: 0; overflow-wrap: anywhere; }
 .interface-file-button {
@@ -705,8 +637,6 @@ select.content-select,
   transition: background-color 150ms ease;
 }
 .dark .interface-file-button { border-color: #737373; color: #e5e5e5; }
-.interface-file-button:hover { background: #f3f4f6; }
-.dark .interface-file-button:hover { background: #525252; }
 .interface-transfer-tab:focus-visible,
 .interface-file-button:focus-visible,
 .interface-file-button:focus-within { outline: 2px solid var(--accent-blue, #2563eb); outline-offset: 2px; }
@@ -714,8 +644,6 @@ select.content-select,
 .interface-transfer-warning { background: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border); }
 .interface-transfer-success { background: var(--badge-green-bg); color: var(--badge-green-text); }
 .interface-transfer-info { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
-button.interface-transfer-download { background: #059669 !important; color: #fff !important; }
-button.interface-transfer-download:hover:not(:disabled) { background: #047857 !important; }
 @media (max-width: 1023px) { .interface-import-tabs { padding: 16px 16px 0; } }
 
 /* Let adjacent controls wrap before squeezing a select's label. */
@@ -840,7 +768,6 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   padding-inline: 8px;
   border-radius: var(--form-field-radius);
 }
-#app .auth-field input { min-block-size: 44px; }
 #app :is(input, select, textarea, button, .btn):focus-visible {
   outline: 2px solid var(--control-focus);
   outline-offset: 2px;
@@ -848,35 +775,6 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 #app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--action-primary); }
 #app :is(input, select, textarea):disabled { cursor: not-allowed; opacity: 0.65; }
 
-#app :is(button, a, label).text-white:is(.bg-purple-600, .bg-indigo-600, .bg-blue-600),
-#app :is(button.modal-action-save, .auth-primary, .interface-import-button, .ui-primary-action) {
-  background-color: var(--action-primary) !important;
-}
-#app :is(button, a, label).text-white:is(.bg-purple-600, .bg-indigo-600, .bg-blue-600):hover:not(:disabled),
-#app :is(button.modal-action-save, .auth-primary, .interface-import-button, .ui-primary-action):hover:not(:disabled) {
-  background-color: var(--action-primary-hover) !important;
-}
-#app button.text-white:is(.bg-red-600, .bg-red-700) { background-color: var(--action-danger); }
-#app button.text-white:is(.bg-red-600, .bg-red-700):hover:not(:disabled) { background-color: var(--action-danger-hover); }
-#app :is(button.modal-action, button.py-2.text-white, .interface-import-button) {
-  min-block-size: var(--control-action-height);
-  border-radius: var(--control-radius) !important;
-}
-#app button.modal-action-cancel {
-  border-color: var(--border-color) !important;
-  color: var(--control-text) !important;
-}
-#app :is(.interfaces-toolbar-actions button, .settings-page button, .settings-page label.system-backup-action, button.ui-standard-action) {
-  box-sizing: border-box;
-  min-block-size: 32px;
-  padding: 0 12px;
-  line-height: 20px;
-}
-@media (max-width: 767px), (pointer: coarse) {
-  #app :is(.interfaces-toolbar-actions button, .settings-page button, .settings-page label.system-backup-action, button.ui-standard-action) {
-    min-block-size: 38px;
-  }
-}
 #app :is(.ui-badge, .user-badge) {
   border-radius: var(--badge-radius);
   line-height: 1.4;
@@ -887,15 +785,11 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 @media (max-width: 767px), (pointer: coarse) {
   html:root {
     --control-field-height: 44px;
-    --control-action-height: 44px;
   }
   #app :is(input, select, textarea) { max-inline-size: 100%; }
 }
 
 /* Keep form columns stable while values are edited. */
-#app .app-root:not(.dashboard-control-sizes) .auth-screen {
-  --form-control-height: 35px;
-}
 #app .app-root:not(.dashboard-control-sizes) :is(input:not([type]), input:is([type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="password"], [type="number"], [type="date"], [type="datetime-local"], [type="time"]), select:not([multiple]):not([size])) {
   block-size: var(--form-control-height);
   min-block-size: var(--form-control-height);
@@ -996,7 +890,7 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
 .toast-icon { color: var(--toast-accent); background: var(--toast-tint); border-radius: var(--control-radius); }
 .toast-message { font-size: 0.875rem; line-height: 1.45; overflow-wrap: anywhere; }
 .toast-dismiss { color: inherit; cursor: pointer; }
-.toast-dismiss:hover { background: var(--input-bg); }
+.toast-dismiss:active { background: var(--input-bg); }
 .toast-dismiss:focus-visible { outline-offset: -2px !important; }
 .toast-progress {
   position: absolute;
@@ -1069,4 +963,71 @@ button.interface-transfer-download:hover:not(:disabled) { background: #047857 !i
   height: 7px;
   border-radius: 50%;
   background-color: var(--status-yellow, #b45309);
+}
+
+/* Text actions share the dimensions of single-line fields. Icon controls keep
+   their own hit areas and switches keep their track and thumb dimensions. */
+:is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:where(
+  .peer-action-button, .interface-peer-action, .icon-action, .mobile-menu-button,
+  .toast-dismiss, .rule-switch, .gateway-toggle, .dashboard-status-toggle
+)) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  block-size: auto !important;
+  min-block-size: var(--form-control-height, 25px) !important;
+  padding: 2px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--form-field-radius) !important;
+  background: var(--button-current-fill, var(--button-fill, var(--action-secondary))) !important;
+  color: var(--button-current-ink, var(--button-ink, var(--control-text))) !important;
+  line-height: 19px !important;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 120ms ease-out !important;
+}
+
+:is(#app, #pwa-update) :where(button, .interface-file-button, label.system-backup-action, a.btn):is(
+  .ui-primary-action, .action-primary, .auth-primary, .modal-action-save,
+  .interface-import-button, .interface-transfer-download, .system-backup-action,
+  .firewall-choice.is-selected, .is-active, .is-selected,
+  [aria-pressed="true"], [aria-current="page"],
+  .text-white:is(.bg-blue-600, .bg-indigo-600, .bg-purple-600, .bg-violet-600, .bg-green-600, .bg-yellow-500)
+) {
+  --button-fill: var(--action-primary);
+  --button-ink: #fff;
+}
+
+:is(#app, #pwa-update) :where(button, a.btn):is(
+  .button-danger, .action-danger, .text-white:is(.bg-red-500, .bg-red-600, .bg-red-700)
+) {
+  --button-fill: var(--action-danger);
+  --button-ink: #fff;
+}
+
+:is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:disabled, [aria-disabled="true"]):active {
+  --button-current-fill: color-mix(in srgb, var(--button-fill, var(--action-secondary)) 85%, black);
+  transition-duration: 0s !important;
+}
+
+:is(#app, #pwa-update) :is(button, .interface-file-button, a.btn):is(:disabled, [aria-disabled="true"]) {
+  --button-current-fill: var(--action-disabled);
+  --button-current-ink: var(--action-disabled-ink);
+  cursor: not-allowed;
+}
+
+#app .app-nav-menu button { justify-content: flex-start; }
+
+#app .auth-screen { --form-control-height: 35px; }
+#app .auth-field input {
+  block-size: var(--form-control-height);
+  min-block-size: var(--form-control-height);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn) {
+    transition: none !important;
+  }
 }

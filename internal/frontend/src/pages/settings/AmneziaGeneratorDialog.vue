@@ -223,12 +223,11 @@ const showGenerateModal = defineModel('showGenerateModal');
                 <button type="button" @click="useGeneratedInForm()" :disabled="generatingParams || savingGeneratedTemplate" class="py-2 border border-purple-400 text-purple-600 dark:text-purple-400 dark:border-purple-500 rounded text-sm transition">Edit details</button>
                 <button type="button" @click="saveGeneratedTemplate()" :disabled="!generateForm.saveName.trim() || generatingParams || savingGeneratedTemplate" class="py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded text-sm font-medium transition modal-action modal-action-save">{{ savingGeneratedTemplate ? 'Saving...' : 'Save & Close' }}</button>
               </div>
-              <div class="flex gap-2">
+              <div class="awg-generator-footer-row">
                 <button type="button" @click="showGenerateModal = false" :disabled="generatingParams || savingGeneratedTemplate"
                   class="modal-action modal-action-cancel">Cancel</button>
                 <button type="button" @click="generateParams()" :disabled="generatingParams || savingGeneratedTemplate"
-                  class="w-full py-2 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-60 text-white rounded font-medium text-sm transition flex items-center justify-center gap-2"
-                  style="min-height:42px;">
+                  class="action-primary text-sm font-medium">
                   <svg v-if="generatingParams" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>

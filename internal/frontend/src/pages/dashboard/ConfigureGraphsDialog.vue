@@ -26,7 +26,6 @@ onBeforeUnmount(() => dialog.value.close());
     <form @submit.prevent="emit('save')">
       <header class="monitoring-config-header">
         <h3 id="configure-graphs-title" class="text-base font-semibold dark:text-neutral-100">Configure Graphs</h3>
-        <button type="button" aria-label="Close" class="text-lg text-gray-500 dark:text-neutral-300" @click="emit('close')">✕</button>
       </header>
       <div class="monitoring-config-content">
         <label class="monitoring-config-label" for="monitoring-widget-title">Widget Title</label>
@@ -66,7 +65,7 @@ onBeforeUnmount(() => dialog.value.close());
 .monitoring-config {
   inset: min(40px, 6vh) 0 auto;
   width: min(420px, calc(100% - 32px));
-  max-height: calc(100% - min(80px, 12vh));
+  max-height: none;
   margin: 0 auto;
   padding: 0;
   border: 0;
@@ -76,9 +75,11 @@ onBeforeUnmount(() => dialog.value.close());
 .monitoring-config form {
   display: flex;
   flex-direction: column;
-  max-height: inherit;
+  max-height: calc(100vh - min(80px, 12vh));
+  max-height: calc(100dvh - min(80px, 12dvh));
 }
 .monitoring-config-content {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -86,6 +87,7 @@ onBeforeUnmount(() => dialog.value.close());
 .monitoring-config-header,
 .monitoring-config-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
 }

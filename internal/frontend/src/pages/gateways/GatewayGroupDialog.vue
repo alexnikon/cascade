@@ -69,7 +69,7 @@ defineEmits(['cancel', 'save', 'add-gateway', 'remove-gateway']);
                 class="ml-1 px-1 py-1 text-sm border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200">
             </div>
             <button @click="$emit('remove-gateway', idx)"
-              class="button-danger p-1">✕</button>
+              class="icon-action button-danger p-1">✕</button>
           </div>
         </div>
       </div>

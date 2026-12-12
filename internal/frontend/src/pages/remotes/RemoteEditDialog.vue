@@ -15,7 +15,7 @@ defineEmits([
     <div class="modal-header flex items-center justify-between">
       <h2 id="remote-edit-title" class="text-lg font-semibold dark:text-neutral-200">Edit Remote Server</h2>
       <button type="button" @click="$emit('close')" :disabled="remoteEdit.saving" aria-label="Close"
-        class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200" style="font-size:1.25rem; line-height:1;">✕</button>
+        class="icon-action text-gray-400" style="font-size:1.25rem; line-height:1;">✕</button>
     </div>
     <div class="modal-body">
       <div v-if="remoteEdit.error" class="alert-error" role="alert">{{ remoteEdit.error }}</div>
@@ -51,7 +51,7 @@ defineEmits([
         class="rounded-lg text-sm font-medium btn dark:text-neutral-300 modal-action modal-action-cancel"
         style="background:#f3f4f6;">Cancel</button>
       <button type="submit" :disabled="remoteEdit.saving || (remoteEditNeedsConfirmation(remoteEdit) && !remoteEdit.confirmTokenReuse)"
-        class="text-white rounded-lg text-sm font-medium btn"
+        class="action-primary text-white rounded-lg text-sm font-medium btn"
         :style="remoteEdit.saving || (remoteEditNeedsConfirmation(remoteEdit) && !remoteEdit.confirmTokenReuse) ? 'background:#9ca3af; cursor:not-allowed;' : 'background:#2563eb;'">
         {{ remoteEdit.saving ? 'Saving…' : 'Save Changes' }}
       </button>

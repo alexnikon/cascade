@@ -79,7 +79,7 @@ const activePage = defineModel('activePage');
     </div>
 
     <div style="display:flex; justify-content:flex-end;">
-      <button class="ui-standard-action text-sm" @click="wizardUplink.step = 2"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardUplink.step = 2"
               :disabled="!wizardUplink.confText.trim() || !wizardUplink.ifaceName.trim()"
               style="border-radius:7px; border:none; font-weight:600; cursor:pointer; font-size:0.9rem;"
               :style="(!wizardUplink.confText.trim() || !wizardUplink.ifaceName.trim())
@@ -163,7 +163,7 @@ const activePage = defineModel('activePage');
       </div>
       <div style="display:flex; gap:8px;">
         <button @click="wizardUplinkInlineCreate" :disabled="wizardUplink.inlineIfaceCreating"
-                style="padding:6px 16px; border-radius:6px; border:none; cursor:pointer; font-size:0.85rem; font-weight:600; background:#2563eb; color:#fff;">
+                style="padding:6px 16px; border-radius:6px; border:none; cursor:pointer; font-size:0.85rem; font-weight:600; background:#2563eb; color:#fff;" class="action-primary">
           {{ wizardUplink.inlineIfaceCreating ? 'Creating…' : 'Create' }}
         </button>
         <button @click="wizardUplink.showInlineCreate = false"
@@ -199,7 +199,7 @@ const activePage = defineModel('activePage');
               :style="{ background: theme==='dark' ? '#404040' : '#f3f4f6', color: theme==='dark' ? '#e5e5e5' : '#374151' }">
         ← Back
       </button>
-      <button class="ui-standard-action text-sm" @click="wizardUplink.step = 3"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardUplink.step = 3"
               :disabled="wizardUplink.selectedIfaceIds.length === 0"
               style="border-radius:7px; border:none; font-weight:600; cursor:pointer; font-size:0.9rem;"
               :style="wizardUplink.selectedIfaceIds.length === 0
@@ -275,7 +275,7 @@ const activePage = defineModel('activePage');
               :style="{ background: theme==='dark' ? '#404040' : '#f3f4f6', color: theme==='dark' ? '#e5e5e5' : '#374151' }">
         ← Back
       </button>
-      <button class="ui-standard-action text-sm" @click="wizardUplink.step = 4"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardUplink.step = 4"
               style="border-radius:7px; border:none; font-weight:600; cursor:pointer; background:#2563eb; color:#fff;">
         Next →
       </button>
@@ -354,7 +354,7 @@ const activePage = defineModel('activePage');
               :style="{ background: theme==='dark' ? '#404040' : '#f3f4f6', color: theme==='dark' ? '#e5e5e5' : '#374151' }">
         ← Back
       </button>
-      <button class="ui-standard-action text-sm" @click="wizardUplink.step = 5; wizardUplinkApply()"
+      <button class="action-primary ui-standard-action text-sm" @click="wizardUplink.step = 5; wizardUplinkApply()"
               style="border-radius:7px; border:none; font-weight:600; cursor:pointer; background:#16a34a; color:#fff;">
         Apply →
       </button>
@@ -403,7 +403,7 @@ const activePage = defineModel('activePage');
       Fatal: {{ wizardUplink.fatalError }}
       <div style="margin-top:10px;">
         <button @click="wizardUplink.step = 1; wizardUplinkInit()"
-                style="padding:6px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.83rem; background:#dc2626; color:#fff; font-weight:600;">
+                style="padding:6px 14px; border-radius:6px; border:none; cursor:pointer; font-size:0.83rem; background:#dc2626; color:#fff; font-weight:600;" class="action-danger">
           Start over
         </button>
       </div>
@@ -418,32 +418,32 @@ const activePage = defineModel('activePage');
           <div v-if="wizardUplink.createdIfaceId" style="display:flex; justify-content:space-between; align-items:center;">
             <span class="dark:text-neutral-300">Interface: {{ wizardUplink.ifaceName }}</span>
             <button @click="activePage = 'interfaces'; activeInterfaceId = wizardUplink.createdIfaceId"
-                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#16a34a; color:#fff;">Open</button>
+                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#16a34a; color:#fff;" class="action-primary">Open</button>
           </div>
           <div v-if="wizardUplink.createdSrcAliasId" style="display:flex; justify-content:space-between; align-items:center;">
             <span class="dark:text-neutral-300">Alias: {{ wizardUplink.srcAliasName }}</span>
             <button @click="activePage = 'firewall-aliases'"
-                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;">Open</button>
+                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;" class="action-primary">Open</button>
           </div>
           <div v-if="wizardUplink.createdDstAliasId" style="display:flex; justify-content:space-between; align-items:center;">
             <span class="dark:text-neutral-300">Alias: {{ wizardUplink.dstAliasName }}</span>
             <button @click="activePage = 'firewall-aliases'"
-                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;">Open</button>
+                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;" class="action-primary">Open</button>
           </div>
           <div v-if="wizardUplink.createdGatewayId" style="display:flex; justify-content:space-between; align-items:center;">
             <span class="dark:text-neutral-300">Gateway: {{ wizardUplink.gatewayName }}</span>
             <button @click="activePage = 'gateways'"
-                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;">Open</button>
+                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;" class="action-primary">Open</button>
           </div>
           <div v-if="wizardUplink.createdFwRuleId" style="display:flex; justify-content:space-between; align-items:center;">
             <span class="dark:text-neutral-300">Firewall rule: {{ wizardUplink.fwRuleName }}</span>
             <button @click="activePage = 'firewall'"
-                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;">Open</button>
+                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;" class="action-primary">Open</button>
           </div>
           <div v-if="wizardUplink.createdNatRuleId" style="display:flex; justify-content:space-between; align-items:center;">
             <span class="dark:text-neutral-300">NAT rule: {{ wizardUplink.natRuleName }}</span>
             <button @click="activePage = 'nat'"
-                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;">Open</button>
+                    style="padding:3px 10px; border-radius:5px; border:none; cursor:pointer; font-size:0.78rem; background:#2563eb; color:#fff;" class="action-primary">Open</button>
           </div>
         </div>
       </div>
@@ -454,7 +454,7 @@ const activePage = defineModel('activePage');
           Set up another
         </button>
         <button @click="activePage = 'interfaces'"
-                style="padding:9px 24px; border-radius:7px; border:none; cursor:pointer; font-size:0.9rem; font-weight:600; background:#2563eb; color:#fff;">
+                style="padding:9px 24px; border-radius:7px; border:none; cursor:pointer; font-size:0.9rem; font-weight:600; background:#2563eb; color:#fff;" class="action-primary">
           Go to Interfaces
         </button>
       </div>

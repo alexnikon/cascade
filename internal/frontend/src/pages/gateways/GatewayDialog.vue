@@ -137,7 +137,7 @@ defineEmits(['cancel', 'save']);
             :key="rule.v"
             @click="form.monitorRule = rule.v"
             class="px-3 py-1 text-xs rounded border dark:border-neutral-500"
-            :style="form.monitorRule === rule.v ? 'background:#7c3aed; color:#fff; border-color:#7c3aed;' : 'background:transparent;'">
+            :aria-pressed="form.monitorRule === rule.v">
             {{rule.l}}
           </button>
         </div>

@@ -2,29 +2,25 @@
 <div v-if="activePage === 'firewall'" class="firewall-toolbar section-toolbar-actions">
       <!-- Add buttons -->
       <button @click="openAddSeparator()"
-        class="text-white rounded-lg font-medium text-sm btn"
-        style="background:#6b7280;">
-        + Separator
+        class="font-medium text-sm">
+        Separator
       </button>
       <button @click="openFirewallCreate()"
-        class="text-white rounded-lg font-medium text-sm btn"
-        style="background:#2563eb;">
-        + Add Rule
+        class="action-primary font-medium text-sm">
+        Add Rule
       </button>
       <!-- Divider -->
       <div :style="theme === 'dark' ? 'background:#525252;' : 'background:var(--light-divider, #e5e7eb);'"
         style="width:1px; height:24px; margin:0 4px;"></div>
       <!-- Apply / Discard -->
       <button @click="discardFirewallChanges()" v-if="firewallPending"
-        class="text-white rounded-lg font-medium text-sm btn"
-        style="background:#ef4444;">
+        class="action-danger font-medium text-sm">
         Discard
       </button>
       <button @click="applyFirewallRules()"
         :disabled="!firewallPending || firewallApplying"
-        class="text-white rounded-lg font-medium text-sm btn"
-        :style="(firewallPending && !firewallApplying) ? 'background:#16a34a;' : 'background:#9ca3af; cursor:not-allowed;'">
-        {{ firewallApplying ? 'Applying…' : 'Apply ▶' }}
+        class="action-primary font-medium text-sm">
+        {{ firewallApplying ? 'Applying…' : 'Apply' }}
       </button>
 
 </div>

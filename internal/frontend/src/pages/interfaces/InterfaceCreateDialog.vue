@@ -26,16 +26,12 @@ const showInterfaceCreate = defineModel('showInterfaceCreate');
               <div class="mb-4" style="display:flex; justify-content:center;">
                 <div class="rounded-lg overflow-hidden dark:border-neutral-500" style="display:flex; width:fit-content; border-width:1px;">
                   <button @click="createMode='quick'"
-                    :style="createMode==='quick'
-                      ? 'padding:4px 20px; background:#7c3aed; color:#fff;'
-                      : 'padding:4px 20px; color:#6b7280;'"
+                    :aria-pressed="createMode==='quick'"
                     class="ui-tab-button text-sm font-medium transition dark:text-neutral-300">
                     Quick
                   </button>
                   <button @click="openManualInterfaceCreate()"
-                    :style="createMode==='manual'
-                      ? 'padding:4px 20px; background:#7c3aed; color:#fff;'
-                      : (theme === 'dark' ? 'padding:4px 20px; color:#d4d4d4;' : 'padding:4px 20px; color:#6b7280;')"
+                    :aria-pressed="createMode==='manual'"
                     class="ui-tab-button text-sm font-medium transition dark:text-neutral-300">
                     Manual
                   </button>

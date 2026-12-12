@@ -150,7 +150,7 @@ const showPeerEditModal = defineModel('showPeerEditModal');
         Cancel
       </button>
       <button @click="savePeerEdit()" :disabled="peerMutationInFlight"
-        class="btn bg-purple-600 text-white rounded text-sm font-medium modal-action modal-action-save"
+        class="action-primary btn bg-purple-600 text-white rounded text-sm font-medium modal-action modal-action-save"
         style="background:#7c3aed;">
         Save
       </button>

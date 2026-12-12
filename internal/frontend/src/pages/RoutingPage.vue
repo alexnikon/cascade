@@ -115,7 +115,7 @@ function selectRoutingTable(event) {
           </option>
         </select>
         <button @click="$emit('load-kernel-routes')"
-          class="px-3 py-1 bg-gray-200 dark:bg-neutral-600 dark:text-neutral-200 rounded text-sm">↻</button>
+          class="icon-action px-3 py-1 bg-gray-200 dark:bg-neutral-600 dark:text-neutral-200 rounded text-sm">↻</button>
       </div>
 
       <!-- Loading state -->

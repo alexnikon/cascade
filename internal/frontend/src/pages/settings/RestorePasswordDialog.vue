@@ -32,7 +32,7 @@ const restorePassword = defineModel('restorePassword');
       </button>
       <button type="button" @click="confirmRestoreWithPassword()"
         :disabled="!restorePassword || restorePreviewLoading"
-        class="rounded-lg font-medium text-sm btn text-white"
+        class="action-primary rounded-lg font-medium text-sm btn text-white"
         style="background:#2563eb;">
         <span v-if="restorePreviewLoading">Analyzing…</span>
         <span v-else>Continue</span>

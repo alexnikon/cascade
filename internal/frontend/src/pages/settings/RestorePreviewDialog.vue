@@ -56,7 +56,7 @@ defineProps([
         Cancel
       </button>
       <button type="button" @click="confirmRestoreApply()" :disabled="systemRestoring"
-        class="rounded-lg font-medium text-sm btn text-white" style="background:#dc2626;">
+        class="action-danger rounded-lg font-medium text-sm btn text-white" style="background:#dc2626;">
         <span v-if="systemRestoring">Restoring…</span>
         <span v-else>⬆ Apply Restore</span>
       </button>

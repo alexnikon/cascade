@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
                     @change="emit('chart-period', w.id, $event.target.value)">
                     <option v-for="period in periods" :key="period" :value="period">{{ period }}</option>
                   </select>
-                  <button type="button" class="dashboard-chart-config" title="Configure graphs"
+                  <button type="button" class="icon-action dashboard-chart-config" title="Configure graphs"
                     aria-label="Configure graphs" @click="emit('open-graphs', w.id)">⚙</button>
                 </template>
               </template>

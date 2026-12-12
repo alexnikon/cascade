@@ -36,7 +36,7 @@ defineEmits(['cancel', 'save']);
               background: c.swatch,
               borderColor: form.color === c.value ? '#1d4ed8' : 'transparent',
               transform: form.color === c.value ? 'scale(1.25)' : 'scale(1)',
-            }">
+            }" class="icon-action">
           </button>
         </div>
         <!-- Preview -->
@@ -53,7 +53,7 @@ defineEmits(['cancel', 'save']);
         Cancel
       </button>
       <button @click="$emit('save')" :class="{ 'modal-action': !!editMode, 'modal-action-save': !!editMode }"
-        class="text-white text-sm rounded-lg font-medium"
+        class="action-primary text-white text-sm rounded-lg font-medium"
         style="padding:7px 16px; background:#2563eb;">
         {{ editMode ? 'Save' : 'Add' }}
       </button>

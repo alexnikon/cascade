@@ -694,7 +694,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                 </div>
                 <button @click="openBackupModal()"
                   :disabled="backupDownloading"
-                  class="btn system-backup-action font-medium text-sm rounded-lg text-white"
+                  class="action-primary btn system-backup-action font-medium text-sm rounded-lg text-white"
                   style="background:#2563eb; white-space:nowrap;">
                   <span v-if="backupDownloading">Creating…</span>
                   <span v-else>⬇ Create Backup</span>
@@ -790,7 +790,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                 </button>
                 <button @click="confirmDownloadBackup()"
                   :disabled="backupDownloading || !!(backupPassword && backupPassword !== backupPasswordConfirm)"
-                  class="rounded-lg font-medium text-sm btn text-white"
+                  class="action-primary rounded-lg font-medium text-sm btn text-white"
                   style="background:#2563eb;">
                   <span v-if="backupDownloading">Creating…</span>
                   <span v-else-if="backupPassword">⬇ Create Encrypted</span>

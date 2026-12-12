@@ -29,7 +29,7 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
 
     <div class="modal-header flex items-center justify-between">
       <h2 class="text-lg font-semibold dark:text-neutral-200">⚡ Speed Test</h2>
-      <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200" style="font-size:1.25rem; line-height:1;">✕</button>
+      <button @click="$emit('close')" class="icon-action text-gray-400" style="font-size:1.25rem; line-height:1;">✕</button>
     </div>
 
     <div class="modal-content">
@@ -60,9 +60,7 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
             @click="speedtest.via = opt.v"
             class="text-xs font-medium rounded"
             style="padding:5px 12px; border:1px solid;"
-            :style="speedtest.via === opt.v
-              ? 'background:#2563eb; color:#fff; border-color:#2563eb;'
-              : (theme==='dark' ? 'background:#404040; color:#d4d4d4; border-color:#525252;' : 'background:var(--light-inset, #f9fafb); color:#374151; border-color:var(--light-control-border, #d1d5db);')">
+            :aria-pressed="speedtest.via === opt.v">
             {{ opt.l }}
           </button>
         </div>
@@ -224,7 +222,7 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
         <div style="font-size:0.85rem; color:#92400e; margin-bottom:10px;">⚠️ {{ speedtestPingConfirmMsg }}</div>
         <div style="display:flex; gap:8px;">
           <button @click="$emit('confirm-test')"
-            class="text-sm font-medium rounded"
+            class="action-primary text-sm font-medium rounded"
             style="padding:6px 14px; background:#2563eb; color:#fff;">
             Run anyway
           </button>
@@ -239,7 +237,7 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
       <!-- Run button -->
       <button v-else @click="$emit('run-test')"
         :disabled="speedtestRunning || speedtest.fromId === speedtest.toId"
-        class="w-full text-white rounded-lg font-medium text-sm"
+        class="action-primary w-full text-white rounded-lg font-medium text-sm"
         :style="(speedtestRunning || speedtest.fromId === speedtest.toId)
           ? 'background:#9ca3af; cursor:not-allowed; padding:10px;'
           : 'background:#2563eb; cursor:pointer; padding:10px;'">

@@ -279,7 +279,7 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
         <h3 class="text-lg font-semibold dark:text-neutral-100">
           {{ dnatEditMode ? 'Edit Rule' : 'Add Port Forwarding Rule' }}
         </h3>
-        <button @click="showDnatModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-200 text-xl leading-none">&times;</button>
+        <button @click="showDnatModal = false" class="icon-action text-gray-400 text-xl leading-none">&times;</button>
       </div>
 
       <div class="modal-body" style="display:flex; flex-direction:column; gap:16px;">
