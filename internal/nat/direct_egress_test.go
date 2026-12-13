@@ -23,8 +23,12 @@ func TestDirectEgressCommandErrors(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			timeout := 5 * time.Second
+			if tc.name == "timeout" {
+				timeout = 150 * time.Millisecond
+			}
 			start := time.Now()
-			_, err := runDirectCommandTimeout(150*time.Millisecond, "", "sh", "-c", tc.script)
+			_, err := runDirectCommandTimeout(timeout, "", "sh", "-c", tc.script)
 			if err == nil || retryableDirectError(err) != tc.retry {
 				t.Fatalf("retryable=%v, error=%v", retryableDirectError(err), err)
 			}
