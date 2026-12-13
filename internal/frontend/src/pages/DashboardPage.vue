@@ -98,8 +98,8 @@ onBeforeUnmount(() => {
                     @change="emit('chart-period', w.id, $event.target.value)">
                     <option v-for="period in periods" :key="period" :value="period">{{ period }}</option>
                   </select>
-                  <button type="button" class="icon-action dashboard-chart-config" title="Configure graphs"
-                    aria-label="Configure graphs" @click="emit('open-graphs', w.id)">⚙</button>
+                  <button type="button" class="dash-peers-view-action" title="Configure graphs"
+                    aria-label="Edit graphs" @click.stop="emit('open-graphs', w.id)">Edit</button>
                 </template>
               </template>
               <ServerInfoWidget v-if="w.type === 'server-info'" :info="systemInfo" :format-bytes="formatBytes" />
@@ -183,14 +183,4 @@ onBeforeUnmount(() => {
 .dashboard-summary-tile dt { color: var(--dashboard-summary-label); font-size: 0.75rem; line-height: 1rem; }
 .dashboard-summary-traffic .dashboard-summary-tile { min-width: 100px; }
 .dashboard-chart-period { cursor: pointer; }
-.dashboard-chart-config {
-  padding: 0 3px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: 0.85rem;
-  line-height: 1;
-  opacity: 0.6;
-  cursor: pointer;
-}
 </style>

@@ -96,7 +96,7 @@ watch(rulesBody, (tbody, _, onCleanup) => {
           <th class="drag-column" style="padding:10px 4px;"></th>
           <th class="text-center font-medium" style="padding:10px 8px; width:36px;">#</th>
           <th class="text-center font-medium" style="padding:10px 8px; width:36px;">En</th>
-          <th class="text-left font-medium tc">Name</th>
+          <th class="min-w-48 text-left font-medium tc">Name</th>
           <th class="text-left font-medium tc">Iface</th>
           <th class="text-left font-medium tc">Proto</th>
           <th class="text-left font-medium tc">Source</th>
@@ -141,7 +141,7 @@ watch(rulesBody, (tbody, _, onCleanup) => {
                 style="display:inline-block; width:10px; height:10px; border-radius:50%;"></span>
             </td>
             <!-- Name -->
-            <td class="dark:text-neutral-200 font-medium tc" style=" max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            <td class="max-w-64 wrap-anywhere dark:text-neutral-200 font-medium tc">
               {{ rule.name || '—' }}
             </td>
             <!-- Interface -->

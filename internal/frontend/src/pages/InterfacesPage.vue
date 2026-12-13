@@ -117,6 +117,7 @@ const peerEditAddressId = defineModel('peerEditAddressId');
                             </span>
                             <!-- Last seen -->
                             <span class="text-gray-400 dark:text-neutral-500 whitespace-nowrap"
+                              :class="{ 'peer-handshake-spacing': uiTrafficStats }"
                               :title="peer.latestHandshakeAt ? 'Last seen: ' + dateTime(new Date(peer.latestHandshakeAt)) : 'Never connected'">
                               {{!uiTrafficStats ? " · " : ""}}{{peer.latestHandshakeAt ? relativeTime(new Date(peer.latestHandshakeAt)) : 'Never'}}
                             </span>
@@ -414,6 +415,7 @@ const peerEditAddressId = defineModel('peerEditAddressId');
                           </span>
                           <!-- Last seen -->
                           <span class="text-gray-400 dark:text-neutral-500 whitespace-nowrap"
+                            :class="{ 'peer-handshake-spacing': uiTrafficStats }"
                             :title="peer.latestHandshakeAt ? 'Last seen: ' + dateTime(new Date(peer.latestHandshakeAt)) : 'Never connected'">
                             {{!uiTrafficStats ? " · " : ""}}{{peer.latestHandshakeAt ? relativeTime(new Date(peer.latestHandshakeAt)) : 'Never'}}
                           </span>

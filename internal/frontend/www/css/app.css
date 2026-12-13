@@ -648,8 +648,6 @@ select.content-select,
 .flex:not(.flex-col):has(> select.content-select),
 .dash-card-header > div:has(> select.content-select) { flex-wrap: wrap; }
 
-.remote-actions-cell { text-align: right; }
-.remote-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; white-space: nowrap; }
 .dash-memory-track { background: var(--light-divider, #e5e7eb); }
 .dark .dash-memory-track { background: #525252; }
 
@@ -669,7 +667,8 @@ select.content-select,
     display: flex;
     flex-direction: column;
     align-items: start;
-    gap: 8px;
+    gap: 4px;
+    padding-bottom: 4px;
   }
   .peer-card-layout > div,
   .peer-card-details,
@@ -679,6 +678,7 @@ select.content-select,
     overflow-wrap: anywhere;
   }
   .peer-card-details .whitespace-nowrap { white-space: normal; }
+  .peer-handshake-spacing { margin-inline-start: 6px; }
   .peer-card-traffic {
     justify-content: flex-start;
     flex-wrap: wrap;
@@ -709,7 +709,6 @@ select.content-select,
   .system-backup-action { margin-left: auto; }
   .amnezia-templates .panel-header > .flex:last-child,
   .amnezia-templates .settings-template-row > .flex:last-child { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
-  .remote-actions { flex-wrap: wrap; white-space: normal; }
 }
 
 /* Session details wrap within the Settings table and compact card layout. */
@@ -992,7 +991,8 @@ select.content-select,
    controls and switches keep their own sizing and styling. */
 :is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:where(
   .app-nav *, .peer-action-button, .interface-peer-action, .icon-action, .mobile-menu-button,
-  .toast-dismiss, .rule-switch, .gateway-toggle, .dashboard-status-toggle, .dash-peers-view-action
+  .toast-dismiss, .rule-switch, .gateway-toggle, .dashboard-status-toggle, .dash-peers-view-action,
+  .alias-details-toggle
 )) {
   box-sizing: border-box;
   display: inline-flex;

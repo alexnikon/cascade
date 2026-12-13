@@ -62,14 +62,14 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
 
     <!-- Rules list -->
     <div v-if="natRules.length > 0"
-      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs mobile-dense-list"
+      class="content-panel bg-white dark:bg-neutral-800 rounded-lg shadow-xs mobile-dense-list outbound-nat-list"
       style="overflow:hidden;">
 
       <!-- Table header -->
       <div class="flex items-center text-xs font-semibold text-gray-500 dark:text-neutral-400"
         style="padding:8px 16px; border-bottom:1px solid var(--list-separator);">
-        <span style="width:16px; flex-shrink:0;"></span>
-        <span style="flex:2; padding-left:12px;">Name</span>
+        <span class="w-3 shrink-0"></span>
+        <span class="outbound-nat-name">Name</span>
         <span style="flex:2;">Source</span>
         <span style="flex:1.5;">Out Interface</span>
         <span style="flex:2;">NAT Type</span>
@@ -86,7 +86,7 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
         <!-- Enable/disable dot -->
         <span
           :class="rule.auto ? '' : 'cursor-pointer'"
-          class="shrink-0"
+          class="w-3 shrink-0"
           :title="rule.auto ? 'Managed by interface' : (rule.enabled ? 'Disable' : 'Enable')"
           @click="rule.auto ? null : $emit('toggle-outbound', rule)">
           <span v-if="rule.enabled"
@@ -96,8 +96,8 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
         </span>
 
         <!-- Name + auto badge -->
-        <div style="flex:2; padding-left:12px; min-width:0; display:flex; align-items:center; gap:6px;">
-          <div class="font-medium dark:text-neutral-200 truncate">{{ rule.name }}</div>
+        <div class="outbound-nat-name flex items-center gap-1.5">
+          <div class="min-w-0 wrap-anywhere font-medium dark:text-neutral-200">{{ rule.name }}</div>
           <span v-if="rule.auto"
             class="ui-badge text-xs font-semibold rounded"
             style="padding:1px 6px; background:var(--badge-indigo-bg); color:var(--badge-indigo-text); flex-shrink:0;">auto</span>
@@ -641,3 +641,17 @@ const dnatForm = defineModel('dnatForm', { type: Object, required: true });
 <!-- ============================================================== -->
 <!-- ============================================================== -->
 </template>
+
+<style scoped>
+.outbound-nat-name {
+  flex: 2;
+  min-width: 12rem;
+  padding-inline: 12px 8px;
+}
+
+@media (max-width: 1023px) {
+  .outbound-nat-list > .flex {
+    min-width: 52rem;
+  }
+}
+</style>

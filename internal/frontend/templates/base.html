@@ -965,7 +965,7 @@
       overflow-x: auto !important;
       -webkit-overflow-scrolling: touch;
     }
-    .app-main table {
+    .app-main table:not(.u-legend) {
       min-width: 620px;
     }
     .mobile-dense-list {
@@ -1206,7 +1206,6 @@
     flex: none;
     align-items: center;
   }
-  .gateway-http-result { display: flex; align-items: center; gap: 5px; }
   .gateway-field-label, .gateway-http-empty { display: none; }
   @media (max-width: 1023px) {
     .gateway-row {

@@ -62,7 +62,7 @@ const showAliasEdit = defineModel('showAliasEdit', { type: Boolean });
               <span v-if="alias.type === 'client-group' && alias.name === 'default'" class="text-xs text-gray-400 dark:text-neutral-500 font-normal">(protected)</span>
             </td>
             <td class="tc">
-              <span class="ui-badge text-xs font-medium rounded-full px-2 py-1"
+              <span class="ui-badge inline-block whitespace-nowrap text-xs font-medium rounded-full px-2 py-1"
                 :class="'alias-badge-' + alias.type">
                 {{ alias.type }}
               </span>
@@ -90,10 +90,11 @@ const showAliasEdit = defineModel('showAliasEdit', { type: Boolean });
                               domainStatusLabel(alias).tone === 'ok'    ? 'text-green-600' : 'text-gray-400'">
                   {{ domainStatusLabel(alias).text }}
                 </span>
-                <button @click="$emit('toggle-details', alias)"
-                  class="text-xs text-blue-500 ml-1"
-                  style="background:none;border:none;cursor:pointer;padding:0;">
-                  {{ aliasDomainOpenId === alias.id ? '▾ hide' : '▸ details' }}
+                <button type="button" @click="$emit('toggle-details', alias)"
+                  :aria-expanded="aliasDomainOpenId === alias.id"
+                  class="alias-details-toggle flex min-h-6 cursor-pointer items-center gap-1 whitespace-nowrap text-xs text-gray-600 dark:text-neutral-400">
+                  <span aria-hidden="true">{{ aliasDomainOpenId === alias.id ? '▾' : '▸' }}</span>
+                  {{ aliasDomainOpenId === alias.id ? 'Hide' : 'Details' }}
                 </button>
               </span>
               <span v-else>{{ (alias.entries || []).length }} entries</span>

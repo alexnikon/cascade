@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
+import { reactive } from 'vue';
 
 const source = await readFile(new URL('www/js/settings.js', import.meta.url), 'utf8');
 const { methods } = vm.runInNewContext(source
@@ -12,7 +13,7 @@ const system = { mode: 'system', servers: [], effectiveServers: ['127.0.0.1:53']
 
 test('DNS settings save ordered custom servers and reset to system DNS', async () => {
   const calls = [];
-  const state = {
+  const state = reactive({
     ...methods,
     api: {
       getDomainAliasDNS: async () => system,
@@ -22,8 +23,13 @@ test('DNS settings save ordered custom servers and reset to system DNS', async (
       },
     },
     showToast() {},
-  };
-  await state.loadDomainAliasDNS();
+  });
+  const loading = state.loadDomainAliasDNS();
+  assert.equal(state.domainAliasDNS.loading, true);
+  await loading;
+  assert.equal(state.domainAliasDNS.loading, false);
+  assert.deepEqual(state.domainAliasDNS.status.effectiveServers, system.effectiveServers);
+  assert.equal(state.domainAliasDNS.status.canManage, true);
   state.domainAliasDNS.mode = 'custom';
   state.domainAliasDNS.servers = '192.0.2.53, 2001:db8::53';
   await state.saveDomainAliasDNS();
@@ -37,7 +43,7 @@ test('DNS settings save ordered custom servers and reset to system DNS', async (
 
 test('a late save from the previous server does not change the selected server draft', async () => {
   let finish;
-  const state = {
+  const state = reactive({
     ...methods,
     activeRemoteId: 'remote-a',
     api: {
@@ -45,7 +51,7 @@ test('a late save from the previous server does not change the selected server d
       updateDomainAliasDNS: () => new Promise(resolve => { finish = resolve; }),
     },
     showToast() { assert.fail('stale save displayed a success toast'); },
-  };
+  });
   await state.loadDomainAliasDNS();
   const saving = state.saveDomainAliasDNS();
   state.activeRemoteId = 'remote-b';
@@ -54,4 +60,25 @@ test('a late save from the previous server does not change the selected server d
   await saving;
   assert.equal(state.domainAliasDNS.status.canManage, false);
   assert.equal(state.domainAliasDNS.mode, 'system');
+});
+
+test('DNS settings expose a failed load and can be retried', async () => {
+  const state = reactive({
+    ...methods,
+    api: {
+      getDomainAliasDNS: async () => { throw new Error('DNS settings unavailable'); },
+    },
+  });
+
+  await state.loadDomainAliasDNS();
+  assert.equal(state.domainAliasDNS.loading, false);
+  assert.equal(state.domainAliasDNS.status, null);
+  assert.equal(state.domainAliasDNS.error, 'DNS settings unavailable');
+
+  state.api.getDomainAliasDNS = async () => ({ ...system, canManage: false });
+  await state.loadDomainAliasDNS();
+  assert.equal(state.domainAliasDNS.loading, false);
+  assert.equal(state.domainAliasDNS.error, '');
+  assert.equal(state.domainAliasDNS.status.canManage, false);
+  assert.equal(state.domainAliasDNS.status.mode, 'system');
 });

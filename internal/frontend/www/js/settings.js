@@ -229,12 +229,13 @@ async loadDomainAliasDNS() {
       const authGeneration = this.api._authGeneration;
       const existing = this.domainAliasDNS;
       if (existing?.saving && existing.isCurrent()) return;
-      const draft = {
+      this.domainAliasDNS = {
         loading: true, saving: false, error: '', status: null, mode: 'system', servers: '',
-        isCurrent: () => this.domainAliasDNS === draft && remoteID === this.activeRemoteId
-          && selection === this._serverSelectionGeneration && authGeneration === this.api._authGeneration,
       };
-      this.domainAliasDNS = draft;
+      // Read the draft back so comparisons and updates use Vue's reactive proxy.
+      const draft = this.domainAliasDNS;
+      draft.isCurrent = () => this.domainAliasDNS === draft && remoteID === this.activeRemoteId
+        && selection === this._serverSelectionGeneration && authGeneration === this.api._authGeneration;
       try {
         const status = await this.api.getDomainAliasDNS();
         if (draft.isCurrent()) {

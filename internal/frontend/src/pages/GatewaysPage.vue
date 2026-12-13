@@ -122,14 +122,14 @@ const showGroupEdit = defineModel('showGroupEdit', { type: Boolean });
         <!-- HTTP probe status (when monitorRule requires HTTP) -->
         <span class="gateway-http text-sm font-mono">
           <span class="gateway-field-label">HTTP</span>
-          <span v-if="gw.monitorHttp && gw.monitorHttp.url && gw.monitorRule !== 'icmp_only'" class="gateway-http-result">
-            <span class="w-2 h-2 rounded-full shrink-0" style="display:inline-block;"
-              :style="'background-color:' + gatewayStatusColor(gw.httpStatus || 'unknown')"></span>
-            <span :style="'color:' + gatewayStatusColor(gw.httpStatus || 'unknown')">
-              <span v-if="gw.httpCode !== null && gw.httpCode !== undefined" class="text-xs" style="opacity:0.75;">{{gw.httpCode}}</span>
-              <span v-else class="text-xs" style="opacity:0.75;">HTTP</span>
-              {{gw.httpLatency !== null ? ' ' + gw.httpLatency + ' ms' : ' —'}}
+          <span v-if="gw.monitorHttp && gw.monitorHttp.url && gw.monitorRule !== 'icmp_only'"
+            class="flex flex-wrap items-baseline gap-x-1.5"
+            :style="{ color: gatewayStatusColor(gw.httpStatus || 'unknown') }">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs">
+              <span class="size-2 shrink-0 rounded-full bg-current"></span>
+              <span class="opacity-75">{{ gw.httpCode ?? 'HTTP' }}</span>
             </span>
+            <span class="whitespace-nowrap">{{ gw.httpLatency != null ? gw.httpLatency + ' ms' : '—' }}</span>
           </span>
           <span v-else class="gateway-http-empty text-gray-400 dark:text-neutral-500">—</span>
         </span>

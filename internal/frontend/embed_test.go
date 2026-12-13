@@ -1131,8 +1131,8 @@ func TestDashboardEntityRowsAreReadOnly(t *testing.T) {
 			t.Errorf("read-only dashboard does not contain %q", expected)
 		}
 	}
-	if got := strings.Count(index, `class="dash-peers-view-action"`); got != 1 {
-		t.Errorf("dashboard peers view action count = %d, want 1", got)
+	if got := strings.Count(index, `class="dash-peers-view-action"`); got != 2 {
+		t.Errorf("dashboard text action count = %d, want 2", got)
 	}
 	if strings.Contains(peers, "peerEffectiveRate(peer)") {
 		t.Error("dashboard peers still contains the rate-limit badge")

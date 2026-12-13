@@ -499,9 +499,9 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                 <button v-if="!domainAliasDNS.status && domainAliasDNS.error" type="button"
                   @click="loadDomainAliasDNS" class="px-3 py-2 text-sm border rounded dark:border-neutral-500 dark:text-neutral-200">Retry</button>
                 <template v-if="domainAliasDNS.status">
-                  <p class="text-sm dark:text-neutral-300">
+                  <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm dark:text-neutral-300">
                     <span class="font-medium">Active DNS servers</span>
-                    <span class="font-mono" style="overflow-wrap:anywhere;">{{ domainAliasDNS.status.effectiveServers.join(', ') }}</span>
+                    <span class="min-w-0 wrap-anywhere font-mono">{{ domainAliasDNS.status.effectiveServers.join(', ') }}</span>
                   </p>
                   <form v-if="domainAliasDNS.status.canManage" @submit.prevent="saveDomainAliasDNS">
                     <fieldset :disabled="domainAliasDNS.saving" class="flex flex-col gap-3" style="align-items:flex-start; min-width:0;">
