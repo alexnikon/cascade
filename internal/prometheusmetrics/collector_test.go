@@ -252,3 +252,38 @@ func TestCollectorInterfaceRoles(t *testing.T) {
 		}
 	}
 }
+
+func TestGatewayHTTPMetrics(t *testing.T) {
+	latency, code, ratio := 731, 204, 0.75
+	item := gateway.GatewayWithStatus{
+		Gateway: gateway.Gateway{ID: "g", Name: "Test", Enabled: true, Monitor: true, MonitorRule: "all", MonitorHttp: gateway.MonitorHttpConfig{URL: "https://example.invalid", ExpectedStatus: 204}},
+	}
+	check := func(want ...string) {
+		t.Helper()
+		body := gatherText(t, NewCollector(fakeRuntime{}, fakeGateways{items: []gateway.GatewayWithStatus{item}}, downDatabase{}, "dev", "unknown", time.Minute))
+		var got []string
+		for _, line := range strings.Split(body, "\n") {
+			if strings.HasPrefix(line, "cascade_gateway_http_") {
+				got = append(got, line)
+			}
+		}
+		if strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Fatalf("HTTP metrics %v, want %v", got, want)
+		}
+	}
+	check()
+	item.HTTPAvailability = &ratio
+	item.HttpCode = &code
+	item.HttpLatency = &latency
+	const availability = `cascade_gateway_http_availability_ratio{gateway="Test",gateway_id="g"} 0.75`
+	const duration = `cascade_gateway_http_latency_seconds{gateway="Test",gateway_id="g"} 0.731`
+	check(availability, duration, `cascade_gateway_http_status_code{gateway="Test",gateway_id="g",result="expected"} 204`)
+	code = 503
+	check(availability, duration, `cascade_gateway_http_status_code{gateway="Test",gateway_id="g",result="unexpected"} 503`)
+	item.HttpCode = nil
+	item.HttpLatency = nil
+	ratio = 0
+	check(`cascade_gateway_http_availability_ratio{gateway="Test",gateway_id="g"} 0`, `cascade_gateway_http_status_code{gateway="Test",gateway_id="g",result="no_response"} 0`)
+	item.Monitor = false
+	check()
+}

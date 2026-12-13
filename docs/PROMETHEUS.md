@@ -181,6 +181,9 @@ to handle resets observed between scrapes.
 | `cascade_peer_info` | gauge | `interface`, `peer_id`, `name`, `allowed_ip`, `client_group` |
 | `cascade_gateway_status` | gauge | `gateway_id`, `gateway` |
 | `cascade_gateway_latency_seconds` | gauge | `gateway_id`, `gateway` |
+| `cascade_gateway_http_status_code` | gauge | `gateway_id`, `gateway`, `result` |
+| `cascade_gateway_http_latency_seconds` | gauge | `gateway_id`, `gateway` |
+| `cascade_gateway_http_availability_ratio` | gauge | `gateway_id`, `gateway` |
 | `cascade_gateway_packet_loss_ratio` | gauge | `gateway_id`, `gateway` |
 | `cascade_gateway_info` | gauge | `gateway_id`, `gateway`, `interface`, `monitor_type`, `state` |
 | `cascade_interfaces` | gauge | none |
@@ -195,6 +198,14 @@ to handle resets observed between scrapes.
 | `cascade_remote_servers` | gauge | none |
 | `cascade_metrics_collection_errors_total` | counter | none |
 | `cascade_metrics_last_collection_timestamp_seconds` | gauge | none |
+
+HTTP gauges appear after the first check on an HTTP-monitored gateway.
+Availability is the fraction of checks matching the configured response code
+in the monitor's sliding HTTP window. Latency averages successful checks only
+and is absent when none succeeded. The latest code has a bounded `result`
+label (`expected`, `unexpected`, or `no_response`). Zero indicates no HTTP
+response. The timeline shows the last check at each scrape and may miss
+short-lived changes between scrapes.
 
 `cascade_interface_up` is `1` only when the interface is enabled and its most
 recent shared runtime poll succeeded. `cascade_gateway_status` maps `healthy` to

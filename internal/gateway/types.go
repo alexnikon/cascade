@@ -24,11 +24,11 @@ type MonitorHttpConfig struct {
 // Gateway is a monitored next-hop or upstream endpoint.
 // Mirrors the Gateway.js model.
 type Gateway struct {
-	ID               string            `json:"id"`
-	Name             string            `json:"name"`
-	Interface        string            `json:"interface"`        // outbound host interface (eth0, wg10, …)
-	GatewayIP        string            `json:"gatewayIP"`        // IPv4 next-hop for routing
-	MonitorAddress   string            `json:"monitorAddress"`   // ICMP target; '' → use GatewayIP
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Interface      string `json:"interface"`      // outbound host interface (eth0, wg10, …)
+	GatewayIP      string `json:"gatewayIP"`      // IPv4 next-hop for routing
+	MonitorAddress string `json:"monitorAddress"` // ICMP target; '' → use GatewayIP
 	// IPv6 routing and health. Both optional — an IPv4-only gateway leaves them
 	// empty and behaves exactly as before.
 	//
@@ -74,14 +74,15 @@ type GatewayGroup struct {
 
 // MonitorStatus is the live probe state of a gateway returned by Monitor.GetStatus.
 type MonitorStatus struct {
-	Status        string  `json:"status"`        // unknown | healthy | degraded | down | admin_down
-	Latency       *int    `json:"latency"`       // ICMP avg latency ms; nil if no data
-	PacketLoss    *int    `json:"packetLoss"`    // ICMP loss %; nil if no data
-	LastCheck     *string `json:"lastCheck"`     // ISO8601
-	HttpStatus    *string `json:"httpStatus"`    // nil if HTTP not configured
-	HttpLatency   *int    `json:"httpLatency"`   // nil if no HTTP data
-	HttpLastCheck *string `json:"httpLastCheck"` // nil if no HTTP probe yet
-	HttpCode      *int    `json:"httpCode"`      // last HTTP response code; nil if no probe yet
+	Status           string   `json:"status"`        // unknown | healthy | degraded | down | admin_down
+	Latency          *int     `json:"latency"`       // ICMP avg latency ms; nil if no data
+	PacketLoss       *int     `json:"packetLoss"`    // ICMP loss %; nil if no data
+	LastCheck        *string  `json:"lastCheck"`     // ISO8601
+	HTTPAvailability *float64 `json:"-"`             // Fraction of successful HTTP probes in the current window.
+	HttpStatus       *string  `json:"httpStatus"`    // nil if HTTP not configured
+	HttpLatency      *int     `json:"httpLatency"`   // nil if no HTTP data
+	HttpLastCheck    *string  `json:"httpLastCheck"` // nil if no HTTP probe yet
+	HttpCode         *int     `json:"httpCode"`      // last HTTP response code; nil if no probe yet
 
 	// Per-family health.
 	//

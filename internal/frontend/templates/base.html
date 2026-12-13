@@ -265,6 +265,7 @@
     height: 100%;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     background: #fff;
     border-radius: 12px;
   }
@@ -1520,14 +1521,14 @@
   @add-group-gateway="addGroupGatewayEntry" @remove-group-gateway="removeGroupGatewayEntry">
 </gateways-page>
 <remotes-page v-if="activePage === 'remotes'" key="page-remotes"
-  :remotes="remotes" :theme="theme" :remote-testing="remoteTesting" :remote-test-result="remoteTestResult"
+  :remotes="remotes" :remote-testing="remoteTesting" :remote-test-result="remoteTestResult"
   :can-edit-remotes="canEditRemotes"
   @copy-remote-url="copyRemoteURL" @test-remote="testRemote" @edit-remote="openRemoteEdit" @delete-remote="deleteRemote">
 </remotes-page>
 <speed-test-dialog v-if="showSpeedtest" key="speed-test-dialog"
   v-model:speedtest-from-iface-id="speedtestFromIfaceId" v-model:speedtest-to-iface-id="speedtestToIfaceId"
   v-model:speedtest-ping-confirm="speedtestPingConfirm"
-  :speedtest="speedtest" :remotes="remotes" :local-server-name="localServerName" :page-title="pageTitle" :theme="theme"
+  :speedtest="speedtest" :remotes="remotes" :local-server-name="localServerName" :page-title="pageTitle"
   :speedtest-detected-tunnel-ip="speedtestDetectedTunnelIp" :speedtest-from-ifaces="speedtestFromIfaces"
   :speedtest-to-ifaces="speedtestToIfaces" :speedtest-error="speedtestError" :speedtest-result="speedtestResult"
   :speedtest-running="speedtestRunning" :speedtest-ping-confirm-msg="speedtestPingConfirmMsg"

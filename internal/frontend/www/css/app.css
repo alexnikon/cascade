@@ -442,39 +442,6 @@ button.button-danger svg { color: inherit; }
 
 button.widget-remove-button { min-width: 20px; min-height: 20px; }
 
-/* Auto margins center the dialog and preserve its top edge on short screens. */
-.speedtest-overlay { display:flex; flex-direction:column; }
-.speedtest-overlay > .modal-panel { flex:0 0 auto; width:100%; margin:auto; }
-.speedtest-panel { max-width:640px; }
-.speedtest-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
-.speedtest-fields select { box-sizing:border-box; width:100%; min-width:0; max-width:100%; }
-.speedtest-result {
-  background:var(--surface-inset, var(--badge-neutral-bg)); color:var(--badge-neutral-text);
-  border-radius:8px; padding:16px; margin-bottom:16px;
-}
-.speedtest-rate { font-size:clamp(1.125rem, 4vw, 1.75rem); font-weight:700; overflow-wrap:anywhere; }
-.speedtest-upload { color:var(--badge-green-text); }
-.speedtest-download { color:var(--badge-blue-text); }
-.speedtest-result-details {
-  display:flex; flex-wrap:wrap; justify-content:center;
-  gap:4px 16px; margin-top:12px; font-size:0.8rem;
-}
-.speedtest-history { max-height:220px; overflow:auto; }
-.speedtest-history :is(th, td):not(:first-child) { white-space:nowrap; }
-.speedtest-history td:first-child { overflow-wrap:anywhere; }
-
-@media (max-width:560px) {
-  .speedtest-manual-fields { grid-template-columns:minmax(0, 1fr); }
-}
-
-
-/* Error notices follow the same semantic palette as status badges. */
-.speedtest-error {
-  background:var(--badge-red-bg); color:var(--badge-red-text);
-  border-radius:6px; padding:10px 14px; margin-bottom:16px;
-  font-size:0.85rem; overflow-wrap:anywhere;
-}
-
 /* Rule editors share theme-aware groups and selectable controls. */
 .firewall-rule-group { border:1px solid var(--list-separator); border-radius:8px; padding:12px; }
 .firewall-endpoint-input { box-sizing:border-box; height:22px; padding-block:0; }

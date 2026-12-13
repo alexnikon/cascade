@@ -449,6 +449,11 @@ func recomputeStatus(gw Gateway, state *monitorState, windowSec int, thHealthy, 
 
 	httpEnabled := gw.MonitorRule != "icmp_only" && gw.MonitorHttp.URL != ""
 	var httpStatusPtr *string
+	state.status.HTTPAvailability = nil
+	if httpEnabled && httpSt.total > 0 {
+		ratio := httpSt.successRate / 100
+		state.status.HTTPAvailability = &ratio
+	}
 	if httpEnabled {
 		s := statusFromRate(httpSt.total, httpSt.successRate, thHealthy, thDegraded)
 		httpStatusPtr = &s

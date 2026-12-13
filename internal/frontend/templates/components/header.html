@@ -117,14 +117,12 @@
 </div>
 <div v-if="activePage === 'remotes'" class="section-toolbar-actions">
   <button @click="openSpeedtest()" :disabled="remotes.length === 0"
-    class="rounded-lg font-medium text-sm btn bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
-    :style="remotes.length === 0 ? 'cursor:not-allowed;' : ''">
-    ⚡ Speed Test
+    class="font-medium text-sm btn disabled:opacity-50">
+    Speed Test
   </button>
   <button @click="showRemoteAdd = true"
-    class="action-primary text-white rounded-lg font-medium text-sm btn"
-    style="background:#2563eb;">
-    + Add Server
+    class="action-primary font-medium text-sm btn">
+    Add Server
   </button>
 </div>
 

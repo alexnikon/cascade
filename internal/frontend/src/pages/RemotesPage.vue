@@ -1,7 +1,6 @@
 <script setup>
 defineProps({
   remotes: Array,
-  theme: String,
   remoteTesting: Object,
   remoteTestResult: Object,
   canEditRemotes: Boolean,
@@ -12,17 +11,10 @@ defineEmits([
 </script>
 
 <template>
-<div class="remotes-page" style="display:flex; flex-direction:column; gap:24px; padding-bottom:32px;">
-
-  <div class="flex items-center justify-between">
-    <div>
-
-      <p class="text-sm text-gray-500 dark:text-neutral-400" style="margin-top:4px;">
-        Manage other Cascade instances from this UI. Requests are proxied through this server — credentials never leave the backend.
-      </p>
-    </div>
-
-  </div>
+<div class="remotes-page flex flex-col gap-4 pb-8">
+  <p class="text-sm text-gray-500 dark:text-neutral-400">
+    Manage other Cascade instances through this server. Credentials stay on this server.
+  </p>
 
   <!-- Empty state -->
   <div v-if="!remotes.length" class="content-panel bg-white dark:bg-neutral-700 rounded-lg text-center"
@@ -44,24 +36,39 @@ defineEmits([
       </thead>
       <tbody role="rowgroup">
         <tr v-for="remote in remotes" :key="remote.id"
-          class="remote-row border-t dark:border-neutral-600" role="row"
-          :style="{ 'border-top-color': theme === 'dark' ? '#525252' : '#f3f4f6' }">
-          <td class="tc wrap-anywhere font-medium dark:text-neutral-200" role="cell">{{ remote.name }}</td>
+          class="remote-row" role="row">
+          <td class="tc wrap-anywhere font-semibold dark:text-neutral-200" role="cell">{{ remote.name }}</td>
           <td class="tc remote-added text-gray-500 dark:text-neutral-400 text-xs" role="cell">{{ remote.createdAt ? new Date(remote.createdAt).toLocaleDateString() : '—' }}</td>
           <td class="tc remote-actions-cell" role="cell">
             <div class="remote-actions">
               <div class="remote-action-group">
-                <button type="button" class="text-xs font-medium" @click="$emit('copy-remote-url', remote)">Copy URL</button>
-                <a :href="remote.url" target="_blank" rel="noopener noreferrer" class="btn text-xs font-medium">Open remote</a>
-              </div>
-              <div class="remote-action-group">
-                <button type="button" class="text-xs font-medium" @click="$emit('test-remote', remote)"
+                <a :href="remote.url" target="_blank" rel="noopener noreferrer"
+                  class="btn text-xs font-medium" aria-label="Open remote in a new tab">Open</a>
+                <button type="button" class="remote-test text-xs font-medium" @click="$emit('test-remote', remote)"
                   :disabled="remoteTesting[remote.id]" :data-result="remoteTestResult[remote.id]">
-                  {{ remoteTesting[remote.id] ? '…' : remoteTestResult[remote.id] === 'ok' ? '✓ OK' : remoteTestResult[remote.id] === 'error' ? '✗ Error' : 'Test' }}
+                  <span aria-live="polite">{{ remoteTesting[remote.id] ? 'Testing' : remoteTestResult[remote.id] === 'ok' ? 'OK' : remoteTestResult[remote.id] === 'error' ? 'Error' : 'Test' }}</span>
                 </button>
-                <button v-if="canEditRemotes" type="button" class="text-xs font-medium"
-                  @click="$emit('edit-remote', remote)" :disabled="remoteTesting[remote.id]">Edit</button>
-                <button type="button" class="button-danger text-xs font-medium" @click="$emit('delete-remote', remote)">Remove</button>
+              </div>
+              <div class="peer-action-group">
+                <button type="button" class="peer-action-button" title="Copy URL" aria-label="Copy URL"
+                  @click="$emit('copy-remote-url', remote)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="12" rx="2" />
+                    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                  </svg>
+                </button>
+                <button v-if="canEditRemotes" type="button" class="peer-action-button" title="Edit server" aria-label="Edit server"
+                  @click="$emit('edit-remote', remote)" :disabled="remoteTesting[remote.id]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button type="button" class="peer-action-button icon-delete" title="Remove server" aria-label="Remove server"
+                  @click="$emit('delete-remote', remote)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
               </div>
             </div>
           </td>
@@ -75,6 +82,7 @@ defineEmits([
 <style scoped>
 .remote-actions,
 .remote-action-group {
+  align-items: center;
   display: flex;
   gap: 6px;
 }
@@ -83,6 +91,10 @@ defineEmits([
   justify-content: flex-end;
   white-space: nowrap;
 }
+
+.remote-row { border-top: 1px solid var(--list-separator); }
+.remote-added { white-space: nowrap; }
+.remote-test { min-inline-size: 5.25em; }
 
 .remote-actions [data-result="ok"] {
   --button-fill: var(--badge-green-bg);
@@ -116,23 +128,19 @@ defineEmits([
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    gap: 8px 12px;
-    padding: 12px;
+    gap: 4px 12px;
+    padding: 12px 12px 6px;
   }
 
+  .remote-row:first-child { border-top: 0; }
   .remote-row .tc { padding: 0; }
   .remote-added { text-align: right; }
   .remote-actions-cell { grid-column: 1 / -1; }
 
   .remote-actions {
-    flex-direction: column;
-    white-space: normal;
-  }
-
-  .remote-action-group {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 2px;
   }
 }
 </style>

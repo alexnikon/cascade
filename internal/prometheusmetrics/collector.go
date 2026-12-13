@@ -167,6 +167,21 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 				if item.PacketLoss != nil {
 					c.emit(ch, "gateway_packet_loss_ratio", prometheus.GaugeValue, float64(*item.PacketLoss)/100, item.ID, item.Name)
 				}
+				if item.Enabled && item.Monitor && item.MonitorRule != "icmp_only" && item.MonitorHttp.URL != "" && item.HTTPAvailability != nil {
+					c.emit(ch, "gateway_http_availability_ratio", prometheus.GaugeValue, *item.HTTPAvailability, item.ID, item.Name)
+					if item.HttpLatency != nil {
+						c.emit(ch, "gateway_http_latency_seconds", prometheus.GaugeValue, float64(*item.HttpLatency)/1000, item.ID, item.Name)
+					}
+					code, result := 0, "no_response"
+					if item.HttpCode != nil {
+						code = *item.HttpCode
+						result = "unexpected"
+						if code == item.MonitorHttp.ExpectedStatus {
+							result = "expected"
+						}
+					}
+					c.emit(ch, "gateway_http_status_code", prometheus.GaugeValue, float64(code), item.ID, item.Name, result)
+				}
 				c.emit(ch, "gateway_info", prometheus.GaugeValue, 1, item.ID, item.Name, item.Interface, item.MonitorRule, item.Status)
 			}
 		}
@@ -201,6 +216,9 @@ func (c *Collector) initDescriptions() {
 	for _, name := range []string{"gateway_status", "gateway_latency_seconds", "gateway_packet_loss_ratio"} {
 		add(name, "Cascade gateway metric: "+name+".", "gateway_id", "gateway")
 	}
+	add("gateway_http_latency_seconds", "Mean successful HTTP probe duration over the gateway window.", "gateway_id", "gateway")
+	add("gateway_http_availability_ratio", "Fraction of HTTP probes returning the expected code over the gateway window.", "gateway_id", "gateway")
+	add("gateway_http_status_code", "Latest HTTP probe response code, or zero for no response.", "gateway_id", "gateway", "result")
 	add("gateway_info", "Stable gateway metadata and current enumerated state.", "gateway_id", "gateway", "interface", "monitor_type", "state")
 	add("metrics_collection_errors_total", "Total Prometheus collection subsystem errors.")
 	add("metrics_last_collection_timestamp_seconds", "Unix timestamp of the latest Prometheus collection.")
