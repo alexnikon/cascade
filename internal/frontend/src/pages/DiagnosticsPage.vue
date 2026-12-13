@@ -24,8 +24,6 @@ const terminal = ref(null);
 watch(() => props.terminalLines, () => {
   if (terminal.value) terminal.value.scrollTop = terminal.value.scrollHeight;
 }, { deep: 1, flush: 'post' });
-
-// The legacy entry still uses the Vue 2 hook names.
 </script>
 
 <template>

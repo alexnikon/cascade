@@ -37,20 +37,18 @@ the portions incorporated into Cascade:
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
-## Vendored frontend libraries
+## Bundled frontend libraries
 
 The minified source files retain the notices supplied by their authors.
 
 | Component | Bundled version | Copyright or project | License |
 | --- | --- | --- | --- |
 | uPlot | 1.6.32 | Copyright (c) 2022 Leon Sorokin | MIT |
-| Marked | 18.1.2 | Copyright (c) 2011-2025 Christopher Jeffrey and MarkedJS | MIT |
-| SortableJS | 1.15.7 | SortableJS contributors | MIT |
-| js-sha256 | 1.0.0 | Copyright (c) 2014-2024 Chen, Yi-Cyuan | MIT |
-| timeago.js | 4.0.2 | hustcc and contributors | MIT |
-| Vue.js | 2.7.16 | Copyright (c) 2014-2023 Evan You | MIT |
-| Vue I18n | 8.28.2 | Copyright (c) 2022 Kazuya Kawaguchi | MIT |
-| Tailwind CSS | 3.4.10 compiled CSS | Tailwind Labs, Inc. | MIT |
+| Marked | 18.4.1 | Copyright (c) 2011-2018 Christopher Jeffrey and 2018-2026 MarkedJS | MIT |
+| SortableJS | 1.15.7 | Copyright (c) 2019 all contributors to Sortable | MIT |
+| Vue.js | 3.5.47 | Copyright (c) 2018-present Yuxi (Evan) You | MIT |
+| GridStack | 14.1.1 | Copyright (c) 2019-2026 Alain Dumesny and 2014-2018 Pavel Reznikov, Dylan Weiss | MIT |
+| Tailwind CSS | 4.3.5 compiled CSS | Copyright (c) Tailwind Labs, Inc. | MIT |
 
 The MIT permission and warranty terms reproduced in LICENSE apply to the
 MIT-licensed components above together with each component's retained

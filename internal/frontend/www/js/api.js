@@ -1,8 +1,3 @@
-/* eslint-disable no-unused-vars */
-/* eslint-disable no-undef */
-
-'use strict';
-
 export class API {
 
   constructor() {
@@ -190,13 +185,6 @@ export class API {
     }
 
     return json;
-  }
-
-  async getRememberMeEnabled() {
-    return this.call({
-      method: 'get',
-      path: '/remember-me',
-    });
   }
 
   async getuiTrafficStats() {

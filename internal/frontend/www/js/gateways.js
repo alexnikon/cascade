@@ -1,5 +1,5 @@
 /**
- * Gateways feature methods for the Vue 2 application.
+ * Gateways feature methods for the application.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const gatewayMethods = {

@@ -1,4 +1,4 @@
-/** Version-aware Architect profile generation for the Vue 2 application. */
+/** Version-aware Architect profile generation for the application. */
 // Identity and target compatibility are retained when restoring recommendations.
 const retainedFields = new Set(['protocolVersion', 'clientId', 'clientRelease', 'saveName']);
 

@@ -1,5 +1,5 @@
 /**
- * Interfaces feature methods for the Vue 2 application.
+ * Interfaces feature methods for the application.
  * Methods intentionally operate on the Vue instance passed as this.
  */
 export const interfaceMethods = {
@@ -510,7 +510,7 @@ async confirmDeleteInterface() {
       }
     },
 
-    // Update one interface reactively with Vue 2 splice.
+    // Replace the matching interface in place.
     // Called after start/stop/restart; use the API response to avoid an extra
     // GET and avoid depending on the current network state.
 

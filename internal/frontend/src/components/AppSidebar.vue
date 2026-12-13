@@ -125,11 +125,11 @@ defineExpose({ element });
           style="font-size:10px; letter-spacing:0.04em; line-height:1;">{{ uiTheme }}</span>
       </button>
       <!-- Logout -->
-      <span v-if="requiresPassword"
+      <button v-if="requiresPassword" type="button"
         class="text-xs text-gray-400 dark:text-neutral-400 cursor-pointer"
         @click="$emit('logout')">
         Logout
-      </span>
+      </button>
     </div>
     <a href="./docs/api-viewer.html"
       target="_blank"

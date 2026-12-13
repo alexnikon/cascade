@@ -416,11 +416,9 @@ button[style*="border-radius: 7px"] {
 .dark .text-blue-500,
 .dark .text-blue-600 { color: var(--accent-blue); }
 .dark .bg-green-600 { background-color: #248a3d; }
-.dark .text-green-500,
 .dark .text-green-600 { color: var(--status-green); }
 .dark .text-red-500,
 .dark .text-red-600 { color: var(--status-red); }
-.dark .text-yellow-500,
 .dark .text-yellow-600 { color: var(--status-yellow); }
 
 /* Settings selectors follow their content without overflowing narrow cards. */
@@ -909,7 +907,7 @@ select.content-select,
 .toast-enter-active { transition: opacity 200ms ease, transform 360ms cubic-bezier(0.22, 0.88, 0.35, 1.04); }
 .toast-move { transition: transform 280ms cubic-bezier(0.22, 0.88, 0.35, 1); }
 .toast-leave-active { transition: opacity 160ms ease, transform 160ms ease; }
-.toast-enter { opacity: 0; transform: translateY(calc(-100% - var(--toast-top))) scale(0.98); }
+.toast-enter-from { opacity: 0; transform: translateY(calc(-100% - var(--toast-top))) scale(0.98); }
 .toast-leave-to { opacity: 0; transform: translateY(-6px) scale(0.98); }
 @media (max-width: 767px), (pointer: coarse) {
   .toast-container {
@@ -1019,14 +1017,14 @@ select.content-select,
   .interface-import-button, .interface-transfer-download, .system-backup-action,
   .firewall-choice.is-selected, .is-active, .is-selected,
   [aria-pressed="true"],
-  .text-white:is(.bg-blue-600, .bg-indigo-600, .bg-purple-600, .bg-violet-600, .bg-green-600, .bg-yellow-500)
+  .text-white:is(.bg-blue-600, .bg-purple-600, .bg-green-600)
 ) {
   --button-fill: var(--action-primary);
   --button-ink: #fff;
 }
 
 :is(#app, #pwa-update) :where(button, a.btn):is(
-  .button-danger, .action-danger, .text-white:is(.bg-red-500, .bg-red-600, .bg-red-700)
+  .button-danger, .action-danger, .text-white:is(.bg-red-600, .bg-red-700)
 ) {
   --button-fill: var(--action-danger);
   --button-ink: #fff;

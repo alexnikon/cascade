@@ -2,9 +2,11 @@
 
 The reference frontend is commit `8e53694`. The target is Vue 3 Single-File Components, Vite, JavaScript, Tailwind 4, English UI text, and a Go binary that embeds the frontend. The required Docker target is `linux/amd64`.
 
-## Current build after Stage 11
+## Current build
 
 Cascade uses a single Vue 3 entry built by Vite. Go embeds the generated manifest and assets from `internal/frontend/www/build` and renders the shared shell. Section and dialog components still load on demand.
+
+Vite generates Tailwind 4 CSS, and Dashboard loads GridStack and uPlot on demand. The standalone API guide uses its vendored Marked bundle. Versions are recorded in the [frontend dependency manifest](../internal/frontend/package.json) and [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 Docker and CI build the frontend automatically. To run a local Go binary with the web UI, build the assets before compiling the binary.
 
@@ -15,6 +17,8 @@ go build ./cmd/cascade
 ```
 
 The build manifest is required to serve the web UI. Go package tests can run without generated frontend assets. The Vue 2 compatibility runtime and the duplicate Go views and dialogs were removed.
+
+The stage notes below record the state at each milestone. References to the direct Go fallback, legacy templates, and earlier dependencies describe intermediate builds.
 
 ## Stage 2 implementation
 
