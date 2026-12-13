@@ -219,21 +219,18 @@ const showGenerateModal = defineModel('showGenerateModal');
               </div>
             </div>
             <div class="awg-generator-footer">
-              <div v-if="generatedParams" class="awg-generator-actions">
+              <div v-if="generatedParams" class="modal-actions">
                 <button type="button" @click="useGeneratedInForm()" :disabled="generatingParams || savingGeneratedTemplate" class="py-2 border border-purple-400 text-purple-600 dark:text-purple-400 dark:border-purple-500 rounded text-sm transition">Edit details</button>
                 <button type="button" @click="saveGeneratedTemplate()" :disabled="!generateForm.saveName.trim() || generatingParams || savingGeneratedTemplate" class="py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded text-sm font-medium transition modal-action modal-action-save">{{ savingGeneratedTemplate ? 'Saving...' : 'Save & Close' }}</button>
               </div>
-              <div class="awg-generator-footer-row">
+              <div class="modal-actions">
                 <button type="button" @click="showGenerateModal = false" :disabled="generatingParams || savingGeneratedTemplate"
                   class="modal-action modal-action-cancel">Cancel</button>
                 <button type="button" @click="generateParams()" :disabled="generatingParams || savingGeneratedTemplate"
-                  class="action-primary text-sm font-medium">
+                  class="action-generate text-sm font-medium">
                   <svg v-if="generatingParams" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                  </svg>
-                  <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                   </svg>
                   {{ generatingParams ? 'Generating...' : (generatedParams ? 'Regenerate profile' : 'Generate profile') }}
                 </button>

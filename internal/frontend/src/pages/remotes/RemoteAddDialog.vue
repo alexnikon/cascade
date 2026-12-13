@@ -13,9 +13,8 @@ defineEmits([
 <template>
 <div class="modal-overlay" @click.self="$emit('close')">
   <div class="bg-white dark:bg-neutral-700 rounded-lg modal-panel modal-panel-md">
-    <div class="modal-header flex items-center justify-between">
+    <div class="modal-header">
       <h2 class="text-lg font-semibold dark:text-neutral-200">Add Remote Server</h2>
-      <button @click="$emit('close')" class="icon-action text-gray-400" style="font-size:1.25rem; line-height:1;">✕</button>
     </div>
     <div class="modal-body">
       <!-- Step 1: credentials -->

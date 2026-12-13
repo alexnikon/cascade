@@ -183,3 +183,7 @@ The standalone API guide uses the official Marked 18.4.1 browser bundle at its e
 ## Stage 15 Dashboard grid
 
 Dashboard loads GridStack 14.1.1 on demand. The grid uses the library's CSS custom properties and keeps the desktop float mode. Compact adoption starts from the saved widget order. Each rebuild restores widget size constraints, and layout saves include explicit dimensions even at the minimum size. Existing per-server layouts use the same format.
+
+## Stage 15.2 Dashboard charts
+
+Monitoring widgets lazy-load uPlot. Metric area charts retain saved colors and periods. Gateway history shows one stepped series per status on a shared 0–100% scale. Chart interaction uses the built-in cursor and legend. The backend metrics endpoints and saved widget layout format remain compatible.

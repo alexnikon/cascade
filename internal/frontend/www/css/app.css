@@ -697,17 +697,12 @@ select.content-select,
 /* Settings fields use stable widths for their expected value type. */
 .settings-page .settings-input { box-sizing:border-box; min-width:0; max-width:100%; }
 .settings-page .settings-input-number { width:8rem; }
+.settings-page .gateway-monitor-grid { grid-template-columns: repeat(3, minmax(0, 11rem)); }
 .settings-page .web-access-client label { max-width:24rem; }
 
-/* Keep both system backup actions stable across loading states. */
 .system-backup-action {
-  width: 11rem;
   max-width: 100%;
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
 }
 
 /* Keep compact client controls together below the client details. */
@@ -745,8 +740,8 @@ select.content-select,
 }
 
 /* Shared surfaces and sizing for native controls. */
-#app .app-root {
-  --form-control-height: 25px;
+:is(#app .app-root, #pwa-update) {
+  --form-control-height: 29px;
 }
 #app :is(input:not([type]), input:is([type="text"], [type="search"], [type="url"], [type="email"], [type="tel"], [type="password"], [type="number"], [type="date"], [type="datetime-local"], [type="time"]), textarea, select) {
   box-sizing: border-box;
@@ -768,11 +763,19 @@ select.content-select,
   padding-inline: 8px;
   border-radius: var(--form-field-radius);
 }
+#app select.dashboard-chart-period {
+  --input-bg: transparent;
+  border-color: transparent;
+  color: #6b7280;
+}
+.dark #app select.dashboard-chart-period {
+  color: #d4d4d4;
+}
 #app :is(input, select, textarea, button, .btn):focus-visible {
   outline: 2px solid var(--control-focus);
   outline-offset: 2px;
 }
-#app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--control-selection); }
+#app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--action-primary); }
 #app :is(input, select, textarea):disabled { cursor: not-allowed; opacity: 0.65; }
 
 #app :is(.ui-badge, .user-badge) {
@@ -784,7 +787,7 @@ select.content-select,
 
 @media (max-width: 767px), (pointer: coarse) {
   html:root {
-    --control-field-height: 44px;
+    --control-field-height: 48px;
   }
   #app :is(input, select, textarea) { max-inline-size: 100%; }
 }
@@ -950,7 +953,7 @@ select.content-select,
 .nav-server-meta { flex-wrap: wrap; margin-top: 5px; }
 .nav-server-meta:empty { display: none; }
 .nav-server-meta .ui-badge { font-size: 10px; white-space: nowrap; }
-.nav-server-address { max-width: 100%; }
+.nav-server-address { flex: 0 0 100%; }
 .nav-server-ip {
   padding: 0;
   color: var(--text-secondary, #6b7280);
@@ -965,11 +968,33 @@ select.content-select,
   background-color: var(--status-yellow, #b45309);
 }
 
+.app-nav-footer {
+  display: grid;
+  gap: 6px;
+}
+.nav-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.nav-footer-guide { justify-self: start; }
+.nav-footer-version, .nav-footer-update {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nav-footer-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 50%;
+}
+
 /* Text actions share the dimensions of single-line fields. Navigation, icon
    controls and switches keep their own sizing and styling. */
 :is(#app, #pwa-update) :is(button, .interface-file-button, label.system-backup-action, a.btn):not(:where(
   .app-nav *, .peer-action-button, .interface-peer-action, .icon-action, .mobile-menu-button,
-  .toast-dismiss, .rule-switch, .gateway-toggle, .dashboard-status-toggle
+  .toast-dismiss, .rule-switch, .gateway-toggle, .dashboard-status-toggle, .dash-peers-view-action
 )) {
   box-sizing: border-box;
   display: inline-flex;
@@ -977,7 +1002,7 @@ select.content-select,
   justify-content: center;
   gap: 6px;
   block-size: auto !important;
-  min-block-size: var(--form-control-height, 25px) !important;
+  min-block-size: var(--form-control-height) !important;
   padding: 2px 10px !important;
   border: 1px solid transparent !important;
   border-radius: var(--form-field-radius) !important;
@@ -1004,6 +1029,11 @@ select.content-select,
   .button-danger, .action-danger, .text-white:is(.bg-red-500, .bg-red-600, .bg-red-700)
 ) {
   --button-fill: var(--action-danger);
+  --button-ink: #fff;
+}
+
+#app button.action-generate {
+  --button-fill: var(--action-generate);
   --button-ink: #fff;
 }
 

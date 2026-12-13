@@ -225,7 +225,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
               <!-- Gateway Monitor -->
               <div style="border-top-width:1px; padding-top:12px;" class="dark:border-neutral-600">
                 <p class="text-sm font-semibold dark:text-neutral-300 mb-3">Gateway Monitor</p>
-                <div class="grid grid-cols-3 gap-3">
+                <div class="gateway-monitor-grid grid grid-cols-3 gap-3">
                   <div>
                     <label class="block text-xs font-medium dark:text-neutral-300 mb-1">Window (sec)</label>
                     <input v-model.number="globalSettings.gatewayWindowSeconds" type="number" min="10"
@@ -330,26 +330,17 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
               </div>
               <div class="flex items-center gap-2">
                 <button @click="openGenerateModal()"
-                  class="px-4 py-2 text-sm font-medium rounded transition flex items-center gap-1.5 border border-yellow-400 text-yellow-600 dark:text-yellow-400 dark:border-yellow-500"
-				  title="Generate AWG 3.1 or AWG 2.0 parameters">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                  </svg>
-                  Generate ⚡
+                  class="action-generate text-sm font-medium"
+                  title="Generate AWG 3.1 or AWG 2.0 parameters">
+                  Generate
                 </button>
                 <button @click="importTemplateJSON()"
-                  class="px-4 py-2 text-sm font-medium rounded transition flex items-center gap-1.5 border border-purple-400 text-purple-600 dark:text-purple-400 dark:border-purple-500"
+                  class="text-sm font-medium"
                   title="Import template from JSON file">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                  </svg>
                   Import Template
                 </button>
                 <button @click="openTemplateCreate()"
-                  class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded transition text-sm font-medium flex items-center gap-1.5">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                  </svg>
+                  class="action-primary text-sm font-medium">
                   New Template
                 </button>
               </div>
@@ -412,7 +403,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
               <button v-if="!currentUser || currentUser.is_admin"
                 @click="showAddUserModal = true"
                 class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm font-medium transition">
-                + Add User
+                Add User
               </button>
             </div>
 
@@ -697,7 +688,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                   class="action-primary btn system-backup-action font-medium text-sm rounded-lg text-white"
                   style="background:#2563eb; white-space:nowrap;">
                   <span v-if="backupDownloading">Creating…</span>
-                  <span v-else>⬇ Create Backup</span>
+                  <span v-else>Create Backup</span>
                 </button>
               </div>
               <!-- Restore -->
@@ -716,7 +707,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                     :style="(systemRestoring || restorePreviewLoading) ? 'opacity:0.6; pointer-events:none;' : ''">
                     <span v-if="systemRestoring">Restoring…</span>
                     <span v-else-if="restorePreviewLoading">Analyzing…</span>
-                    <span v-else>⬆ Restore Backup</span>
+                    <span v-else>Restore Backup</span>
                     <input type="file" class="hidden" accept=".tar.gz,.gz,.enc"
                       :disabled="systemRestoring || restorePreviewLoading"
                       @change="e => { pickRestoreFile(e.target.files[0]); e.target.value=''; }">
@@ -793,8 +784,8 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                   class="action-primary rounded-lg font-medium text-sm btn text-white"
                   style="background:#2563eb;">
                   <span v-if="backupDownloading">Creating…</span>
-                  <span v-else-if="backupPassword">⬇ Create Encrypted</span>
-                  <span v-else>⬇ Download</span>
+                  <span v-else-if="backupPassword">Create Encrypted</span>
+                  <span v-else>Download</span>
                 </button>
               </div>
             </div>
@@ -844,7 +835,7 @@ const showImportClientConfigsResult = defineModel('showImportClientConfigsResult
                 </p>
               </div>
               <button @click="showCreateTokenModal = true"
-                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded text-sm font-medium transition">
+                class="ml-auto shrink-0 whitespace-nowrap bg-purple-600 text-white text-sm font-medium">
                 + Create Token
               </button>
             </div>

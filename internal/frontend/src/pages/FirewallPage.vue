@@ -93,7 +93,7 @@ watch(rulesBody, (tbody, _, onCleanup) => {
     <table class="w-full text-sm">
       <thead>
         <tr class="bg-gray-50 dark:bg-neutral-600 text-gray-500 dark:text-neutral-400 text-xs uppercase">
-          <th style="width:24px; padding:10px 4px;"></th>
+          <th class="drag-column" style="padding:10px 4px;"></th>
           <th class="text-center font-medium" style="padding:10px 8px; width:36px;">#</th>
           <th class="text-center font-medium" style="padding:10px 8px; width:36px;">En</th>
           <th class="text-left font-medium tc">Name</th>
@@ -111,7 +111,7 @@ watch(rulesBody, (tbody, _, onCleanup) => {
 
           <!-- Separator row -->
           <tr v-if="rule.ruleType === 'separator'" :data-id="rule.id" class="dark:border-neutral-600" style="border-top-width:1px;">
-            <td class="drag-handle" style="cursor:grab; text-align:center; color:#9ca3af; user-select:none; padding:0 2px; width:24px;">⠿</td>
+            <td class="drag-column drag-handle" style="padding:0 2px;">⠿</td>
             <td colspan="10" style="padding:0;">
               <div :style="sepRowStyle(rule.separatorColor)"
                 style="padding:6px 10px; display:flex; align-items:center; gap:8px;">
@@ -132,7 +132,7 @@ watch(rulesBody, (tbody, _, onCleanup) => {
           <tr v-else :data-id="rule.id"
             :class="rule.enabled ? '' : 'opacity-50'"
             class="dark:border-neutral-600" style="border-top-width:1px;">
-            <td class="drag-handle" style="cursor:grab; text-align:center; color:#9ca3af; user-select:none; padding:10px 2px; width:24px;">⠿</td>
+            <td class="drag-column drag-handle" style="padding:10px 2px;">⠿</td>
             <!-- Order -->
             <td class="text-center text-gray-400 dark:text-neutral-500 text-xs font-mono" style="padding:10px 8px;">{{ rule.order }}</td>
             <!-- Enabled dot -->
@@ -261,3 +261,19 @@ watch(rulesBody, (tbody, _, onCleanup) => {
   </Teleport>
 </div>
 </template>
+
+<style scoped>
+.drag-column { width: 24px; }
+.drag-handle {
+  cursor: grab;
+  text-align: center;
+  color: #9ca3af;
+  user-select: none;
+}
+.drag-handle:active { cursor: grabbing; }
+
+@media (pointer: coarse) {
+  .drag-column { width: 40px; min-width: 40px; }
+  .drag-handle { touch-action: none; }
+}
+</style>

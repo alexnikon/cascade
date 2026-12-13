@@ -46,6 +46,7 @@ const props = defineProps({
   chartHeight: Function,
   chartOptions: Function,
   chartSeries: Function,
+  chartLatestValue: Function,
   graphLabel: Function,
   configWidget: String,
   graphDraft: Array,
@@ -93,7 +94,7 @@ onBeforeUnmount(() => {
                   @click.stop="emit('peers-view-action', w.id)">{{ peersViewDirty(w.id) ? 'Save' : 'Reset' }}</button>
                 <template v-else-if="w.type === 'monitoring'">
                   <select v-content-select :value="chartPeriods[w.id] || '5m'" aria-label="Chart period"
-                    class="dashboard-chart-period text-xs dark:text-neutral-300 rounded"
+                    class="dashboard-chart-period text-xs rounded"
                     @change="emit('chart-period', w.id, $event.target.value)">
                     <option v-for="period in periods" :key="period" :value="period">{{ period }}</option>
                   </select>
@@ -119,7 +120,8 @@ onBeforeUnmount(() => {
                 @update:interface-filter="emit('peers-filter', w.id, $event)" @update:sort="emit('peers-sort', w.id, $event)" />
               <MonitoringWidget v-else-if="w.type === 'monitoring'" :widget="w" :height="chartHeight(w.id)"
                 :history-disabled="metricsSnapshot?.historyEnabled === false && (chartPeriods[w.id] || '5m') !== '5m'"
-                :graph-label="graphLabel" :chart-options="chartOptions" :chart-series="chartSeries" />
+                :graph-label="graphLabel" :chart-options="chartOptions" :chart-series="chartSeries"
+                :chart-latest-value="chartLatestValue" :sample-time="metricsSnapshot?.frontend?.receivedAt" />
               <div v-else class="text-sm text-gray-400 dark:text-neutral-500">Unknown widget type: {{ w.type }}</div>
             </WidgetCard>
           </div>
@@ -180,8 +182,7 @@ onBeforeUnmount(() => {
 }
 .dashboard-summary-tile dt { color: var(--dashboard-summary-label); font-size: 0.75rem; line-height: 1rem; }
 .dashboard-summary-traffic .dashboard-summary-tile { min-width: 100px; }
-.dashboard-chart-period { color: #374151; cursor: pointer; }
-.dark .dashboard-chart-period { color: #d4d4d4; }
+.dashboard-chart-period { cursor: pointer; }
 .dashboard-chart-config {
   padding: 0 3px;
   border: 0;

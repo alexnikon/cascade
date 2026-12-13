@@ -10,6 +10,11 @@ const liveStep = 5000;
 const liveWindow = 300000;
 const livePoints = liveWindow / liveStep;
 
+function withLiveGaps(points) {
+  return points.flatMap((point, index) => index && point.x - points[index - 1].x > 2 * liveStep
+    ? [{ x: points[index - 1].x + liveStep, y: null }, point] : [point]);
+}
+
 export const dashboardMethods = {
 async loadDashboard() {
       const generation = (this._dashboardLoadGeneration || 0) + 1;
@@ -393,7 +398,7 @@ async _metricsTickNow(scope) {
         const snap = await this.api.getMetrics(scope.controller.signal);
         if (!this.metricsScopeCurrent(scope) || this.metricsConfigWidget) return;
         const historyDisabled = this.metricsSnapshot?.historyEnabled === false;
-        if (snap) snap.frontend = { resourcePollSkipped: this.resourcePollSkipped };
+        if (snap) snap.frontend = { resourcePollSkipped: this.resourcePollSkipped, receivedAt: Date.now() };
         this.metricsSnapshot = snap;
         if (!snap) return;
         this.metricsPruneUnavailableGraphs(snap);
@@ -469,6 +474,10 @@ metricsValueFromSnap(snap, key) {
       return null;
     },
 
+metricsLatestValue(key) {
+      return this.metricsValueFromSnap(this.metricsSnapshot, key);
+    },
+
 metricsKeyLabel(key) {
       if (key === 'cpu') return 'CPU %';
       if (key === 'mem') return 'RAM %';
@@ -536,28 +545,10 @@ metricsStoreHistory(widgetId, key, points) {
       else this._updateAreaSeriesCache(widgetId, key);
     },
 
-metricsGatewayTooltipFormatter(widgetId) {
-      const period = this.metricsWidgetPeriod[widgetId] || '5m';
-      if (period === '5m') {
-        // Each tick is exactly one status — show name, hide zero series
-        return function(v, opts) {
-          if (!v) return undefined; // hide zero-value series from tooltip
-          return opts.w.config.series[opts.seriesIndex].name;
-        };
-      }
-      return function(v) { return v + '%'; };
-    },
-
-    // Returns cached series for gateway bar chart. Stable reference → ApexCharts skips re-render
-    // when data hasn't changed. Cache is updated only in _updateGatewaySeriesCache.
-
-metricsGetGatewayStackedSeries(widgetId, key) {
+metricsGetGatewaySeries(widgetId, key) {
       const series = this.metricsGatewaySeriesCache[`${widgetId}:${key}`];
-      // Stacked bars require at least one series even while history is loading.
       return series?.length ? series : emptyGatewaySeries;
     },
-
-    // Builds 4 stacked series and stores in cache. Call whenever underlying data changes.
 
 _updateGatewaySeriesCache(widgetId, key) {
       const period = this.metricsWidgetPeriod[widgetId] || '5m';
@@ -566,12 +557,12 @@ _updateGatewaySeriesCache(widgetId, key) {
 
       if (period === '5m') {
         const buf = this.metricsHistory[`${widgetId}:${key}`] || [];
-        for (const p of buf) {
-          const v = Math.round(p.y);
-          healthy.data.push(  { x: p.x, y: v >= 3 ? 1 : 0 });
-          degraded.data.push( { x: p.x, y: v === 2 ? 1 : 0 });
-          down.data.push(     { x: p.x, y: v === 1 ? 1 : 0 });
-          adminDown.data.push({ x: p.x, y: v <= 0 ? 1 : 0 });
+        for (const { x, y } of withLiveGaps(buf)) {
+          const status = Math.round(y);
+          healthy.data.push(  { x, y: y === null ? null : status >= 3 ? 100 : 0 });
+          degraded.data.push( { x, y: y === null ? null : status === 2 ? 100 : 0 });
+          down.data.push(     { x, y: y === null ? null : status === 1 ? 100 : 0 });
+          adminDown.data.push({ x, y: y === null ? null : status <= 0 ? 100 : 0 });
         }
       } else {
         const dist = this.metricsGatewayDist[`${widgetId}:${key}`] || [];
@@ -619,8 +610,7 @@ _updateAreaSeriesCache(widgetId, key) {
       const period = this.metricsWidgetPeriod[widgetId] || '5m';
       const buf = this.metricsHistory[cacheKey] || [];
       this.metricsAreaSeriesCache[cacheKey] = [
-        { name: this.metricsKeyLabel(key), data: buf.flatMap((p, i) => period === '5m' && i && p.x - buf[i-1].x > 2 * liveStep
-          ? [{ x: buf[i-1].x + liveStep, y: null }, p] : [p]) },
+        { name: this.metricsKeyLabel(key), data: period === '5m' ? withLiveGaps(buf) : buf },
       ];
     },
 
@@ -637,69 +627,30 @@ metricsGetCachedAreaSeries(widgetId, key) {
     },
 
 metricsWidgetSeries(widgetId, key) {
-      return key.startsWith('gateway:') ? this.metricsGetGatewayStackedSeries(widgetId, key)
+      return key.startsWith('gateway:') ? this.metricsGetGatewaySeries(widgetId, key)
         : this.metricsGetCachedAreaSeries(widgetId, key);
     },
 
 metricsWidgetChartOptions(widgetId, key) {
-      if (!key.startsWith('gateway:')) return this.metricsAreaChartOptions(widgetId, key);
+      const gateway = key.startsWith('gateway:');
+      const isNetwork = key.startsWith('net:');
+      const widget = this.dashWidgets.find(item => item.id === widgetId);
       const period = this.metricsWidgetPeriod[widgetId] || '5m';
-      const theme = this.theme === 'dark' ? 'dark' : 'light';
-      const cacheKey = `${widgetId}:${key}:${period}:${theme}`;
+      const dark = this.theme === 'dark';
+      const color = widget?.graphColors?.[key] || '#22d3ee';
+      const cacheKey = `${widgetId}:${key}:${period}:${dark}:${color}`;
       if (!this._chartOptionsCache) this._chartOptionsCache = {};
       return this._chartOptionsCache[cacheKey] ||= {
-        chart: { parentHeightOffset: 0, id: widgetId + '_' + key, type: 'bar', stacked: true, stackType: '100%', animations: { enabled: false }, toolbar: { show: false }, zoom: { allowMouseWheelZoom: false }, background: 'transparent' },
-        plotOptions: { bar: { columnWidth: '95%', borderRadius: 0 } },
-        colors: ['#9ca3af', '#ef4444', '#eab308', '#22c55e'],
-        dataLabels: { enabled: false },
-        legend: { show: false },
-        xaxis: { type: 'datetime', labels: { show: period !== '5m', datetimeUTC: false, style: { fontSize: '9px', colors: theme === 'dark' ? '#a3a3a3' : '#9ca3af' } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
-        yaxis: { min: 0, max: 100, labels: { show: false } },
-        grid: { borderColor: theme === 'dark' ? '#404040' : '#f0f0f0', padding: { left: 0, right: 0, top: 0 } },
-        tooltip: { fixed: { enabled: true, position: 'topRight', offsetX: -12, offsetY: 8 }, x: { format: 'HH:mm:ss' }, y: { formatter: this.metricsGatewayTooltipFormatter(widgetId) }, theme },
-        theme: { mode: theme },
+        gateway,
+        colors: gateway ? ['#9ca3af', '#ef4444', '#eab308', '#22c55e'] : [color],
+        valueLabel: isNetwork ? 'Rate' : 'Value',
+        showTimeAxis: period !== '5m',
+        axisColor: dark ? '#a3a3a3' : '#9ca3af',
+        gridColor: dark ? '#404040' : '#f0f0f0',
+        formatValue: gateway ? value => value == null ? '—' : `${value}%`
+          : isNetwork ? value => this.formatBitRate(value == null ? value : value * 1e6)
+          : undefined,
       };
-    },
-
-    // Returns stable chart options object for area charts.
-    // Keyed by all fields that affect the options so changes (theme, period, color) get fresh object.
-
-metricsAreaChartOptions(widgetId, key) {
-      const formatNetworkRate = key.startsWith('net:')
-        ? (value) => this.formatBitRate(value == null ? value : value * 1e6)
-        : undefined;
-      const w = this.dashWidgets.find(w => w.id === widgetId);
-      const period = this.metricsWidgetPeriod[widgetId] || '5m';
-      const color = (w && w.graphColors && w.graphColors[key]) || '#22d3ee';
-      const ck = `${widgetId}:${key}:${period}:${this.theme}:${color}`;
-      if (!this._chartOptionsCache) this._chartOptionsCache = {};
-      if (!this._chartOptionsCache[ck]) {
-        this._chartOptionsCache[ck] = {
-          chart: { ...(this.dashWidgets.some(widget => widget.id === widgetId) ? { parentHeightOffset:0 } : {}), id: widgetId+'_'+key, type:'area', animations:{ enabled:false }, toolbar:{ show:false }, zoom:{ allowMouseWheelZoom:false }, sparkline:{ enabled:false }, background:'transparent' },
-          colors: [color],
-          stroke: { curve:'smooth', width:2 },
-          markers: { size: 0 },
-          dataLabels: { enabled: false },
-          fill: { type:'gradient', gradient:{ shadeIntensity:1, opacityFrom:0.4, opacityTo:0.05 } },
-          xaxis: { type:'datetime', labels:{ show: period !== '5m', datetimeUTC:false, style:{ fontSize:'9px', colors: this.theme==='dark'?'#a3a3a3':'#9ca3af' } }, axisBorder:{ show:false }, axisTicks:{ show:false }, tooltip:{ enabled:false } },
-          yaxis: {
-            min: 0,
-            labels: {
-              formatter: formatNetworkRate,
-              show: true,
-              align: 'left',
-              padding: 6,
-              minWidth: 0,
-              maxWidth: 100,
-              style: { fontSize: '9px', colors: this.theme === 'dark' ? '#a3a3a3' : '#9ca3af' },
-            },
-          },
-          grid: { borderColor: this.theme==='dark'?'#404040':'#f0f0f0', padding:{ left:0, right:0, top:0 } },
-          tooltip: { ...(formatNetworkRate ? { y: { formatter: formatNetworkRate } } : {}), fixed:{ enabled:true, position:'topRight', offsetX:-12, offsetY:8 }, x:{ format:'HH:mm:ss' }, theme: this.theme==='dark'?'dark':'light' },
-          theme: { mode: this.theme==='dark'?'dark':'light' },
-        };
-      }
-      return this._chartOptionsCache[ck];
     },
 
 metricsCloseConfig() {

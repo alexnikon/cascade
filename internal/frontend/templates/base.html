@@ -65,7 +65,7 @@
   }
   :root {
     --action-primary: #1d4ed8;
-    --control-selection: #376fa6;
+    --action-generate: #166534;
     --action-secondary: #e5e7eb;
     --action-danger: #b94a4a;
     --action-danger-ink: #a63838;
@@ -73,8 +73,8 @@
     --action-disabled-ink: #4b5563;
     --control-focus: #7c3aed;
     --control-text: #1f2937;
-    --control-field-height: 32px;
-    --control-select-height: 22px;
+    --control-field-height: 36px;
+    --control-select-height: 26px;
     --form-field-radius: 6px;
     --badge-radius: 6px;
     --warning-bg: #fef9c3;
@@ -84,7 +84,7 @@
   }
   html.dark {
     --action-primary: #2458d3;
-    --control-selection: #3f729f;
+    --action-generate: #187345;
     --action-secondary: #404044;
     --action-danger: #ad4545;
     --action-danger-ink: #eb8d8d;
@@ -188,24 +188,6 @@
   [v-cloak] {
     display: none;
   }
-  .apexcharts-tooltip {
-    background: rgba(30, 30, 30, 0.52) !important;
-    border-color: rgba(80, 80, 80, 0.3) !important;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-  }
-  .apexcharts-tooltip-title {
-    background: rgba(15, 15, 15, 0.3) !important;
-    border-bottom-color: rgba(80, 80, 80, 0.2) !important;
-  }
-  .apexcharts-tooltip.apexcharts-theme-light {
-    background: rgba(255, 255, 255, 0.52) !important;
-    border-color: rgba(200, 200, 200, 0.3) !important;
-  }
-  .apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title {
-    background: rgba(240, 240, 240, 0.4) !important;
-    border-bottom-color: rgba(200, 200, 200, 0.2) !important;
-  }
   /* ── Reusable layout utilities ───────────────────────────────────── */
 
   /* Modal overlay */
@@ -231,12 +213,19 @@
   /* Modal sections */
   .modal-header { padding: 24px 24px 16px; border-bottom: 1px solid var(--light-divider, #e5e7eb); }
   .modal-body   { padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
-  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--light-divider, #e5e7eb); display: flex; justify-content: flex-end; gap: 12px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--light-divider, #e5e7eb); }
+  :is(.modal-footer, .modal-footer-compact, .modal-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
 
   /* Dark mode borders for modal sections */
   .dark .modal-header { border-bottom-color: rgba(255,255,255,0.08); }
   .dark .modal-footer { border-top-color: rgba(255,255,255,0.08); }
-  .modal-footer-compact { padding: 12px 24px 20px; border-top: 1px solid var(--light-divider, #e5e7eb); display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-footer-compact { padding: 12px 24px 20px; border-top: 1px solid var(--light-divider, #e5e7eb); }
   .dark .modal-footer-compact { border-top-color: rgba(255,255,255,0.08); }
 
   /* Button base padding (combine with Tailwind color classes) */
@@ -289,8 +278,8 @@
     box-shadow: 0 4px 24px rgba(0,0,0,0.3);
   }
   .dash-card-header {
-    padding: 12px 16px 8px;
-    min-block-size: calc(var(--control-select-height) + 21px);
+    padding: 3px 16px 2px;
+    min-block-size: 32px;
     font-size: 0.75rem;
     line-height: 1.5;
     font-weight: 600;
@@ -332,24 +321,24 @@
     user-select: text;
   }
   .dash-card-body.monitoring-body {
-    padding: 4px 4px 0;
+    padding: 4px 4px 3px;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   .dash-card-body.monitoring-body-fit { overflow: hidden; }
-  .monitoring-chart { position: relative; flex: 0 0 auto; }
-  .monitoring-chart-label {
-    position: absolute;
-    top: 4px;
-    inset-inline-start: 4px;
-    z-index: 1;
-    font-size: 9px;
-    font-weight: 600;
-    pointer-events: none;
+  .monitoring-chart {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    flex: 0 0 auto;
   }
-  .monitoring-chart > div { display: block; }
+  .monitoring-chart-label {
+    padding-inline-start: 4px;
+    font-size: 9px;
+    line-height: 14px;
+    font-weight: 600;
+  }
   .dash-gateway-table {
     display: grid;
     grid-template-columns: 10px minmax(0, 1fr) max-content max-content;
@@ -372,7 +361,6 @@
     content: none !important;
   }
   /* Sortable drag-and-drop */
-  .drag-handle:active { cursor: grabbing; }
   .fw-drag-ghost { opacity: 0.4; background: #a5b4fc !important; }
 
   /* ── Splash screen ── */
@@ -798,12 +786,7 @@
     flex-shrink: 0;
     background: transparent;
   }
-  .awg-generator-footer-row, .awg-generator-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .awg-generator-actions { margin-bottom: 8px; }
+  .awg-generator-footer > .modal-actions + .modal-actions { margin-top: 8px; }
   .dark .awg-generator-header,
   .dark .awg-generator-footer,
   .dark .awg-generator-preview { border-color: rgba(255,255,255,0.1); }
@@ -1040,7 +1023,6 @@
     .modal-footer,
     .modal-footer-compact {
       padding: 12px 16px;
-      flex-wrap: wrap;
       background: #fff;
     }
     .dark .modal-footer,
@@ -1099,11 +1081,6 @@
     overflow: hidden;
   }
   .modal-panel > * { flex-shrink: 0; }
-  .modal-panel :is(.modal-footer, .modal-footer-compact) > button {
-    min-height: 40px;
-    font-size: 14px;
-    padding: 8px 16px;
-  }
   .modal-panel > :is(.modal-body, .modal-content, .awg-generator-body) {
     flex: 0 1 auto;
     min-height: 0;
@@ -1119,10 +1096,6 @@
   }
   @media (max-width: 1023px) {
     .modal-content { padding-inline: 16px; }
-    .modal-panel :is(.modal-footer, .modal-footer-compact) > button {
-      min-height: 44px;
-      flex: 1 1 auto;
-    }
   }
 
   /* Light mode modals */
@@ -1423,6 +1396,7 @@
   :client-groups="clientGroups" :format-peer-time="dashTimeShort" :peer-public-ip="peerPublicIP"
   :metrics-snapshot="metricsSnapshot" :chart-periods="metricsWidgetPeriod" :chart-height="metricsChartHeight"
   :chart-options="metricsWidgetChartOptions" :chart-series="metricsWidgetSeries" :graph-label="metricsKeyLabel"
+  :chart-latest-value="metricsLatestValue"
   :config-widget="metricsConfigWidget" :graph-draft="metricsConfigDraft" :graph-colors="metricsColorDraft"
   v-model:graph-title="metricsTitleDraft"
   :label="dashWidgetLabel" @mount-grid="dashInitGrid" @destroy-grid="dashDestroyGrid()"

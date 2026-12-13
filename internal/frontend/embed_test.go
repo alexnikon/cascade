@@ -595,7 +595,8 @@ func TestFrontendUsesConsistentButtonRadius(t *testing.T) {
 		}
 	}
 	for _, expected := range []string{
-		"min-block-size: var(--form-control-height, 25px) !important;",
+		"--form-control-height: 29px;",
+		"min-block-size: var(--form-control-height) !important;",
 		"border-radius: var(--form-field-radius) !important;",
 		"#app .auth-screen { --form-control-height: 35px; }",
 		`[aria-pressed="true"]`,
@@ -610,7 +611,7 @@ func TestFrontendUsesConsistentButtonRadius(t *testing.T) {
 	for _, expected := range []string{
 		`button @click="resetInterfaceCreate(); showInterfaceCreate = true"`,
 		`class="btn interface-import-button`,
-		`.awg-generator-footer-row, .awg-generator-actions {`,
+		`.awg-generator-footer > .modal-actions + .modal-actions {`,
 		`@click="generateForm.protocolVersion='2.0'" :class="{ 'is-active': generateForm.protocolVersion === '2.0' }"`,
 		`class="rounded-lg overflow-hidden dark:border-neutral-500"`,
 	} {
@@ -1007,7 +1008,6 @@ func TestFrontendContainsUIIssueRegressions(t *testing.T) {
 		"peerSort: state.sort",
 		"metricsPruneUnavailableGraphs(snap)",
 		"copyPublicIP()",
-		"position:'topRight'",
 	} {
 		if !strings.Contains(app, expected) {
 			t.Errorf("app.js does not contain %q", expected)

@@ -33,7 +33,6 @@ watch(() => [props.authenticated, props.totpRequired], focusLoginField, { flush:
         <img :src="'./img/cascade_favicon.svg'" class="auth-brand-mark" alt="" aria-hidden="true" />
         <div>
           <h1 class="auth-title">Sign in to Cascade</h1>
-          <p class="auth-subtitle">Manage your VPN securely</p>
         </div>
       </div>
 

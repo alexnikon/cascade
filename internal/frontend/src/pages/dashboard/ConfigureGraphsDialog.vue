@@ -52,7 +52,7 @@ onBeforeUnmount(() => dialog.value.close());
           </p>
         </template>
       </div>
-      <footer class="monitoring-config-actions">
+      <footer class="monitoring-config-actions modal-actions">
         <button type="button" class="text-sm text-gray-500 dark:text-neutral-400 modal-action modal-action-cancel"
           @click="emit('close')">Cancel</button>
         <button type="submit" class="text-sm text-white rounded modal-action modal-action-save">Save</button>
@@ -84,14 +84,11 @@ onBeforeUnmount(() => dialog.value.close());
   overscroll-behavior: contain;
 }
 .monitoring-config::backdrop { background: rgb(0 0 0 / 50%); }
-.monitoring-config-header,
-.monitoring-config-actions {
+.monitoring-config-header {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 10px;
-}
-.monitoring-config-header {
   justify-content: space-between;
   padding: 20px 24px 16px;
   border-bottom: 1px solid var(--light-divider, #e5e7eb);
@@ -105,6 +102,7 @@ onBeforeUnmount(() => dialog.value.close());
   border: 1px solid var(--light-control-border, #d1d5db);
 }
 .dark .monitoring-config-header,
+.dark .monitoring-config-actions,
 .dark .monitoring-config-title { border-color: #525252; }
 .monitoring-config-label {
   padding: 0;
@@ -131,7 +129,9 @@ onBeforeUnmount(() => dialog.value.close());
   background: transparent;
   cursor: pointer;
 }
-.monitoring-config-actions { justify-content: flex-end; padding: 12px 24px 20px; }
-.monitoring-config-actions button { padding: 8px 16px; }
-.monitoring-config-actions button[type="submit"] { background: #2563eb; }
+.monitoring-config-actions {
+  flex-shrink: 0;
+  padding: 12px 24px 20px;
+  border-top: 1px solid var(--light-divider, #e5e7eb);
+}
 </style>

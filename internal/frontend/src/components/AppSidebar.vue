@@ -106,10 +106,10 @@ defineExpose({ element });
   </div>
   <!-- Bottom controls -->
   <div class="app-nav-footer">
-    <div class="flex gap-2" style="align-items: center;">
+    <div class="nav-footer-row">
       <!-- Theme toggle -->
       <button type="button" @click="$emit('toggle-theme')"
-        class="flex items-center justify-center h-8 px-2 gap-1.5 rounded-full bg-gray-200 dark:bg-neutral-700 transition"
+        class="flex items-center justify-center h-[26px] px-[5px] gap-1.5 rounded-full bg-gray-200 dark:bg-neutral-700 transition"
         :title="themeLabel"
         :aria-label="themeLabel">
         <svg v-if="uiTheme === 'light'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
@@ -124,7 +124,6 @@ defineExpose({ element });
         <span class="font-semibold uppercase text-gray-600 dark:text-neutral-300"
           style="font-size:10px; letter-spacing:0.04em; line-height:1;">{{ uiTheme }}</span>
       </button>
-      <div class="flex-grow"></div>
       <!-- Logout -->
       <span v-if="requiresPassword"
         class="text-xs text-gray-400 dark:text-neutral-400 cursor-pointer"
@@ -132,27 +131,25 @@ defineExpose({ element });
         Logout
       </span>
     </div>
-    <!-- Version row -->
-    <div style="margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-      <span v-if="versionInfo"
-        class="text-xs font-mono"
+    <a href="./docs/api-viewer.html"
+      target="_blank"
+      :style="{ color: theme === 'dark' ? '#a3a3a3' : '#6b7280' }"
+      class="nav-footer-guide"
+      style="display:inline-flex; align-items:center; gap:3px; font-size:11px; text-decoration:none;"
+      title="API Guide">
+      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+      </svg>
+      API Guide
+    </a>
+    <div v-if="versionInfo" class="nav-footer-row">
+      <span class="nav-footer-version text-xs font-mono"
         :style="{ color: theme === 'dark' ? '#a3a3a3' : '#9ca3af' }"
         :title="versionInfo.gitCommit ? 'commit ' + versionInfo.gitCommit : ''">
         {{ versionInfo.version }}
       </span>
-      <!-- API Guide link -->
-      <a href="./docs/api-viewer.html"
-        target="_blank"
-        :style="{ color: theme === 'dark' ? '#a3a3a3' : '#6b7280' }"
-        style="display:inline-flex; align-items:center; gap:3px; font-size:11px; text-decoration:none;"
-        title="API Guide">
-        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-        </svg>
-        API Guide
-      </a>
       <!-- Check for updates button (shown only when no update available) -->
-      <button v-if="versionInfo && !versionInfo.updateAvailable"
+      <button v-if="!versionInfo.updateAvailable"
         @click="$emit('check-for-updates')"
         :disabled="updateChecking"
         :title="updateChecking ? 'Checking...' : 'Check for updates'"
@@ -163,19 +160,19 @@ defineExpose({ element });
       </button>
 
       <!-- Update available badge -->
-      <span v-if="versionInfo && versionInfo.updateAvailable && !updateBannerDismissed"
-        style="display:inline-flex; align-items:center; gap:3px; flex-shrink:0;">
+      <span v-else-if="!updateBannerDismissed"
+        class="nav-footer-update">
         <a v-if="versionInfo.releaseURL" :href="versionInfo.releaseURL"
           target="_blank"
           :title="'New version available: ' + versionInfo.latestVersion + '\nUpdate the image tag in docker-compose.yml, then run docker compose pull and docker compose up -d'"
-          style="display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600; text-decoration:none; background:#f59e0b; color:#fff;">
+          style="padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600; text-decoration:none; background:#f59e0b; color:#fff;">
           ↑ {{ versionInfo.latestVersion }}
         </a>
         <span v-else :title="versionInfo.changelog || ('New version available: ' + versionInfo.latestVersion)">
           ↑ {{ versionInfo.latestVersion }}
         </span>
         <button @click="$emit('dismiss-update')" title="Dismiss"
-          style="display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; border:none; background:rgba(0,0,0,0.15); color:#9ca3af; font-size:10px; cursor:pointer; padding:0; line-height:1;">×</button>
+          style="display:inline-flex; align-items:center; justify-content:center; flex:0 0 14px; height:14px; border-radius:50%; border:none; background:rgba(0,0,0,0.15); color:#9ca3af; font-size:10px; cursor:pointer; padding:0; line-height:1;">×</button>
       </span>
     </div>
   </div>

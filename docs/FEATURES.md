@@ -314,7 +314,7 @@ Real-time and historical metrics for interfaces and gateways.
 - Per-interface RX/TX rates are sampled every 5 seconds from `/proc/net/dev` and displayed in bits per second
 - Stored in a separate **`metrics.db`** (not cascade.db) to avoid WAL contention during high-frequency writes
 - Configurable local history retention: 1 hour, 1 day, 1 week, 1 month (30 days, default), or forever
-- ApexCharts area graphs per interface — color-coded, animated in realtime, paused when tab is hidden
+- uPlot area graphs per interface — color-coded, updated in realtime, paused when the tab is hidden
 - Metrics DB optionally included in backup archive
 
 ### Gateway Status History

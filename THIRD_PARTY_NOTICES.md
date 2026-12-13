@@ -43,8 +43,7 @@ The minified source files retain the notices supplied by their authors.
 
 | Component | Bundled version | Copyright or project | License |
 | --- | --- | --- | --- |
-| ApexCharts | 3.54.1 | Copyright (c) 2018-2024 ApexCharts | MIT license supplied with this version |
-| Vue-ApexCharts | 1.6.2 | ApexCharts | MIT |
+| uPlot | 1.6.32 | Copyright (c) 2022 Leon Sorokin | MIT |
 | Marked | 18.1.2 | Copyright (c) 2011-2025 Christopher Jeffrey and MarkedJS | MIT |
 | SortableJS | 1.15.7 | SortableJS contributors | MIT |
 | js-sha256 | 1.0.0 | Copyright (c) 2014-2024 Chen, Yi-Cyuan | MIT |

@@ -49,6 +49,11 @@ test('a gateway retains its four empty chart series while new history loads', ()
   assert.ok(initial.every(series => series.data.length === 0));
   state.metricsGatewaySeriesCache['w:' + metric] = [];
   assert.equal(state.metricsWidgetSeries('w', metric), initial);
+  state.metricsHistory['w:' + metric] = [{ x: 10_000, y: 1 }, { x: 40_000, y: 3 }];
+  state._updateGatewaySeriesCache('w', metric);
+  const [, down, , healthy] = state.metricsWidgetSeries('w', metric);
+  assert.deepEqual(Array.from(down.data, point => point.y), [100, null, 0]);
+  assert.deepEqual(Array.from(healthy.data, point => point.y), [0, null, 100]);
 });
 test('a pending period edit saves on the original server before switching', async () => {
   const { state } = fixture();
@@ -105,6 +110,26 @@ test('new server history is independent of pending work from the previous select
   assert.equal(state.metricsHistory['w:cpu'][0].y, 44);
   assert.equal(state.metricsHistory['w:mem'][0].y, 44);
 });
+test('the latest legend value ignores responses from the previous server', async () => {
+  const { state } = fixture();
+  state.activeRemoteId = 'old';
+  state.metricsWidgetPeriod.w = '1h';
+  state.metricsSnapshot = { cpu: 42 };
+  let finishOldPoll;
+  state.api.getMetrics = () => new Promise(resolve => { finishOldPoll = resolve; });
+  const oldPoll = state.metricsTick();
+  assert.equal(state.metricsLatestValue('cpu'), 42);
+
+  state.dashResetServerData();
+  state.activeRemoteId = 'new';
+  state.api.getMetrics = async () => ({ cpu: 0 });
+  assert.equal(state.metricsLatestValue('cpu'), null);
+  await state.metricsTick();
+  finishOldPoll({ cpu: 99 });
+  await oldPoll;
+  assert.equal(state.metricsLatestValue('cpu'), 0);
+  assert.ok(state.metricsSnapshot.frontend.receivedAt > 0);
+});
 test('switching one widget period leaves other charts and gateway distribution independent', async () => {
   const { state } = fixture();
   const metric = 'gateway:example';
@@ -126,7 +151,7 @@ test('switching one widget period leaves other charts and gateway distribution i
     await live;
     assert.equal(state.metricsHistory['w:' + metric], undefined);
     assert.equal(state.metricsWidgetSeries('w', metric)[3].data[0].y, 50);
-    assert.equal(state.metricsWidgetSeries('same', metric)[3].data[0].y, 1);
+    assert.equal(state.metricsWidgetSeries('same', metric)[3].data[0].y, 100);
   } finally { state.metricsFlushPeriodSave(); }
 });
 test('a disabled history setting skips reads and re-enabling it starts catch-up', async () => {
@@ -231,18 +256,17 @@ test('peers header owns the borderless view action and editors are absent', asyn
   assert.match(css, /\.dash-peers-view-action:focus-visible/);
 });
 
-test('network chart ticks and tooltips convert stored megabits to bits per second', async () => {
+test('network chart ticks and legend values convert stored megabits to bits per second', async () => {
   const utils = await readFile(new URL('www/js/utils.js', import.meta.url), 'utf8');
   const { formatBitRate } = await import(`data:text/javascript;base64,${Buffer.from(utils).toString('base64')}`);
   const { state } = fixture();
   state.formatBitRate = formatBitRate;
-  const network = state.metricsAreaChartOptions('w', 'net:wg0:rx');
-  assert.equal(network.yaxis.labels.formatter(0.00357312), '3.57 Kb/s');
-  assert.equal(network.tooltip.y.formatter(1250), '1.25 Gb/s');
-  assert.equal(network.tooltip.y.formatter(null), '—');
-  const cpu = state.metricsAreaChartOptions('w', 'cpu');
-  assert.equal(cpu.yaxis.labels.formatter, undefined);
-  assert.equal(cpu.tooltip.y, undefined);
+  const network = state.metricsWidgetChartOptions('w', 'net:wg0:rx');
+  assert.equal(network.formatValue(0.00357312), '3.57 Kb/s');
+  assert.equal(network.formatValue(1250), '1.25 Gb/s');
+  assert.equal(network.formatValue(null), '—');
+  const cpu = state.metricsWidgetChartOptions('w', 'cpu');
+  assert.equal(cpu.formatValue, undefined);
 });
 
 test('returning to the tab fetches fresh metrics while the old request is pending', async () => {

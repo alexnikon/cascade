@@ -218,9 +218,9 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
     </div>
     <div class="modal-footer">
       <!-- Ping confirmation -->
-      <div v-if="speedtestPingConfirm" style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+      <div v-if="speedtestPingConfirm" class="w-full" style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
         <div style="font-size:0.85rem; color:#92400e; margin-bottom:10px;">⚠️ {{ speedtestPingConfirmMsg }}</div>
-        <div style="display:flex; gap:8px;">
+        <div class="modal-actions">
           <button @click="$emit('confirm-test')"
             class="action-primary text-sm font-medium rounded"
             style="padding:6px 14px; background:#2563eb; color:#fff;">
@@ -237,7 +237,7 @@ const speedtestPingConfirm = defineModel('speedtestPingConfirm', { type: Boolean
       <!-- Run button -->
       <button v-else @click="$emit('run-test')"
         :disabled="speedtestRunning || speedtest.fromId === speedtest.toId"
-        class="action-primary w-full text-white rounded-lg font-medium text-sm"
+        class="action-primary text-white rounded-lg font-medium text-sm"
         :style="(speedtestRunning || speedtest.fromId === speedtest.toId)
           ? 'background:#9ca3af; cursor:not-allowed; padding:10px;'
           : 'background:#2563eb; cursor:pointer; padding:10px;'">

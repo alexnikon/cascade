@@ -127,7 +127,7 @@ export const appOptions = {
     metricsSnapshot: null,          // latest GET /api/metrics response
     metricsHistory: {},             // { [widgetId+key]: [{x,y}] } rolling buffer
     metricsGatewayDist: {},         // { [widgetId+key]: [[ts_ms, healthy, degraded, down, adminDown]] }
-    metricsGatewaySeriesCache: {},  // { [widgetId+key]: [series] } — stable refs so ApexCharts skips re-render
+    metricsGatewaySeriesCache: {},  // { [widgetId+key]: [series] } — stable refs until samples change
     metricsAreaSeriesCache: {},     // { [widgetId+key]: [{name, data:[]}] } — stable refs for area charts
     metricsPoller: null,            // setInterval handle
     metricsTickPromise: null,       // prevents overlapping metrics refreshes

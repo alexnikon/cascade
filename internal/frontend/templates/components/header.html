@@ -39,9 +39,8 @@
               <!-- Add Widget dropdown -->
               <div style="position:relative;">
                 <button :disabled="dashLayoutState !== 'ready'" @click="dashShowAddMenu = !dashShowAddMenu"
-                  class="ui-primary-action flex items-center gap-2 text-white rounded-lg text-sm font-medium"
+                  class="ui-primary-action text-white rounded-lg text-sm font-medium"
                   style="border:none; cursor:pointer;">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                   Add Widget
                 </button>
                 <div v-if="dashShowAddMenu"
@@ -50,13 +49,12 @@
                   style="position:absolute; right:0; top:calc(100% + 6px); width:220px; z-index:100; border:1px solid var(--light-divider, #e5e7eb);">
                   <div v-for="wt in dashAvailableWidgetTypes" :key="wt.type"
                     @click="dashAddWidget(wt.type); dashShowAddMenu = false"
-                    class="flex items-center gap-3 text-sm dark:text-neutral-200 cursor-pointer"
+                    class="text-sm dark:text-neutral-200 cursor-pointer"
                     style="padding:10px 14px; border-bottom:1px solid #f3f4f6;"
                     :style="{ 'border-bottom-color': theme === 'dark' ? '#525252' : '#f3f4f6' }"
                     @mouseenter="$event.currentTarget.style.background = theme==='dark'?'#525252':'var(--light-inset, #f9fafb)'"
                     @mouseleave="$event.currentTarget.style.background = 'transparent'">
-                    <span style="font-size:1.1rem;">{{ wt.icon }}</span>
-                    <span>{{ wt.label }}</span>
+                    {{ wt.label }}
                   </div>
                 </div>
               </div>

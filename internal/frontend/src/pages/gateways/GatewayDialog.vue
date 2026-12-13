@@ -59,22 +59,6 @@ defineEmits(['cancel', 'save']);
         </div>
       </div>
 
-      <!-- IPv6 (optional) -->
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium dark:text-neutral-300 mb-1">Gateway IPv6 <span class="text-gray-400 text-xs font-normal">(optional)</span></label>
-          <input v-model="form.gatewayIPv6" type="text" placeholder="e.g. 2001:db8::1"
-            class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200 text-sm font-mono">
-          <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">IPv6 next hop; blank = use the interface's own IPv6 address</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium dark:text-neutral-300 mb-1">Monitor IPv6 <span class="text-gray-400 text-xs font-normal">(optional)</span></label>
-          <input v-model="form.monitorAddressV6" type="text" placeholder="e.g. 2606:4700:4700::1111"
-            class="w-full px-3 py-2 border rounded dark:bg-neutral-600 dark:border-neutral-500 dark:text-neutral-200 text-sm font-mono">
-          <p class="text-xs text-gray-400 dark:text-neutral-500 mt-1">ICMPv6 target; blank = IPv6 health follows the IPv4 probe</p>
-        </div>
-      </div>
-
       <!-- Monitor toggle -->
       <div class="flex items-center gap-3">
         <label class="flex items-center gap-2 cursor-pointer">
