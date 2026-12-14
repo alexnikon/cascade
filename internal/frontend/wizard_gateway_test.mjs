@@ -44,12 +44,35 @@ test('S2S monitors peer and scopes remote NAT even without local alias', async (
   assert.equal(context.wizardS2S.done, true);
   const gateway = calls.find(c => c.path === 'gateway').body;
   assert.equal(gateway.monitorAddress, gateway.gatewayIP);
+  assert.equal(calls.find(c => c.path === '/tunnel-interfaces' && c.method === 'post').body.name, 'remote');
   assert.deepEqual(calls.find(c => c.path === '/aliases').body.entries, ['10.3.0.0/24']);
   assert.equal(calls.find(c => c.path === '/nat/rules' && c.method === 'post').body.sourceAliasId, 'remote-alias');
   assert.deepEqual(calls.find(c => c.path === 'pbr').body.source, { type: 'cidr', value: '10.3.0.0/24' });
   assert.ok(calls.findIndex(c => c.path === 'pbr') > calls.findIndex(c => c.path === '/nat/rules' && c.method === 'post'));
   assert.equal(calls.at(-1).path, 'apply');
 });
+test('S2S uses distinct remote names for two sources with identical wizard names', async () => {
+  const remoteInterfaces = [];
+  for (const [id, octet] of [['wg10', 2], ['wg11', 6]]) {
+    const { context, calls } = setup();
+    const w = context.wizardS2S;
+    w.remoteIfaceName = w.autoRemoteIfaceName = 'remote-fin-aluy-s2s';
+    const remoteCall = context.api.remoteCall;
+    context.api.remoteCall = async call => {
+      if (call.path !== '/tunnel-interfaces') return remoteCall(call);
+      calls.push(call);
+      if (call.method === 'get') return { interfaces: remoteInterfaces };
+      remoteInterfaces.push({ ...call.body, id });
+      return { id };
+    };
+    await context.wizardS2SApply();
+    assert.equal(w.done, true, w.fatalError);
+    assert.equal(remoteInterfaces.at(-1).name, 'remote-fin-aluy-s2s-' + octet);
+    assert.equal(calls.find(c => c.path === '/aliases' && c.method === 'post').body.name, 'src-s2s-' + id + '-remote');
+    assert.equal(calls.find(c => c.path === '/nat/rules' && c.method === 'post').body.name, 'nat-s2s-' + id);
+  }
+});
+
 for (const path of ['/nat/rules', '/routing/routes']) {
   test(`S2S reports partial configuration when ${path} fails`, async () => {
     const { context, calls } = setup(path);
@@ -124,6 +147,7 @@ test('internet monitor creates narrow transit NAT and probes the chosen target t
   assert.equal(nat.length, 2);
   assert.equal(nat[0].body.sourceAliasId, 'remote-alias');
   assert.equal(nat[1].body.source, '10.255.255.1/32');
+  assert.equal(nat[1].body.name, 'monitor-s2s-wg10');
   assert.equal(nat[1].body.outInterface, 'eth0');
   assert.deepEqual(calls.find(c => c.path === '/diagnostics/ping').body, { host: '1.1.1.1', interface: 'wg13', count: 3 });
 });
@@ -259,6 +283,32 @@ for (const [missing, path] of [
     assert.deepEqual(repairWrites(calls).map(call => call.path), [path]);
   });
 }
+
+test('S2S Repair creates a separate alias when the legacy name belongs to another tunnel', async () => {
+  const { context, calls } = repairSetup({ missing: 'nat' });
+  const remoteCall = context.api.remoteCall;
+  const aliases = [{ id: 'other', type: 'network', name: 'clients-remote', entries: ['10.20.0.0/24'] }];
+  const rules = [{ name: 'nat-remote', type: 'MASQUERADE', outInterface: 'eth0', enabled: true, sourceAliasId: 'other' }];
+  context.api.remoteCall = async call => {
+    if (call.path !== '/aliases' && call.path !== '/nat/rules') return remoteCall(call);
+    calls.push(call);
+    if (call.method === 'get') return call.path === '/aliases' ? aliases : { rules };
+    if (call.path === '/aliases') {
+      const alias = { ...call.body, id: 'new-alias' };
+      aliases.push(alias);
+      return alias;
+    }
+    rules.push({ ...call.body, enabled: true });
+    return {};
+  };
+  await context.wizardS2SApply('wg13:wg10');
+  assert.equal(context.wizardS2S.done, true, context.wizardS2S.fatalError);
+  assert.deepEqual(repairWrites(calls).map(call => call.body.name), ['src-s2s-wg10-remote', 'nat-s2s-wg10']);
+  calls.length = 0;
+  await context.wizardS2SApply('wg13:wg10');
+  assert.equal(context.wizardS2S.done, true, context.wizardS2S.fatalError);
+  assert.deepEqual(repairWrites(calls), []);
+});
 
 test('S2S Repair preserves a route to a different tunnel and a manually switched gateway', async () => {
   for (const options of [{ routeGateway: '10.255.255.5' }, { switchedGateway: true }]) {

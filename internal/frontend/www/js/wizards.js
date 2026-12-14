@@ -363,7 +363,7 @@ async wizardS2SInit() {
       w.selectedIfaceIds = []; w.createSrcAlias = true; w.srcAliasName = '';
       w.dstType = 'all'; w.dstCountries = []; w.dstASN = ''; w.dstNegate = false; w.dstAliasName = '';
 	  w.protocol = 'amneziawg-3.1'; w.mssClamp = true; w.fallback = 'drop';
-      w.localIfaceName = ''; w.remoteIfaceName = ''; w.gatewayName = ''; w.fwRuleName = '';
+      w.localIfaceName = ''; w.remoteIfaceName = ''; w.autoRemoteIfaceName = ''; w.gatewayName = ''; w.fwRuleName = '';
       w.applying = false; w.steps = []; w.repairPairs = []; w.repairKey = '';
       w.createdLocalIfaceId = '';
       w.createdSrcAliasId = ''; w.createdDstAliasId = '';
@@ -380,7 +380,9 @@ async wizardS2SInit() {
 wizardS2SOnNameChange() {
       const w = this.wizardS2S;
       const base = (w.localIfaceName || 's2s').trim();
-      if (!w.remoteIfaceName || w.remoteIfaceName === 'remote-' + base) w.remoteIfaceName = 'remote-' + base;
+      if (!w.remoteIfaceName || w.remoteIfaceName === w.autoRemoteIfaceName) {
+        w.remoteIfaceName = w.autoRemoteIfaceName = 'remote-' + base;
+      }
       if (!w.srcAliasName || w.srcAliasName === 'src-' + base) w.srcAliasName = 'src-' + base;
       if (!w.dstAliasName || w.dstAliasName === 'dst-' + base) w.dstAliasName = 'dst-' + base;
       if (!w.gatewayName || w.gatewayName === 'gw-' + base) w.gatewayName = 'gw-' + base;
@@ -404,7 +406,7 @@ wizardS2SAutoNames() {
       const remote = w.remotes.find(r => r.id === w.remoteId);
       const base = (remote ? remote.name.toLowerCase().replace(/[^a-z0-9]/g, '-') : 'cascade') + '-s2s';
       if (!w.localIfaceName) w.localIfaceName = base;
-      if (!w.remoteIfaceName) w.remoteIfaceName = 'remote-' + base;
+      if (!w.remoteIfaceName) w.remoteIfaceName = w.autoRemoteIfaceName = 'remote-' + base;
       if (!w.srcAliasName) w.srcAliasName = 'src-' + base;
       if (!w.dstAliasName) w.dstAliasName = 'dst-' + base;
       if (!w.gatewayName) w.gatewayName = 'gw-' + base;
@@ -743,14 +745,17 @@ async wizardS2SApply(repairKey = '', createNew = false) {
         const s2 = this.wizardS2SStepAdd('Creating remote S2S interface');
         this.wizardS2SStepSet(s2, 'running');
         try {
-          const body = { name: w.remoteIfaceName, address: subnet.remoteAddr, disableRoutes: true, protocol: w.protocol };
+          const name = w.remoteIfaceName === w.autoRemoteIfaceName
+            ? w.remoteIfaceName + '-' + subnet.remoteIP.split('.').pop()
+            : w.remoteIfaceName;
+          const body = { name, address: subnet.remoteAddr, disableRoutes: true, protocol: w.protocol };
           // Copy the exact shared settings, including the AWG 3.1 header key.
           if (w.protocol.startsWith('amneziawg-') && localSettings) body.settings = localSettings;
           const res = await this.api.remoteCall({ remoteId: rid, method: 'post', path: '/tunnel-interfaces', body });
           const remoteIface = res.interface || res;
           remoteIfaceId = remoteIface.id || '';
           await this.api.remoteCall({ remoteId: rid, method: 'post', path: `/tunnel-interfaces/${remoteIfaceId}/start`, body: {} });
-          this.wizardS2SStepSet(s2, 'ok', w.remoteIfaceName);
+          this.wizardS2SStepSet(s2, 'ok', name);
         } catch (e) {
           this.wizardS2SStepSet(s2, 'error', e.message);
           w.fatalError = e.message; w.applying = false; return;
@@ -920,7 +925,7 @@ async wizardS2SApply(repairKey = '', createNew = false) {
           ? ifaces.find(i => i.name === w.remoteEgress)
           : ifaces.find(i => !i.name.startsWith('wg') && !i.name.startsWith('awg') && i.name !== 'lo');
         if (!sysIface) throw new Error('No system interface found on remote');
-        const natBody = { name: 'nat-' + w.remoteIfaceName, outInterface: sysIface.name, type: 'MASQUERADE' };
+        const natBody = { name: 'nat-s2s-' + remoteIfaceId, outInterface: sysIface.name, type: 'MASQUERADE' };
         if (repair) {
           const candidates = snapshot.nat.filter(rule => rule.name === natBody.name ||
             sources.includes(rule.source) ||
@@ -934,9 +939,14 @@ async wizardS2SApply(repairKey = '', createNew = false) {
           }
         }
         if (w.steps[s10].status !== 'ok') {
-          const name = w.srcAliasName + '-remote';
-          const { object: alias } = await ensure(snapshot?.remoteAliases, named(name),
-            alias => alias.type === 'network' && sameEntries(alias.entries),
+          const name = 'src-s2s-' + remoteIfaceId + '-remote';
+          const matchesAlias = alias => alias.type === 'network' && sameEntries(alias.entries);
+          const legacyName = w.srcAliasName + '-remote';
+          const aliases = snapshot?.remoteAliases;
+          const candidate = aliases?.some(named(name))
+            ? named(name)
+            : alias => alias.name === legacyName && matchesAlias(alias);
+          const { object: alias } = await ensure(aliases, candidate, matchesAlias,
             async () => { const res = await remote('post', '/aliases', { name, type: 'network', entries: sources }); return res.alias || res; });
           if (!alias.id) throw new Error('Remote source alias was not created');
           natBody.sourceAliasId = alias.id;
@@ -951,7 +961,7 @@ async wizardS2SApply(repairKey = '', createNew = false) {
         const monitorStep = this.wizardS2SStepAdd('Preparing internet monitor NAT');
         this.wizardS2SStepSet(monitorStep, 'running');
         try {
-          const body = { name: 'monitor-' + w.remoteIfaceName, source: subnet.localIP + '/32',
+          const body = { name: 'monitor-s2s-' + remoteIfaceId, source: subnet.localIP + '/32',
             outInterface: w.remoteEgress, type: 'MASQUERADE' };
           const { status } = await ensure(snapshot?.nat, rule => rule.name === body.name || rule.source === body.source,
             rule => rule.enabled && rule.source === body.source && !rule.sourceAliasId &&

@@ -264,7 +264,7 @@ const activePage = defineModel('activePage');
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span class="text-xs text-gray-400" style="width:130px; flex-shrink:0;">Remote S2S iface</span>
-            <input v-model="wizardS2S.remoteIfaceName" type="text"
+            <input v-model="wizardS2S.remoteIfaceName" @input="wizardS2S.autoRemoteIfaceName = ''" type="text"
                    style="flex:1; border-radius:6px; padding:5px 8px; font-size:0.82rem;"
                    :style="{ background: theme==='dark' ? '#1a1a1a' : '#fff', color: theme==='dark' ? '#e5e5e5' : '#111827', border: theme==='dark' ? '1px solid #525252' : '1px solid var(--light-control-border, #d1d5db)' }" />
           </div>
