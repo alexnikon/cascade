@@ -335,10 +335,7 @@ func (m *Monitor) probeICMP(gw Gateway, state *monitorState) {
 
 func (m *Monitor) probeHTTP(gw Gateway, state *monitorState) {
 	h := gw.MonitorHttp
-	timeoutDur := time.Duration(h.Timeout) * time.Second
-	if timeoutDur <= 0 {
-		timeoutDur = 5 * time.Second
-	}
+
 	expected := h.ExpectedStatus
 	if expected == 0 {
 		expected = 200
@@ -348,25 +345,15 @@ func (m *Monitor) probeHTTP(gw Gateway, state *monitorState) {
 	var latencyMs *int
 	var httpCode *int
 
-	ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.URL, nil)
+	code, elapsed, err := ProbeGatewayHTTP(gw)
 	if err == nil {
-		req.Header.Set("User-Agent", "cascade-monitor/3.0")
-		req.Header.Set("Connection", "close")
-
-		code, elapsed, rerr := requestThroughGateway(req, gw)
-
-		if rerr == nil {
-			ms := int(elapsed.Milliseconds())
-			latencyMs = &ms
-			httpCode = &code
-			success = code == expected
-			log.Printf("gateway-monitor: %s: HTTP %d (expected %d) %dms", gw.ID, code, expected, ms)
-		} else {
-			log.Printf("gateway-monitor: %s: HTTP probe failed: %v", gw.ID, rerr)
-		}
+		ms := int(elapsed.Milliseconds())
+		latencyMs = &ms
+		httpCode = &code
+		success = code == expected
+		log.Printf("gateway-monitor: %s: HTTP %d (expected %d) %dms", gw.ID, code, expected, ms)
+	} else {
+		log.Printf("gateway-monitor: %s: HTTP probe failed: %v", gw.ID, err)
 	}
 
 	windowSec, thHealthy, thDegraded := globalThresholds(gw.WindowSeconds)
@@ -403,6 +390,22 @@ func (m *Monitor) probeHTTP(gw Gateway, state *monitorState) {
 	if !isAdminDown && newStatus != prevStatus {
 		m.emitChange(gw.ID, newStatus, prevStatus)
 	}
+}
+
+// ProbeGatewayHTTP checks the configured URL through the gateway without recording a sample.
+func ProbeGatewayHTTP(gw Gateway) (int, time.Duration, error) {
+	timeout := time.Duration(gw.MonitorHttp.Timeout) * time.Second
+	if timeout <= 0 {
+		timeout = 5 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, gw.MonitorHttp.URL, nil)
+	if err != nil {
+		return 0, 0, err
+	}
+	req.Header.Set("User-Agent", "cascade-monitor/3.0")
+	return requestThroughGateway(req, gw)
 }
 
 func requestThroughGateway(req *http.Request, gw Gateway) (int, time.Duration, error) {

@@ -31,6 +31,25 @@ func TestHTTPProbeGatewayRouting(t *testing.T) {
 		})))
 	case "probe":
 		testHTTPProbeInNamespace(t)
+	case "nat":
+		gw := Gateway{Interface: "gwtest", GatewayIP: "10.77.0.2", MonitorHttp: MonitorHttpConfig{
+			URL: "http://198.51.100.11:18081/", Timeout: 1,
+		}}
+		code, _, err := ProbeGatewayHTTP(gw)
+		if os.Getenv("CASCADE_HTTP_PROBE_TEST_NAT") == "enabled" {
+			if code != 201 || err != nil {
+				t.Fatalf("with transit NAT: got %d, %v, want 201", code, err)
+			}
+		} else {
+			resp, directErr := (&http.Client{Timeout: time.Second}).Get(gw.MonitorHttp.URL)
+			if directErr != nil {
+				t.Fatalf("direct path: %v", directErr)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != 201 || code != 0 || err == nil {
+				t.Fatalf("without transit NAT: direct=%d, gateway=%d, %v", resp.StatusCode, code, err)
+			}
+		}
 	default:
 		if os.Geteuid() != 0 {
 			t.Skip("network namespace test requires root")
@@ -91,6 +110,29 @@ func testHTTPProbeTopology(t *testing.T) {
 		t.Fatalf("namespace probe: %v\n%s", err, output)
 	} else {
 		t.Log(string(output))
+	}
+	if _, err := exec.LookPath("iptables-nft"); err != nil {
+		t.Fatal(err)
+	}
+	ip("link", "add", "wan", "netns", gateway, "type", "veth", "peer", "name", "outside", "netns", decoy)
+	ip("-n", gateway, "addr", "add", "10.77.2.1/24", "dev", "wan")
+	ip("-n", decoy, "addr", "add", "10.77.2.2/24", "dev", "outside")
+	ip("-n", gateway, "link", "set", "wan", "up")
+	ip("-n", decoy, "link", "set", "outside", "up")
+	ip("-n", decoy, "addr", "add", "198.51.100.11/32", "dev", "lo")
+	ip("-n", gateway, "route", "add", "198.51.100.11/32", "via", "10.77.2.2")
+	ip("netns", "exec", gateway, "sysctl", "-w", "net.ipv4.ip_forward=1")
+	for _, nat := range []string{"disabled", "enabled"} {
+		if nat == "enabled" {
+			ip("netns", "exec", gateway, "iptables-nft", "-t", "nat", "-A", "POSTROUTING",
+				"-s", "10.77.0.1/32", "-o", "wan", "-j", "MASQUERADE")
+		}
+		cmd := exec.Command("ip", "netns", "exec", router, binary, "-test.run=^TestHTTPProbeGatewayRouting$")
+		cmd.Env = append(os.Environ(), "CASCADE_HTTP_PROBE_TEST_ROLE=nat", "CASCADE_HTTP_PROBE_TEST_NAT="+nat)
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("transit NAT %s: %v\n%s", nat, err, output)
+		}
+		t.Logf("transit NAT %s: verified", nat)
 	}
 }
 

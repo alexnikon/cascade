@@ -474,6 +474,7 @@ export const appOptions = {
     // ── Wizard: Cascade ↔ Cascade S2S ────────────────────────────────────────
     wizardS2S: {
       monitorMode: 'tunnel', monitorIP: '1.1.1.1', remoteEgress: '', remoteEgressInterfaces: [],
+      httpMonitor: false, httpMonitorURL: '', httpExpectedStatus: 200, httpMonitorRule: 'any',
       step: 1,           // 1=remote, 2=source, 3=destination, 4=options, 5=apply
       // step 1 — remote
       remotes: [],

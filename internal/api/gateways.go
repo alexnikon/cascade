@@ -5,6 +5,7 @@
 //	GET    /api/gateways
 //	POST   /api/gateways
 //	GET    /api/gateways/:id
+//	POST   /api/gateways/:id/http-probe
 //	PATCH  /api/gateways/:id
 //	DELETE /api/gateways/:id
 //
@@ -17,7 +18,10 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
+	"net/url"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -34,6 +38,7 @@ func RegisterGateways(api fiber.Router) {
 	gw.Get("", listGateways)
 	gw.Post("", createGateway)
 	gw.Get("/:id", getGateway)
+	gw.Post("/:id/http-probe", probeGatewayHTTP)
 	gw.Patch("/:id", updateGateway)
 	gw.Delete("/:id", deleteGateway)
 
@@ -61,6 +66,30 @@ func listGateways(c fiber.Ctx) error {
 		gws = []gateway.GatewayWithStatus{}
 	}
 	return c.JSON(fiber.Map{"gateways": gws})
+}
+
+// POST /api/gateways/:id/http-probe
+func probeGatewayHTTP(c fiber.Ctx) error {
+	gw, err := gateway.Get().GetGateway(c.Params("id"))
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+	}
+	if gw == nil {
+		return fiber.NewError(fiber.StatusNotFound, "gateway not found")
+	}
+	if !gw.Enabled || !gw.Monitor || gw.AdminDown || gw.MonitorRule == "icmp_only" || gw.MonitorHttp.URL == "" {
+		return fiber.NewError(fiber.StatusBadRequest, "gateway HTTP monitoring is inactive")
+	}
+	gw.MonitorHttp.Timeout = min(gw.MonitorHttp.Timeout, 10)
+	code, elapsed, err := gateway.ProbeGatewayHTTP(*gw)
+	if err != nil {
+		var requestError *url.Error
+		if errors.As(err, &requestError) {
+			err = requestError.Err
+		}
+		return fiber.NewError(fiber.StatusBadGateway, err.Error())
+	}
+	return c.JSON(fiber.Map{"statusCode": code, "expectedStatus": gw.MonitorHttp.ExpectedStatus, "latencyMs": elapsed / time.Millisecond})
 }
 
 // GET /api/gateways/:id

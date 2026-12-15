@@ -355,6 +355,7 @@ async wizardUplinkApply() {
 async wizardS2SInit() {
       const w = this.wizardS2S;
       w.monitorMode = 'tunnel'; w.monitorIP = '1.1.1.1'; w.remoteEgress = ''; w.remoteEgressInterfaces = [];
+      w.httpMonitor = false; w.httpMonitorURL = ''; w.httpExpectedStatus = 200; w.httpMonitorRule = 'any';
       w.step = 1;
       w.remoteId = ''; w.showAddRemote = false;
       w.addRemoteName = ''; w.addRemoteURL = ''; w.addRemoteMode = 'password';
@@ -392,12 +393,18 @@ wizardS2SOnNameChange() {
 async wizardS2SLoadEgress() {
       const w = this.wizardS2S;
       const rid = w.remoteId;
-      w.remoteEgress = ''; w.remoteEgressInterfaces = [];
       try {
         const result = await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/system/interfaces' });
         if (rid !== w.remoteId) return;
-        w.remoteEgressInterfaces = (result.interfaces || []).filter(i => i.name !== 'lo' && !/^(wg|awg|docker|veth|br-)/.test(i.name));
+        w.remoteEgressInterfaces = this.wizardS2SEgressInterfaces(result);
+        if (!w.remoteEgressInterfaces.some(i => i.name === w.remoteEgress)) {
+          w.remoteEgress = w.remoteEgressInterfaces.length === 1 ? w.remoteEgressInterfaces[0].name : '';
+        }
       } catch (e) { this.showToast('Cannot load remote interfaces: ' + e.message, 'error'); }
+    },
+
+wizardS2SEgressInterfaces(result) {
+      return (result.interfaces || []).filter(i => i.name !== 'lo' && !/^(wg|awg|docker|veth|br-)/.test(i.name));
     },
 
 wizardS2SAutoNames() {
@@ -560,15 +567,27 @@ async wizardS2SApply(repairKey = '', createNew = false) {
       if (w.monitorMode === 'internet') {
         const ip = (w.monitorIP || '').trim();
         const octets = ip.split('.').map(Number);
-        if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || octets.some(n => n > 255) || !w.remoteEgress) {
-          w.fatalError = 'Enter an IPv4 monitor address and select the remote internet interface.';
+        if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) || octets.some(n => n > 255)) {
+          w.fatalError = 'Enter an IPv4 monitor address.';
           w.applying = false; return;
         }
         w.monitorIP = ip;
+      }
+      let requestedHTTP;
+      if (w.httpMonitor) {
         try {
-          const res = await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/system/interfaces' });
-          if (!(res.interfaces || []).some(i => i.name === w.remoteEgress && i.name !== 'lo')) throw new Error('Selected remote interface is unavailable');
-        } catch (e) { w.fatalError = e.message; w.applying = false; return; }
+          const url = new URL(w.httpMonitorURL.trim());
+          const expectedStatus = Number(w.httpExpectedStatus);
+          if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+              !Number.isInteger(expectedStatus) || expectedStatus < 100 || expectedStatus > 599 ||
+              !['any', 'all'].includes(w.httpMonitorRule)) {
+            throw new Error('Invalid HTTP monitor settings');
+          }
+          requestedHTTP = { enabled: true, url: url.href, expectedStatus };
+        } catch {
+          w.fatalError = 'Enter a public HTTP or HTTPS URL and an expected status from 100 to 599.';
+          w.applying = false; return;
+        }
       }
 
       const remote = (method, path, body) => this.api.remoteCall({ remoteId: rid, method, path, body });
@@ -622,6 +641,32 @@ async wizardS2SApply(repairKey = '', createNew = false) {
       const sameEntries = (entries) => Array.isArray(entries) &&
         new Set(entries).size === new Set(sources).size && sources.every(cidr => entries.includes(cidr));
       const named = (name) => item => item.name === name;
+      const existingGateway = repair && snapshot.gateways.find(item =>
+        item.interface === repair.local.id && item.gatewayIP === repair.target.address.split('/')[0]);
+      const existingHTTP = existingGateway?.monitorRule !== 'icmp_only' && existingGateway?.monitorHttp?.url
+        ? existingGateway.monitorHttp : null;
+      const httpMonitor = existingHTTP || requestedHTTP;
+      const needsMonitorNAT = w.monitorMode === 'internet' || Boolean(httpMonitor);
+      let remoteEgress = w.remoteEgress;
+      if (needsMonitorNAT) {
+        try {
+          const res = await remote('get', '/system/interfaces');
+          const candidates = this.wizardS2SEgressInterfaces(res);
+          if (!remoteEgress && repair) {
+            const matches = new Set(snapshot.nat.filter(rule =>
+              !rule.auto && rule.enabled && rule.type === 'MASQUERADE' &&
+              (sameEntries([rule.source]) ||
+                sameEntries(snapshot.remoteAliases.find(alias => alias.id === rule.sourceAliasId)?.entries)))
+              .map(rule => rule.outInterface));
+            if (matches.size === 1) remoteEgress = [...matches][0];
+          }
+          if (!candidates.some(i => i.name === remoteEgress)) {
+            throw new Error('Select the remote internet interface in Options.');
+          }
+        } catch (e) {
+          w.fatalError = e.message; w.applying = false; return;
+        }
+      }
       let subnet, localIfaceId, remoteIfaceId;
       if (repair) {
         localIfaceId = repair.local.id;
@@ -861,36 +906,6 @@ async wizardS2SApply(repairKey = '', createNew = false) {
         }
       }
 
-      // Step 8: Local gateway
-      const s7 = this.wizardS2SStepAdd('Creating gateway');
-      this.wizardS2SStepSet(s7, 'running');
-      let gatewayId = '';
-      try {
-        const body = {
-          name: w.gatewayName,
-          interface: localIfaceId,
-          gatewayIP: subnet.remoteIP,
-          monitorAddress: w.monitorMode === 'internet' ? w.monitorIP : subnet.remoteIP,
-          monitor: true,
-          monitorInterval: 5,
-          latencyThreshold: 500,
-          monitorRule: 'icmp_only',
-        };
-        const { object, status } = await ensure(snapshot?.gateways,
-          item => item.name === body.name || (item.interface === body.interface && item.gatewayIP === body.gatewayIP),
-          item => item.interface === body.interface && item.gatewayIP === body.gatewayIP &&
-            (item.monitorAddress || item.gatewayIP) === body.monitorAddress && item.monitor && item.enabled && !item.adminDown &&
-            item.monitorInterval === body.monitorInterval && item.monitorRule === body.monitorRule &&
-            item.latencyThreshold === body.latencyThreshold,
-          async () => { const res = await this.api.createGateway(body); return res.gateway || res; });
-        gatewayId = object.id || '';
-        if (!gatewayId) throw new Error('Gateway was not created');
-        w.createdGatewayId = gatewayId;
-        this.wizardS2SStepSet(s7, 'ok', status + ': ' + object.name);
-      } catch (e) {
-        this.wizardS2SStepSet(s7, 'warn', e.message + ' — continuing');
-      }
-
       // Remote return routes (client subnets → local S2S IP)
       const s9 = this.wizardS2SStepAdd('Adding return routes on remote');
       this.wizardS2SStepSet(s9, 'running');
@@ -921,8 +936,8 @@ async wizardS2SApply(repairKey = '', createNew = false) {
       try {
         const ifacesRes = await this.api.remoteCall({ remoteId: rid, method: 'get', path: '/system/interfaces' });
         const ifaces = ifacesRes.interfaces || [];
-        const sysIface = w.monitorMode === 'internet'
-          ? ifaces.find(i => i.name === w.remoteEgress)
+        const sysIface = needsMonitorNAT
+          ? ifaces.find(i => i.name === remoteEgress)
           : ifaces.find(i => !i.name.startsWith('wg') && !i.name.startsWith('awg') && i.name !== 'lo');
         if (!sysIface) throw new Error('No system interface found on remote');
         const natBody = { name: 'nat-s2s-' + remoteIfaceId, outInterface: sysIface.name, type: 'MASQUERADE' };
@@ -957,25 +972,75 @@ async wizardS2SApply(repairKey = '', createNew = false) {
         this.wizardS2SStepSet(s10, 'error', e.message);
       }
 
-      if (w.monitorMode === 'internet' && !w.steps.some(step => step.status === 'error')) {
+      let monitorNATReady = false;
+      if (needsMonitorNAT && !w.steps.some(step => step.status === 'error')) {
         const monitorStep = this.wizardS2SStepAdd('Preparing internet monitor NAT');
         this.wizardS2SStepSet(monitorStep, 'running');
         try {
           const body = { name: 'monitor-s2s-' + remoteIfaceId, source: subnet.localIP + '/32',
-            outInterface: w.remoteEgress, type: 'MASQUERADE' };
-          const { status } = await ensure(snapshot?.nat, rule => rule.name === body.name || rule.source === body.source,
-            rule => rule.enabled && rule.source === body.source && !rule.sourceAliasId &&
+            outInterface: remoteEgress, type: 'MASQUERADE' };
+          const rules = snapshot?.nat || (await remote('get', '/nat/rules')).rules || [];
+          const { status } = await this.wizardS2SEnsure(rules, rule => rule.name === body.name || rule.source === body.source,
+            rule => !rule.auto && rule.enabled && rule.source === body.source && !rule.sourceAliasId &&
               rule.type === body.type && rule.outInterface === body.outInterface,
             () => remote('post', '/nat/rules', body));
-          this.wizardS2SStepSet(monitorStep, 'ok', status + ': ' + body.source + ' via ' + w.remoteEgress);
-          const probeStep = this.wizardS2SStepAdd('Checking internet through S2S');
-          this.wizardS2SStepSet(probeStep, 'running', w.monitorIP);
-          try {
-            const result = await this.api.call({ method: 'post', path: '/diagnostics/ping', body: { host: w.monitorIP, interface: localIfaceId, count: 3 } });
-            if (!result.reachable) throw new Error('Monitor IP did not reply through the tunnel. Check peer connectivity, remote forwarding, egress NAT and ICMP filtering.');
-            this.wizardS2SStepSet(probeStep, 'ok', w.monitorIP + ' replied through ' + localIfaceId);
-          } catch (e) { this.wizardS2SStepSet(probeStep, 'error', e.message); }
+          monitorNATReady = true;
+          this.wizardS2SStepSet(monitorStep, 'ok', status + ': ' + body.source + ' via ' + remoteEgress);
         } catch (e) { this.wizardS2SStepSet(monitorStep, 'error', e.message); }
+      }
+
+      // Keep existing monitor settings when repairing an HTTP-enabled gateway.
+      const s7 = this.wizardS2SStepAdd('Creating gateway');
+      this.wizardS2SStepSet(s7, 'running');
+      let gatewayId = '';
+      try {
+        if (httpMonitor && !monitorNATReady) throw new Error('Remote monitor NAT is not ready');
+        const body = {
+          name: w.gatewayName,
+          interface: localIfaceId,
+          gatewayIP: subnet.remoteIP,
+          monitorAddress: w.monitorMode === 'internet' ? w.monitorIP : subnet.remoteIP,
+          monitor: true,
+          monitorInterval: 5,
+          latencyThreshold: 500,
+          monitorRule: httpMonitor ? (existingHTTP ? existingGateway.monitorRule : w.httpMonitorRule) : 'icmp_only',
+          ...(httpMonitor ? { monitorHttp: httpMonitor } : {}),
+        };
+        const { object, status } = await ensure(snapshot?.gateways,
+          item => item.name === body.name || (item.interface === body.interface && item.gatewayIP === body.gatewayIP),
+          item => item.interface === body.interface && item.gatewayIP === body.gatewayIP &&
+            item.monitor && item.enabled && !item.adminDown &&
+            (existingHTTP ? item.id === existingGateway.id : (item.monitorAddress || item.gatewayIP) === body.monitorAddress &&
+              item.monitorInterval === body.monitorInterval && item.monitorRule === body.monitorRule &&
+              item.latencyThreshold === body.latencyThreshold),
+          async () => { const res = await this.api.createGateway(body); return res.gateway || res; });
+        gatewayId = object.id || '';
+        if (!gatewayId) throw new Error('Gateway was not created');
+        w.createdGatewayId = gatewayId;
+        this.wizardS2SStepSet(s7, 'ok', status + ': ' + object.name + (existingHTTP ? ' (existing HTTP settings)' : ''));
+      } catch (e) {
+        this.wizardS2SStepSet(s7, 'warn', e.message + ' — continuing');
+      }
+
+      if (w.monitorMode === 'internet' && monitorNATReady) {
+        const probeStep = this.wizardS2SStepAdd('Checking ICMP through S2S');
+        this.wizardS2SStepSet(probeStep, 'running', w.monitorIP);
+        try {
+          const result = await this.api.call({ method: 'post', path: '/diagnostics/ping', body: { host: w.monitorIP, interface: localIfaceId, count: 3 } });
+          if (!result.reachable) throw new Error('Monitor IP did not reply through the tunnel. Check peer connectivity, remote forwarding, egress NAT and ICMP filtering.');
+          this.wizardS2SStepSet(probeStep, 'ok', w.monitorIP + ' replied through ' + localIfaceId);
+        } catch (e) { this.wizardS2SStepSet(probeStep, 'error', e.message); }
+      }
+      if (httpMonitor && gatewayId && monitorNATReady) {
+        const step = this.wizardS2SStepAdd('Checking HTTP through S2S');
+        this.wizardS2SStepSet(step, 'running');
+        try {
+          const probe = await this.api.call({ method: 'post', path: '/gateways/' + encodeURIComponent(gatewayId) + '/http-probe' });
+          if (!probe.statusCode || probe.statusCode !== probe.expectedStatus) {
+            throw new Error('HTTP ' + probe.statusCode + ', expected ' + probe.expectedStatus);
+          }
+          this.wizardS2SStepSet(step, 'ok', 'HTTP ' + probe.statusCode + ' in ' + probe.latencyMs + ' ms');
+        } catch (e) { this.wizardS2SStepSet(step, 'error', e.message); }
       }
       // Apply PBR after the remote return path and NAT are ready.
       const pbrStep = this.wizardS2SStepAdd('Creating firewall PBR rules');

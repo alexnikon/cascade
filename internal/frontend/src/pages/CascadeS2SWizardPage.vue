@@ -192,7 +192,7 @@ const activePage = defineModel('activePage');
     <div style="display:flex; justify-content:space-between;">
       <button class="ui-standard-action text-sm" @click="wizardS2S.step = 2" style="border-radius:8px; cursor:pointer; background:transparent;"
               :style="{ border: '1px solid ' + (theme==='dark' ? '#525252' : 'var(--light-control-border, #d1d5db)'), color: theme==='dark' ? '#9ca3af' : '#6b7280' }">← Back</button>
-      <button class="action-primary ui-standard-action text-sm" @click="wizardS2S.step = 4" style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#3b82f6; color:#fff;">Next →</button>
+      <button class="action-primary ui-standard-action text-sm" @click="wizardS2S.step = 4; wizardS2SLoadEgress()" style="border-radius:8px; border:none; cursor:pointer; font-weight:600; background:#3b82f6; color:#fff;">Next →</button>
     </div>
   </div><!-- /step 3 -->
 
@@ -200,21 +200,41 @@ const activePage = defineModel('activePage');
   <div v-if="wizardS2S.step === 4">
     <div class="mb-4 text-sm dark:text-neutral-300">
       <label class="block mb-2">Gateway monitoring</label>
-      <select v-content-select v-model="wizardS2S.monitorMode" @change="wizardS2S.monitorMode === 'internet' && wizardS2SLoadEgress()" class="w-full p-2 rounded border dark:bg-neutral-700">
+      <select v-content-select v-model="wizardS2S.monitorMode" class="w-full p-2 rounded border dark:bg-neutral-700">
         <option value="tunnel">Tunnel peer (default)</option>
         <option value="internet">Internet through remote gateway</option>
       </select>
-      <p v-if="wizardS2S.monitorMode !== 'internet'" class="mt-2">Checks the remote tunnel IP. This does not test internet access.</p>
-      <div v-else class="mt-3">
+      <p v-if="wizardS2S.monitorMode !== 'internet'" class="mt-2">ICMP checks the remote tunnel IP.</p>
+      <div v-if="wizardS2S.monitorMode === 'internet'" class="mt-3">
         <label class="block">Monitor IPv4 address</label>
         <input v-model="wizardS2S.monitorIP" placeholder="1.1.1.1" class="w-full p-2 mb-2 rounded border dark:bg-neutral-700">
+      </div>
+      <label class="flex items-center gap-2 mt-3">
+        <input type="checkbox" v-model="wizardS2S.httpMonitor">
+        HTTP monitoring
+      </label>
+      <div v-if="wizardS2S.httpMonitor" class="mt-2">
+        <label class="block">HTTP URL
+          <input type="url" v-model="wizardS2S.httpMonitorURL" placeholder="https://example.com/" class="w-full p-2 mb-2 rounded border dark:bg-neutral-700">
+        </label>
+        <label class="block">Expected HTTP status
+          <input type="number" min="100" max="599" v-model.number="wizardS2S.httpExpectedStatus" class="w-full p-2 mb-2 rounded border dark:bg-neutral-700">
+        </label>
+        <label class="block">Gateway health
+          <select v-content-select v-model="wizardS2S.httpMonitorRule" class="w-full p-2 rounded border dark:bg-neutral-700">
+            <option value="any">Any check can succeed</option>
+            <option value="all">Both checks must succeed</option>
+          </select>
+        </label>
+      </div>
+      <div class="mt-3">
         <label class="block">Remote internet interface</label>
         <select v-content-select v-model="wizardS2S.remoteEgress" class="w-full p-2 rounded border dark:bg-neutral-700">
           <option value="">Select interface</option>
           <option v-for="iface in wizardS2S.remoteEgressInterfaces" :key="iface.name" :value="iface.name">{{ iface.name }}</option>
         </select>
         <button type="button" @click="wizardS2SLoadEgress()" class="mt-2 text-blue-500">Refresh interfaces</button>
-        <p class="mt-2">Creates a separate NAT rule for the local tunnel address on this remote interface. Client NAT is preserved. Setup succeeds only after the monitor target replies through S2S.</p>
+        <p v-if="wizardS2S.monitorMode === 'internet' || wizardS2S.httpMonitor" class="mt-2">Creates a NAT rule for the local tunnel address. Setup verifies the selected checks through S2S.</p>
       </div>
     </div>
     <h3 class="text-base font-semibold dark:text-white" style="margin-bottom:16px;">Options</h3>
@@ -317,7 +337,7 @@ const activePage = defineModel('activePage');
         </option>
       </select>
       <div class="flex gap-2">
-        <button type="button" class="ui-standard-action text-sm btn" @click="wizardS2S.step = 4">← Back</button>
+        <button type="button" class="ui-standard-action text-sm btn" @click="wizardS2S.step = 4; wizardS2SLoadEgress()">← Back</button>
         <button type="button" class="btn bg-blue-600 text-white" :disabled="!wizardS2S.repairKey"
                 @click="wizardS2SApply(wizardS2S.repairKey)">Repair</button>
         <button type="button" class="btn" @click="wizardS2SApply('', true)">Create new tunnel</button>
@@ -372,7 +392,7 @@ const activePage = defineModel('activePage');
     </div>
 
     <div v-if="!wizardS2S.applying && wizardS2S.fatalError" class="flex gap-2 mb-4">
-      <button type="button" class="ui-standard-action text-sm btn" @click="wizardS2S.step = 4">← Back to Options</button>
+      <button type="button" class="ui-standard-action text-sm btn" @click="wizardS2S.step = 4; wizardS2SLoadEgress()">← Back to Options</button>
       <button v-if="wizardS2S.createdFwRuleId" type="button" class="btn" @click="activePage = 'firewall'">Open Firewall</button>
     </div>
 

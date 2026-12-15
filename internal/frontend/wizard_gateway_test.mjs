@@ -341,3 +341,72 @@ for (const [change, expected] of [
     assert.deepEqual(repairWrites(calls), []);
   });
 }
+
+test('S2S configures HTTP after remote transit NAT and verifies the expected response', async () => {
+  const { context, calls } = setup();
+  Object.assign(context.wizardS2S, {
+    httpMonitor: true, httpMonitorURL: 'https://example.com/health',
+    httpExpectedStatus: 204, httpMonitorRule: 'all', remoteEgress: 'eth0',
+  });
+  const base = context.api.call;
+  context.api.call = async call => {
+    await base(call);
+    return { statusCode: 204, expectedStatus: 204, latencyMs: 123 };
+  };
+  await context.wizardS2SApply();
+  assert.equal(context.wizardS2S.done, true, context.wizardS2S.fatalError);
+  const gateway = calls.find(c => c.path === 'gateway').body;
+  assert.equal(gateway.monitorAddress, gateway.gatewayIP);
+  assert.equal(gateway.monitorRule, 'all');
+  assert.deepEqual(gateway.monitorHttp, { enabled: true, url: 'https://example.com/health', expectedStatus: 204 });
+  const nat = calls.findIndex(c => c.path === '/nat/rules' && c.body?.source === '10.255.255.1/32');
+  const probe = calls.findIndex(c => c.path === '/gateways/gw/http-probe');
+  assert.ok(nat >= 0 && nat < calls.findIndex(c => c.path === 'gateway'));
+  assert.ok(probe > nat && probe < calls.findIndex(c => c.path === 'apply'));
+});
+
+test('S2S shares transit NAT for ICMP and HTTP and reports an unexpected HTTP status', async () => {
+  const { context, calls } = setup();
+  Object.assign(context.wizardS2S, {
+    monitorMode: 'internet', monitorIP: '1.1.1.1', remoteEgress: 'eth0',
+    httpMonitor: true, httpMonitorURL: 'https://example.com/', httpExpectedStatus: 200, httpMonitorRule: 'any',
+  });
+  const call = context.api.call;
+  context.api.call = async request => {
+    const result = await call(request);
+    return request.path === '/gateways/gw/http-probe' ? { statusCode: 503, expectedStatus: 200 } : result;
+  };
+  await context.wizardS2SApply();
+  assert.equal(calls.filter(c => c.path === '/nat/rules' && c.body?.source === '10.255.255.1/32').length, 1);
+  assert.match(context.wizardS2S.fatalError, /HTTP 503, expected 200/);
+  assert.ok(calls.every(c => c.path !== 'apply'));
+});
+
+test('S2S Repair preserves existing HTTP settings and creates the missing transit NAT only once', async () => {
+  const { context, calls } = repairSetup();
+  const local = context.api.call;
+  context.api.call = async request => {
+    const result = await local(request);
+    if (request.path === '/gateways') Object.assign(result.gateways[0], {
+      monitorRule: 'any', monitorInterval: 17,
+      monitorHttp: { url: 'https://example.com/custom', expectedStatus: 202 },
+    });
+    return request.path === '/gateways/gw/http-probe' ? { statusCode: 202, expectedStatus: 202, latencyMs: 90 } : result;
+  };
+  const remote = context.api.remoteCall;
+  const created = [];
+  context.api.remoteCall = async request => {
+    const result = await remote(request);
+    if (request.path !== '/nat/rules') return result;
+    if (request.method === 'get') return { rules: [...result.rules, ...created] };
+    created.push({ ...request.body, enabled: true });
+    return created.at(-1);
+  };
+  for (let i = 0; i < 2; i++) {
+    calls.length = 0;
+    await context.wizardS2SApply('wg13:wg10');
+    assert.equal(context.wizardS2S.done, true, context.wizardS2S.fatalError);
+    assert.deepEqual(repairWrites(calls).map(call => call.path), i ? ['/gateways/gw/http-probe'] : ['/nat/rules', '/gateways/gw/http-probe']);
+  }
+  assert.equal(created[0].source, '10.255.255.1/32');
+});
