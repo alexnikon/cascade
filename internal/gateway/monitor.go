@@ -32,7 +32,6 @@ import (
 	"time"
 
 	"github.com/alexnikon/cascade/internal/db"
-	"github.com/alexnikon/cascade/internal/remoteclient"
 	"github.com/alexnikon/cascade/internal/settings"
 	"github.com/alexnikon/cascade/internal/util"
 	"github.com/alexnikon/cascade/internal/validate"
@@ -370,14 +369,6 @@ func (m *Monitor) probeHTTP(gw Gateway, state *monitorState) {
 	var latencyMs *int
 	var httpCode *int
 
-	// Use native Go HTTP client with TLS verification disabled (monitoring probe).
-	// SafeDialContext blocks SSRF to RFC1918/loopback/link-local targets.
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, // #nosec G402
-		DialContext:     remoteclient.SafeDialContext,
-	}
-	client := &http.Client{Timeout: timeoutDur, Transport: transport}
-
 	ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
 	defer cancel()
 
@@ -386,16 +377,14 @@ func (m *Monitor) probeHTTP(gw Gateway, state *monitorState) {
 		req.Header.Set("User-Agent", "cascade-monitor/3.0")
 		req.Header.Set("Connection", "close")
 
-		start := time.Now()
-		resp, rerr := client.Do(req)
+		code, elapsed, rerr := requestThroughGateway(req, gw)
+
 		if rerr == nil {
-			ms := int(time.Since(start).Milliseconds())
-			code := resp.StatusCode
+			ms := int(elapsed.Milliseconds())
 			latencyMs = &ms
 			httpCode = &code
-			success = resp.StatusCode == expected
-			resp.Body.Close()
-			log.Printf("gateway-monitor: %s: HTTP %d (expected %d) %dms", gw.ID, resp.StatusCode, expected, ms)
+			success = code == expected
+			log.Printf("gateway-monitor: %s: HTTP %d (expected %d) %dms", gw.ID, code, expected, ms)
 		} else {
 			log.Printf("gateway-monitor: %s: HTTP probe failed: %v", gw.ID, rerr)
 		}
@@ -435,6 +424,31 @@ func (m *Monitor) probeHTTP(gw Gateway, state *monitorState) {
 	if !isAdminDown && newStatus != prevStatus {
 		m.emitChange(gw.ID, newStatus, prevStatus)
 	}
+}
+
+func requestThroughGateway(req *http.Request, gw Gateway) (int, time.Duration, error) {
+	dial, cleanup, err := gatewayHTTPDialer(req.Context(), gw)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer cleanup()
+
+	transport := &http.Transport{
+		TLSClientConfig:   &tls.Config{InsecureSkipVerify: true}, // #nosec G402
+		DialContext:       dial,
+		DisableKeepAlives: true,
+	}
+	defer transport.CloseIdleConnections()
+	client := &http.Client{Transport: transport}
+
+	start := time.Now()
+	resp, err := client.Do(req)
+	elapsed := time.Since(start)
+	if err != nil {
+		return 0, elapsed, err
+	}
+	resp.Body.Close()
+	return resp.StatusCode, elapsed, nil
 }
 
 // ── Status computation ────────────────────────────────────────────────────────
