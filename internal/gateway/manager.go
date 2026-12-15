@@ -45,15 +45,21 @@ func (m *Manager) Monitor() *Monitor {
 	return m.monitor
 }
 
-// Init loads all gateways from SQLite and starts their monitors.
-// Must be called after db.Init().
+// Init restores saved gateways and starts monitoring immediately.
 func (m *Manager) Init() error {
+	return m.InitWhenNetworkReady(nil)
+}
+
+// InitWhenNetworkReady restores saved gateway states immediately and waits to
+// probe until networkReady is closed. A nil channel starts probes immediately.
+// Must be called after db.Init().
+func (m *Manager) InitWhenNetworkReady(networkReady <-chan struct{}) error {
 	gateways, err := m.GetGateways()
 	if err != nil {
 		return fmt.Errorf("gateway manager init: %w", err)
 	}
 	for _, gw := range gateways {
-		m.monitor.Start(gw)
+		m.monitor.start(gw, networkReady)
 	}
 	m.selfHealStaleGroupMembers()
 	log.Printf("gateway-manager: init complete (%d gateways)", len(gateways))

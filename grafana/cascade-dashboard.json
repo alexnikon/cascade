@@ -3694,6 +3694,17 @@
             "spec": {
               "fieldConfig": {
                 "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      { "color": "orange", "value": null },
+                      { "color": "red", "value": 0 },
+                      { "color": "green", "value": 1 }
+                    ]
+                  },
                   "custom": {
                     "fillOpacity": 80,
                     "lineWidth": 0,
@@ -3737,7 +3748,7 @@
                 "overrides": []
               },
               "options": {
-                "mergeValues": true,
+                "mergeValues": false,
                 "showValue": "auto",
                 "rowHeight": 0.85,
                 "legend": {

@@ -343,7 +343,7 @@ func main() {
 
 	// ── Manager initialisation (FIX-13: strict order) ─────────────────────────
 	//
-	// Order: ipset/aliases/gateway/firewall are independent of wg interfaces.
+	// Order: ipset/aliases/gateway state/firewall are initialized before the tunnels.
 	// tunnel.Init brings up all wg interfaces synchronously.
 	// routing.RestoreAll and nat.RestoreAll are called AFTER tunnel.Init so that
 	// the wg interfaces exist before we add routes/NAT rules to them.
@@ -361,9 +361,10 @@ func main() {
 	aliasMgr := aliases.New(ipsetMgr)
 	aliases.SetInstance(aliasMgr)
 
-	// 3. GatewayManager — independent of wg interfaces.
+	// 3. GatewayManager — expose initial states while the network is restored.
 	gwMgr := gateway.NewManager()
-	if err := gwMgr.Init(); err != nil {
+	gatewayNetworkReady := make(chan struct{})
+	if err := gwMgr.InitWhenNetworkReady(gatewayNetworkReady); err != nil {
 		log.Printf("gateway init warning: %v", err)
 	}
 	gateway.SetInstance(gwMgr)
@@ -477,6 +478,9 @@ func main() {
 		tunnel.StartExpiryChecker(stopExpiry)
 		defer close(stopExpiry)
 	}
+
+	// Start measuring after startup tunnel, route, NAT and DNS setup has finished.
+	close(gatewayNetworkReady)
 
 	// ── Start HTTP server ──────────────────────────────────────────────────────
 	// cfg.BindHost="" → ":port" → listens on all interfaces (0.0.0.0).

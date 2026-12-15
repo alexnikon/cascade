@@ -101,6 +101,10 @@ func (m *Monitor) OnStatusChange(fn StatusChangeFunc) {
 // If monitoring is already running, it is stopped and restarted (windows reset).
 // A copy of gw is captured at call time — later gateway updates require a new Start call.
 func (m *Monitor) Start(gw Gateway) {
+	m.start(gw, nil)
+}
+
+func (m *Monitor) start(gw Gateway, networkReady <-chan struct{}) {
 	m.Stop(gw.ID)
 
 	if !gw.Enabled || !gw.Monitor {
@@ -114,77 +118,52 @@ func (m *Monitor) Start(gw Gateway) {
 		adminDown: gw.AdminDown,
 	}
 
-	m.mu.Lock()
-	m.states[gw.ID] = state
-	m.mu.Unlock()
-
-	// ICMP goroutine: fires immediately then every monitorInterval seconds.
+	if gw.MonitorAddressV6 != "" {
+		state.status.IPv6Status = "unknown"
+		state.status.IPv6Source = "probe"
+	}
 	icmpInterval := time.Duration(gw.MonitorInterval) * time.Second
 	if icmpInterval < time.Second {
 		icmpInterval = 5 * time.Second
 	}
-	state.wg.Add(1)
-	go func() {
-		defer state.wg.Done()
-		m.probeICMP(gw, state)
-		ticker := time.NewTicker(icmpInterval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-state.stopCh:
-				return
-			case <-ticker.C:
-				m.probeICMP(gw, state)
-			}
-		}
-	}()
 
-	// ICMPv6 goroutine: started only when an IPv6 probe target is configured.
-	// Without one there is no independent IPv6 evidence and IPv6 health is
-	// reported as inherited from the IPv4 result (see GetStatus).
+	m.mu.Lock()
+	m.states[gw.ID] = state
+	state.runProbe(networkReady, icmpInterval, func() { m.probeICMP(gw, state) })
 	if gw.MonitorAddressV6 != "" {
-		state.wg.Add(1)
-		go func() {
-			defer state.wg.Done()
-			m.probeICMPv6(gw, state)
-			ticker := time.NewTicker(icmpInterval)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-state.stopCh:
-					return
-				case <-ticker.C:
-					m.probeICMPv6(gw, state)
-				}
-			}
-		}()
+		state.runProbe(networkReady, icmpInterval, func() { m.probeICMPv6(gw, state) })
 	}
-
-	// HTTP goroutine: started only when monitorRule requires HTTP and URL is set.
-	httpNeeded := gw.MonitorRule != "icmp_only"
-	if httpNeeded && gw.MonitorHttp.URL != "" {
+	if gw.MonitorRule != "icmp_only" && gw.MonitorHttp.URL != "" {
 		httpInterval := time.Duration(gw.MonitorHttp.Interval) * time.Second
 		if httpInterval < time.Second {
 			httpInterval = 10 * time.Second
 		}
-		state.wg.Add(1)
-		go func() {
-			defer state.wg.Done()
-			m.probeHTTP(gw, state)
-			ticker := time.NewTicker(httpInterval)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-state.stopCh:
-					return
-				case <-ticker.C:
-					m.probeHTTP(gw, state)
-				}
-			}
-		}()
+		state.runProbe(networkReady, httpInterval, func() { m.probeHTTP(gw, state) })
 	}
+	m.mu.Unlock()
+}
 
-	log.Printf("gateway-monitor: %s (%s): started (ICMP every %ds)", gw.ID, gw.Name, gw.MonitorInterval)
+func (s *monitorState) runProbe(networkReady <-chan struct{}, interval time.Duration, check func()) {
+	s.wg.Go(func() {
+		if networkReady != nil {
+			select {
+			case <-s.stopCh:
+				return
+			case <-networkReady:
+			}
+		}
+		check()
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-ticker.C:
+				check()
+			}
+		}
+	})
 }
 
 // Stop halts all probe goroutines for gatewayID and clears its state.
@@ -512,17 +491,17 @@ func combineStatuses(rule, icmpStatus string, httpStatus *string) string {
 		return "down"
 
 	case "any":
-		if httpStatus == nil || *httpStatus == "unknown" {
+		if httpStatus == nil {
 			return icmpStatus
-		}
-		if icmpStatus == "unknown" && *httpStatus == "unknown" {
-			return "unknown"
 		}
 		if isGood(icmpStatus) || isGood(*httpStatus) {
 			if icmpStatus == "healthy" || *httpStatus == "healthy" {
 				return "healthy"
 			}
 			return "degraded"
+		}
+		if icmpStatus == "unknown" || *httpStatus == "unknown" {
+			return "unknown"
 		}
 		return "down"
 
