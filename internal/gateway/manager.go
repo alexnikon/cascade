@@ -910,6 +910,9 @@ func validateGatewayInput(inp GatewayInput) error {
 	if rule != "" && rule != "icmp_only" && rule != "http_only" && rule != "all" && rule != "any" {
 		return fmt.Errorf("monitorRule must be icmp_only, http_only, all, or any")
 	}
+	if rule == "" || rule == "icmp_only" {
+		return nil
+	}
 	if url := strings.TrimSpace(inp.MonitorHttp.URL); url != "" {
 		if err := remoteclient.ValidateRemoteURL(url); err != nil {
 			return fmt.Errorf("monitorHttp.url: %w", err)

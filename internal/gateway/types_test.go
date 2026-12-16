@@ -2,22 +2,44 @@ package gateway
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
+
+func TestValidateGatewayInputHTTPURLByMonitorRule(t *testing.T) {
+	input := GatewayInput{
+		Name:        "Gateway",
+		Interface:   "wg16",
+		GatewayIP:   "10.255.255.10",
+		MonitorHttp: MonitorHttpConfig{URL: "http://127.0.0.1/health"},
+	}
+	for _, rule := range []string{"", "icmp_only"} {
+		input.MonitorRule = rule
+		if err := validateGatewayInput(input); err != nil {
+			t.Errorf("monitor rule %q rejected inactive HTTP URL: %v", rule, err)
+		}
+	}
+	for _, rule := range []string{"http_only", "all", "any"} {
+		input.MonitorRule = rule
+		if err := validateGatewayInput(input); err == nil || !strings.Contains(err.Error(), "monitorHttp.url:") {
+			t.Errorf("monitor rule %q should reject unsafe HTTP URL, got %v", rule, err)
+		}
+	}
+}
 
 // ── Gateway JSON marshaling ───────────────────────────────────────────────────
 
 func TestGateway_JSONRoundTrip(t *testing.T) {
 	gw := Gateway{
-		ID:              "gw-1",
-		Name:            "Moscow-01",
-		Interface:       "eth0",
-		GatewayIP:       "192.168.1.1",
-		MonitorAddress:  "8.8.8.8",
-		Enabled:         true,
-		Monitor:         true,
-		MonitorInterval: 10,
-		WindowSeconds:   30,
+		ID:               "gw-1",
+		Name:             "Moscow-01",
+		Interface:        "eth0",
+		GatewayIP:        "192.168.1.1",
+		MonitorAddress:   "8.8.8.8",
+		Enabled:          true,
+		Monitor:          true,
+		MonitorInterval:  10,
+		WindowSeconds:    30,
 		LatencyThreshold: 200,
 		MonitorHttp: MonitorHttpConfig{
 			Enabled:        true,
@@ -111,10 +133,10 @@ func TestGatewayGroup_JSONRoundTrip(t *testing.T) {
 func TestMonitorStatus_JSONNullPointers(t *testing.T) {
 	// nil pointer fields should marshal as JSON null.
 	status := MonitorStatus{
-		Status:    "unknown",
-		Latency:   nil,
+		Status:     "unknown",
+		Latency:    nil,
 		PacketLoss: nil,
-		LastCheck: nil,
+		LastCheck:  nil,
 	}
 	data, err := json.Marshal(status)
 	if err != nil {
